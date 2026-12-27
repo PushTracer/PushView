@@ -44,18 +44,3 @@ python -m http.server 8000
 
 然后访问 `http://localhost:8000`。
 
-## 部署到 GitHub Pages
-
-1. 在 GitHub 新建一个公开仓库（例如 `paper-sharing`）。
-2. 在当前文件夹执行以下命令推送代码：
-
-```bash
-git init
-git add .
-git commit -m "init: paper sharing archive (CLIP, DALL·E 1 & 2)"
-git branch -M main
-git remote add origin https://github.com/<你的用户名>/<仓库名>.git
-git push -u origin main
-```
-
-3. 打开仓库 **Settings → Pages**，在 **Build and deployment → Source** 中选择 `Deploy from a branch`，分支选择 `main`、目录选择 `/ (root)`，保存后等待约 1 分钟即可通过 `https://<你的用户名>.github.io/<仓库名>/` 访问。
