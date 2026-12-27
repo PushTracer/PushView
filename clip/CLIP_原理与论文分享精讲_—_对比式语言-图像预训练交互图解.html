@@ -1,0 +1,2422 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="briefing">
+  <title>CLIP 原理与论文分享精讲 — 对比式语言-图像预训练交互图解</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.18.2/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.18.2/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.18.2/dist/contrib/auto-render.min.js"></script>
+  <script defer src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* 1. Briefing Style Tokens */
+      --background: #faf9f5;
+      --surface-container-low: #ffffff;
+      --surface-container: #f1efe8;
+      --surface-container-high: #e6e2d6;
+
+      --on-surface: #17181a;
+      --on-surface-variant: #56585c;
+
+      --outline: #17181a;
+      --outline-variant: #dedad0;
+
+      --primary: #17181a;
+      --on-primary: #faf9f5;
+      --primary-container: #f2b705;
+      --on-primary-container: #17181a;
+      --secondary: #1f4e5f;
+      --secondary-soft: #e9f1f4;
+      --tertiary: #785008;
+      --tertiary-soft: #f5e6c4;
+      --error: #b42318;
+      --on-error: #ffffff;
+
+      /* Data series */
+      --data-1: #1f4e5f;
+      --data-2: #d99000;
+      --data-3: #2b6e52;
+      --data-3-soft: #e6f2ec;
+      --data-4: #b84a39;
+      --data-4-soft: #faeae7;
+      --data-context: #c4bfb2;
+
+      /* Typography (Chinese + Latin Briefing Stack) */
+      --font-headline: 'Noto Serif SC', 'Source Serif 4', serif;
+      --font-body: 'Noto Sans SC', 'Plus Jakarta Sans', sans-serif;
+      --font-label: 'Geist Mono', 'Noto Sans SC', monospace;
+
+      /* Shape */
+      --rounded: 0.25rem;
+      --rounded-lg: 0.375rem;
+      --rounded-full: 0.25rem;
+
+      /* Style Effects */
+      --section-rule: 1.5px solid var(--outline);
+      --card-border: 1px solid var(--outline-variant);
+      --badge-radius: 2px;
+      --heading-tracking: -0.02em;
+      --label-tracking: 0.06em;
+
+      /* 3. Shared Foundation Tokens */
+      --positive: #2b6e52;
+      --warning: #9a6700;
+      --focus: #1f4e5f;
+
+      /* Narrative Type Scale */
+      --display-size: clamp(2rem, 1.4rem + 2.4vw, 3.25rem);
+      --headline-size: clamp(1.5rem, 1.15rem + 1.4vw, 2.15rem);
+      --subhead-size: clamp(1.125rem, 1.05rem + 0.4vw, 1.35rem);
+      --body-size: clamp(1rem, 0.96rem + 0.2vw, 1.075rem);
+      --label-size: clamp(0.75rem, 0.72rem + 0.12vw, 0.8125rem);
+
+      /* Spacing Scale */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 5.5rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 240ms;
+      --dur-long: 480ms;
+    }
+
+    /* Base Reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+    button, input, select, textarea { font-family: inherit; }
+    code {
+      font-family: var(--font-label);
+      font-size: 0.86em;
+      background: var(--surface-container);
+      padding: 0.1rem 0.35rem;
+      border-radius: var(--badge-radius);
+      color: var(--secondary);
+    }
+
+    .page-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-xl);
+      padding: var(--space-lg) var(--space-lg) var(--space-3xl);
+      max-width: 1180px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 2.5px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Dossier Header & Section Bar (Briefing Treatment #1) */
+    .dossier-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      border-bottom: var(--section-rule);
+      padding-bottom: var(--space-sm);
+      margin-bottom: var(--space-md);
+    }
+    .dossier-left {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      flex-wrap: wrap;
+    }
+    .dossier-pill {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      font-family: var(--font-body);
+      font-weight: 700;
+      font-size: 0.75rem;
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      padding: 0.2rem 0.55rem;
+      border-radius: var(--badge-radius);
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+    .dossier-meta {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      letter-spacing: 0.02em;
+    }
+
+    /* Typography (Briefing Treatment #2) */
+    .hero-title {
+      font-family: var(--font-headline);
+      font-size: var(--display-size);
+      font-weight: 700;
+      line-height: 1.15;
+      letter-spacing: var(--heading-tracking);
+      color: var(--on-surface);
+      margin: 0 0 var(--space-sm);
+    }
+    .hero-standfirst {
+      font-family: var(--font-body);
+      font-size: var(--subhead-size);
+      font-weight: 600;
+      color: var(--secondary);
+      line-height: 1.45;
+      max-width: 68ch;
+      margin: 0 0 var(--space-md);
+    }
+    .prose {
+      max-width: 68ch;
+      color: var(--on-surface);
+      margin: 0 0 var(--space-md);
+    }
+    .prose strong {
+      color: var(--on-surface);
+      font-weight: 600;
+    }
+    .section-title {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 600;
+      line-height: 1.2;
+      letter-spacing: var(--heading-tracking);
+      color: var(--on-surface);
+      margin: 0 0 var(--space-xs);
+    }
+    .section-standfirst {
+      font-family: var(--font-body);
+      font-size: var(--subhead-size);
+      font-weight: 500;
+      color: var(--secondary);
+      margin: 0 0 var(--space-lg);
+      max-width: 68ch;
+    }
+
+    /* Quick Jump Navigation Strip */
+    .toc-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      padding: var(--space-md) 0;
+      border-top: var(--card-border);
+      border-bottom: var(--card-border);
+      margin-bottom: var(--space-md);
+    }
+    .toc-btn {
+      background: var(--surface-container-low);
+      border: var(--card-border);
+      border-radius: var(--rounded);
+      color: var(--on-surface);
+      padding: 0.45rem 0.75rem;
+      min-height: 44px;
+      font-size: 0.875rem;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .toc-btn:hover {
+      background: var(--surface-container);
+      border-color: var(--outline);
+    }
+    .toc-btn .idx {
+      font-family: var(--font-label);
+      color: var(--secondary);
+      font-weight: 600;
+      font-size: 0.75rem;
+    }
+
+    /* Figure Cards (Briefing Treatment #3) */
+    .figure-card {
+      background: var(--surface-container-low);
+      border: var(--card-border);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+    }
+    .figure-card.tight {
+      padding: var(--space-md) var(--space-lg);
+    }
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+    .card-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr));
+      gap: var(--space-lg);
+    }
+
+    /* KPI / Key Figures */
+    .kpi-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      margin-bottom: var(--space-xs);
+      display: block;
+    }
+    .kpi-value {
+      font-family: var(--font-headline);
+      font-size: clamp(1.65rem, 1.3rem + 1.2vw, 2.25rem);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--on-surface);
+      line-height: 1.1;
+    }
+    .kpi-value.accent { color: var(--secondary); }
+    .kpi-note {
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+      margin-top: var(--space-xs);
+    }
+
+    /* Numbered Index Badge (Briefing Treatment #4) */
+    .index-num {
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-size: var(--label-size);
+      color: var(--secondary);
+      background: var(--surface-container);
+      padding: 0.15rem 0.45rem;
+      border-radius: var(--badge-radius);
+    }
+
+    /* Aside / Methodology Box (Briefing Treatment #5) */
+    .aside-box {
+      background: var(--surface-container);
+      border-top: var(--section-rule);
+      border-radius: 0 0 var(--rounded-lg) var(--rounded-lg);
+      padding: var(--space-md) var(--space-lg);
+    }
+    .aside-title {
+      font-family: var(--font-body);
+      font-weight: 700;
+      font-size: 0.9375rem;
+      color: var(--on-surface);
+      margin: 0 0 var(--space-xs);
+      display: flex;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+
+    /* Buttons & Controls */
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    .btn {
+      min-height: 44px;
+      padding: 0.5rem 0.95rem;
+      border-radius: var(--rounded);
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-xs);
+      border: 1px solid var(--outline-variant);
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+    }
+    .btn:hover:not(:disabled) {
+      background: var(--surface-container);
+      border-color: var(--outline);
+    }
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: var(--secondary);
+      border-color: var(--secondary);
+    }
+    .btn-active, .btn[aria-pressed="true"] {
+      background: var(--secondary);
+      color: var(--on-primary);
+      border-color: var(--secondary);
+    }
+
+    .chip-tag {
+      display: inline-flex;
+      align-items: center;
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 0.15rem 0.5rem;
+      border-radius: var(--rounded);
+      background: var(--tertiary-soft);
+      color: var(--tertiary);
+    }
+    .chip-tag.pine {
+      background: var(--data-3-soft);
+      color: var(--data-3);
+    }
+    .chip-tag.slate {
+      background: var(--secondary-soft);
+      color: var(--secondary);
+    }
+    .chip-tag.danger {
+      background: var(--data-4-soft);
+      color: var(--data-4);
+    }
+    .limitation-card {
+      border-top: 3px solid var(--data-4);
+    }
+
+    /* Section 1: Efficiency Chart */
+    .eff-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: stretch;
+    }
+    .eff-bar-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+      margin-top: var(--space-md);
+    }
+    .eff-row-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-xs);
+    }
+    .eff-name {
+      font-weight: 600;
+      font-size: 0.9375rem;
+    }
+    .eff-metric {
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-size: 0.875rem;
+      color: var(--secondary);
+      font-variant-numeric: tabular-nums;
+    }
+    .eff-track {
+      height: 22px;
+      background: var(--surface-container);
+      border-radius: var(--rounded);
+      overflow: hidden;
+      position: relative;
+    }
+    .eff-fill {
+      height: 100%;
+      border-radius: var(--rounded);
+      transition: width var(--dur-long) var(--ease-out);
+    }
+    .eff-fill.c1 { background: var(--data-context); }
+    .eff-fill.c2 { background: var(--data-2); }
+    .eff-fill.c3 { background: var(--data-1); }
+
+    /* Section 2: Animated Dual-Encoder Stage */
+    .stage-tabs {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: var(--space-xs);
+      margin-bottom: var(--space-md);
+    }
+    .stage-tab {
+      min-height: 44px;
+      padding: var(--space-sm);
+      background: var(--surface-container);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      cursor: pointer;
+      text-align: left;
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .stage-tab:hover {
+      background: var(--surface-container-high);
+    }
+    .stage-tab.active {
+      background: var(--secondary);
+      border-color: var(--secondary);
+      color: var(--on-primary);
+    }
+    .stage-tab .st-num {
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      opacity: 0.85;
+      display: block;
+    }
+    .stage-tab .st-title {
+      font-size: 0.8125rem;
+      font-weight: 600;
+      display: block;
+      line-height: 1.3;
+    }
+    .pipeline-svg-wrap {
+      width: 100%;
+      background: var(--background);
+      border: var(--card-border);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md);
+      overflow-x: auto;
+    }
+    .pipeline-svg {
+      width: 100%;
+      min-width: 680px;
+      height: auto;
+      display: block;
+    }
+    .pipe-node {
+      cursor: pointer;
+      transition: opacity var(--dur-short) var(--ease-out), transform var(--dur-short) var(--ease-out);
+    }
+    .pipe-pulse {
+      stroke-dasharray: 8 6;
+      animation: dashFlow 1.4s linear infinite;
+    }
+    @keyframes dashFlow {
+      to { stroke-dashoffset: -28; }
+    }
+    .stage-narration {
+      margin-top: var(--space-md);
+      display: grid;
+      grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+      gap: var(--space-md);
+      align-items: start;
+    }
+    .tensor-badge {
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+      background: var(--surface-container);
+      border: var(--card-border);
+      padding: 0.25rem 0.5rem;
+      border-radius: var(--rounded);
+      display: inline-block;
+      margin-top: var(--space-xs);
+    }
+
+    /* Config Inspector Tabs */
+    .config-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+    .spec-list {
+      list-style: none;
+      margin: var(--space-sm) 0 0;
+      padding: 0;
+    }
+    .spec-list li {
+      display: flex;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      padding: 0.35rem 0;
+      border-bottom: 1px solid var(--outline-variant);
+      font-size: 0.875rem;
+    }
+    .spec-list li:last-child { border-bottom: none; }
+    .spec-key {
+      font-family: var(--font-label);
+      color: var(--on-surface-variant);
+      font-size: 0.8125rem;
+    }
+    .spec-val {
+      font-family: var(--font-label);
+      font-weight: 600;
+      color: var(--on-surface);
+      font-size: 0.8125rem;
+      text-align: right;
+    }
+
+    /* Section 3: Contrastive Matrix & Embedding Hypersphere Theater */
+    .theater-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    .control-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: var(--space-md);
+      padding-bottom: var(--space-md);
+      border-bottom: var(--card-border);
+      margin-bottom: var(--space-md);
+    }
+    .slider-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      min-width: 220px;
+      flex: 1 1 240px;
+    }
+    .slider-label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 0.875rem;
+      font-weight: 600;
+    }
+    .slider-val {
+      font-family: var(--font-label);
+      color: var(--secondary);
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--secondary);
+      cursor: pointer;
+      min-height: 36px;
+    }
+
+    /* 4x4 Matrix Table */
+    .matrix-wrap {
+      overflow-x: auto;
+    }
+    .sim-matrix {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 4px;
+      table-layout: fixed;
+      min-width: 440px;
+    }
+    .sim-matrix th {
+      font-family: var(--font-body);
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--on-surface);
+      padding: 0.35rem;
+      text-align: center;
+      vertical-align: bottom;
+      border-radius: var(--rounded);
+      background: var(--surface-container);
+    }
+    .sim-matrix th.row-head {
+      text-align: left;
+      vertical-align: middle;
+      width: 132px;
+    }
+    .pair-thumb {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+    .sim-cell {
+      height: 62px;
+      border-radius: var(--rounded);
+      text-align: center;
+      vertical-align: middle;
+      cursor: pointer;
+      position: relative;
+      border: 1.5px solid transparent;
+      transition: transform var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out), background-color var(--dur-short) var(--ease-out);
+    }
+    .sim-cell:hover, .sim-cell.selected {
+      border-color: var(--outline);
+      transform: scale(1.03);
+    }
+    .sim-cell.diag {
+      box-shadow: inset 0 0 0 1.5px var(--data-1);
+    }
+    .sim-num {
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-size: 0.875rem;
+      font-variant-numeric: tabular-nums;
+      display: block;
+    }
+    .sim-sub {
+      font-family: var(--font-label);
+      font-size: 0.6875rem;
+      opacity: 0.85;
+      display: block;
+    }
+
+    .sphere-svg {
+      width: 100%;
+      height: auto;
+      min-height: 290px;
+      display: block;
+      background: var(--background);
+      border: var(--card-border);
+      border-radius: var(--rounded-lg);
+    }
+    .loss-readout-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-sm);
+      margin-top: var(--space-md);
+    }
+    .mini-stat {
+      background: var(--surface-container);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+    }
+    .mini-stat .ms-lbl {
+      font-family: var(--font-label);
+      font-size: 0.72rem;
+      color: var(--on-surface-variant);
+      display: block;
+    }
+    .mini-stat .ms-val {
+      font-family: var(--font-label);
+      font-size: 1.15rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--on-surface);
+    }
+
+    /* Pseudocode Block */
+    .code-panel {
+      background: var(--surface-container);
+      border: var(--card-border);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md);
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+      line-height: 1.55;
+      overflow-x: auto;
+    }
+    .code-line {
+      display: flex;
+      gap: var(--space-sm);
+      padding: 0.15rem 0.45rem;
+      border-radius: var(--badge-radius);
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .code-line.active-line {
+      background: var(--tertiary-soft);
+      color: var(--on-surface);
+      font-weight: 600;
+    }
+    .code-ln {
+      color: var(--on-surface-variant);
+      user-select: none;
+      width: 1.5rem;
+      flex-shrink: 0;
+    }
+    .code-comment {
+      color: var(--on-surface-variant);
+      margin-left: auto;
+      padding-left: var(--space-md);
+      font-size: 0.75rem;
+    }
+
+    /* Math Block */
+    .math-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+      gap: var(--space-md);
+      margin-top: var(--space-md);
+    }
+    .math-card {
+      background: var(--surface-container-low);
+      border: var(--card-border);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md);
+    }
+    .math-formula {
+      overflow-x: auto;
+      padding: var(--space-sm) 0;
+      font-size: 0.95rem;
+    }
+
+    /* Section 4: Zero-Shot Playground */
+    .zs-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    .zs-visual-box {
+      background: var(--background);
+      border: var(--card-border);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    .zs-prob-list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+    .zs-prob-item {
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+    }
+    .zs-prob-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-sm);
+      font-size: 0.9rem;
+    }
+    .zs-prompt-text {
+      font-family: var(--font-label);
+      font-size: 0.84rem;
+      color: var(--on-surface);
+    }
+    .zs-prob-pct {
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--secondary);
+    }
+    .zs-track {
+      height: 16px;
+      background: var(--surface-container);
+      border-radius: var(--rounded);
+      overflow: hidden;
+    }
+    .zs-fill {
+      height: 100%;
+      background: var(--data-context);
+      border-radius: var(--rounded);
+      transition: width var(--dur-long) var(--ease-out), background-color var(--dur-short) var(--ease-out);
+    }
+    .zs-fill.winner {
+      background: var(--data-1);
+    }
+    .zs-fill.danger {
+      background: var(--data-4);
+    }
+
+    /* Section 5: Comparison Table & Code Reference */
+    .table-wrap {
+      overflow-x: auto;
+      background: var(--surface-container-low);
+      border: var(--card-border);
+      border-radius: var(--rounded-lg);
+    }
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 680px;
+    }
+    .data-table th {
+      font-family: var(--font-label);
+      font-size: 0.78rem;
+      font-weight: 600;
+      text-align: left;
+      color: var(--on-surface-variant);
+      padding: 0.75rem var(--space-md);
+      border-bottom: var(--section-rule);
+      background: var(--surface-container);
+    }
+    .data-table td {
+      padding: 0.8rem var(--space-md);
+      border-bottom: var(--card-border);
+      font-size: 0.9rem;
+      vertical-align: top;
+    }
+    .data-table tr:last-child td { border-bottom: none; }
+    .data-table tr:hover td { background: var(--surface-container); }
+    .data-table tr.highlight-row td {
+      background: var(--secondary-soft);
+      font-weight: 500;
+    }
+
+    /* Collapsible Details */
+    details.code-drawer {
+      background: var(--surface-container-low);
+      border: var(--card-border);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md) var(--space-lg);
+    }
+    details.code-drawer summary {
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.95rem;
+      color: var(--secondary);
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 44px;
+    }
+    details.code-drawer summary::-webkit-details-marker { display: none; }
+    pre.code-snippet {
+      background: var(--surface-container);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      overflow-x: auto;
+      font-family: var(--font-label);
+      font-size: 0.8rem;
+      line-height: 1.5;
+      margin: var(--space-sm) 0 0;
+    }
+
+    /* Scroll reveal */
+    .reveal-section {
+      padding-top: var(--space-xl);
+      opacity: 1;
+      transform: translateY(0);
+      transition: opacity var(--dur-long) var(--ease-out), transform var(--dur-long) var(--ease-out);
+    }
+    .reveal-section.will-animate {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+    .reveal-section.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Footer */
+    .sources-footer {
+      border-top: var(--section-rule);
+      padding-top: var(--space-lg);
+      margin-top: var(--space-xl);
+      color: var(--on-surface-variant);
+      font-size: 0.875rem;
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 900px) {
+      .eff-grid, .theater-grid, .zs-layout, .stage-narration {
+        grid-template-columns: 1fr;
+      }
+      .stage-tabs {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-md);
+        gap: var(--space-lg);
+      }
+      .stage-tabs {
+        grid-template-columns: 1fr;
+      }
+      .loss-readout-row {
+        grid-template-columns: 1fr;
+      }
+      .figure-card {
+        padding: var(--space-md);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+      .pipe-pulse { animation: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-grid">
+    <!-- HEADER / BRIEFING HERO -->
+    <header>
+      <div class="dossier-bar">
+        <div class="dossier-left">
+          <span class="dossier-pill">PAPER BRIEFING</span>
+          <span class="dossier-meta">RADFORD ET AL. · ARXIV:2103.00020 · 论文原理精讲</span>
+        </div>
+        <span class="dossier-meta">2021-02-26 发布 · 多模态对比学习基石</span>
+      </div>
+
+      <h1 class="hero-title">CLIP：用自然语言监督学习可迁移视觉表征</h1>
+      <p class="hero-standfirst">
+        放弃“固定类别标签”和“逐字生成图像描述”，CLIP 用 4 亿对互联网图文与对称对比损失（InfoNCE），在共享超球面中对齐视觉与语言——实现无需目标数据集训练样本的零样本（Zero-Shot）迁移。
+      </p>
+
+      <nav class="toc-strip" aria-label="章节导航">
+        <button type="button" class="toc-btn" onclick="scrollToSection('sec-motivation')"><span class="idx">01</span> 动机与 12× 训练效率</button>
+        <button type="button" class="toc-btn" onclick="scrollToSection('sec-architecture')"><span class="idx">02</span> 双编码器动效管线</button>
+        <button type="button" class="toc-btn" onclick="scrollToSection('sec-contrastive')"><span class="idx">03</span> 对称对比矩阵剧场</button>
+        <button type="button" class="toc-btn" onclick="scrollToSection('sec-zeroshot')"><span class="idx">04</span> 零样本与 Prompt 实验</button>
+        <button type="button" class="toc-btn" onclick="scrollToSection('sec-ecosystem')"><span class="idx">05</span> 生态应用与方法对比</button>
+        <button type="button" class="toc-btn" onclick="scrollToSection('sec-limitations')"><span class="idx">06</span> 局限性与分享讲稿脉络</button>
+      </nav>
+
+      <!-- Headline Metrics -->
+      <div class="card-grid">
+        <div class="figure-card tight">
+          <span class="kpi-label">PRE-TRAINING SCALE · 预训练数据规模</span>
+          <div class="kpi-value">400M</div>
+          <div class="kpi-note">互联网收集的 (图像, 文本) 配对，无需人工精标分类标签</div>
+        </div>
+        <div class="figure-card tight">
+          <span class="kpi-label">BATCH SIZE · 单步对比批次</span>
+          <div class="kpi-value">32,768</div>
+          <div class="kpi-note">单批构造超过 10 亿个负样本配对，驱动高区分度表征</div>
+        </div>
+        <div class="figure-card tight">
+          <span class="kpi-label">IMAGENET ZERO-SHOT · 零样本 Top-1</span>
+          <div class="kpi-value accent">76.2%</div>
+          <div class="kpi-note">零样本即追平使用 128 万张标注图全监督训练的 ResNet-50</div>
+        </div>
+        <div class="figure-card tight">
+          <span class="kpi-label">SHARED LATENT DIM · 共享投影空间</span>
+          <div class="kpi-value">512-d</div>
+          <div class="kpi-note">ViT / ResNet 图像特征与 12 层文本特征 L2 归一化对齐</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- SECTION 01: MOTIVATION & EFFICIENCY -->
+    <section id="sec-motivation" class="reveal-section">
+      <div class="dossier-bar">
+        <div class="dossier-left">
+          <span class="dossier-pill">01 · 核心动机</span>
+          <span class="dossier-meta">WHY CONTRASTIVE OVER GENERATIVE?</span>
+        </div>
+      </div>
+      <h2 class="section-title">为什么放弃“直接生成标题”？对比目标带来 4× 至 12× 效率跃升</h2>
+      <p class="section-standfirst">
+        论文汇报的第一个关键问题：如果只是想从文本学视觉，为什么不直接训练模型看图说话（Image Captioning）？
+      </p>
+
+      <div class="eff-grid">
+        <div class="figure-card">
+          <div class="dossier-left" style="justify-content: space-between; width: 100%; margin-bottom: var(--space-sm);">
+            <span style="font-weight: 700;">在 ImageNet 零样本迁移上达到同等精度所需的训练效率倍率</span>
+            <span class="chip-tag slate">论文消融实验</span>
+          </div>
+          <p style="font-size: 0.9rem; color: var(--on-surface-variant); margin: 0 0 var(--space-md);">
+            同一幅图有无数种措辞方式，预测“精确的下一个词（Exact Caption）”迫使模型把大量算力耗费在句法、修辞等非视觉细节上。改问“<strong>N 条文本中哪一条匹配这张图</strong>”，计算复杂度骤降。
+          </p>
+
+          <div class="eff-bar-group">
+            <div>
+              <div class="eff-row-head">
+                <span class="eff-name">1. 预测精确标题（Transformer 语言模型自回归生成）</span>
+                <span class="eff-metric">1× 基准效率</span>
+              </div>
+              <div class="eff-track">
+                <div class="eff-fill c1" id="eff-bar-1" style="width: 8.3%;"></div>
+              </div>
+            </div>
+
+            <div>
+              <div class="eff-row-head">
+                <span class="eff-name">2. 预测词袋（Bag-of-Words 无序词表分布）</span>
+                <span class="eff-metric">~3× 效率提升</span>
+              </div>
+              <div class="eff-track">
+                <div class="eff-fill c2" id="eff-bar-2" style="width: 25%;"></div>
+              </div>
+            </div>
+
+            <div>
+              <div class="eff-row-head">
+                <span class="eff-name">3. 对称对比配对（CLIP Contrastive Loss）</span>
+                <span class="eff-metric" style="color: var(--data-3);">~12× 整体提升（比 BoW 再快 4×）</span>
+              </div>
+              <div class="eff-track">
+                <div class="eff-fill c3" id="eff-bar-3" style="width: 100%;"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="btn-row" style="margin-top: var(--space-md);">
+            <button type="button" class="btn" onclick="replayEfficiencyBars()">
+              <i data-lucide="rotate-ccw" style="width:16px;height:16px;"></i> 重播效率增长动画
+            </button>
+          </div>
+        </div>
+
+        <div class="aside-box">
+          <h3 class="aside-title">
+            <span class="index-num">对比</span> 传统监督训练的算力与泛化瓶颈
+          </h3>
+          <p style="font-size: 0.92rem; margin: 0 0 var(--space-sm);">
+            论文引用了两大典型监督基线来凸显开放词汇预训练的必要性：
+          </p>
+          <ul style="margin: 0; padding-left: 1.25rem; font-size: 0.9rem; display: flex; flex-direction: column; gap: var(--space-xs);">
+            <li><strong>ResNeXt101 (32x48d)</strong>：耗时 <strong>19 GPU 年</strong>，仍只能预测 ImageNet 固定的 1,000 类。</li>
+            <li><strong>Noisy Student EfficientNet-L2</strong>：耗时 <strong>33 TPUv3 core 年</strong>，同样受限于固定类别词典，面对未见概念必须重新收集并标注数据。</li>
+            <li><strong>CLIP 的范式转换</strong>：将“标注好的静态标签”替换为“网络原生自由文本”，涵盖物体、场景、艺术风格、动作与画面文字。</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 02: DUAL-ENCODER ANIMATED PIPELINE -->
+    <section id="sec-architecture" class="reveal-section">
+      <div class="dossier-bar">
+        <div class="dossier-left">
+          <span class="dossier-pill">02 · 双流架构动效</span>
+          <span class="dossier-meta">DUAL-ENCODER · PREPROCESSING · L2 PROJECTION</span>
+        </div>
+      </div>
+      <h2 class="section-title">双编码器解耦与共享空间映射：一条图文对的完整前向旅程</h2>
+      <p class="section-standfirst">
+        图像与文本在编码阶段完全独立（可分别替换 ResNet / ViT 与 Transformer），仅在末端通过线性投影与 L2 归一化汇入同一 512 维空间。点击下方步骤或开启自动演示，逐帧观察张量形状与细节参数。
+      </p>
+
+      <div class="figure-card">
+        <div class="btn-row" style="justify-content: space-between; margin-bottom: var(--space-md);">
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary" id="btn-pipe-play" onclick="togglePipelinePlay()">
+              <i data-lucide="play" style="width:16px;height:16px;"></i> 自动动画演示
+            </button>
+            <button type="button" class="btn" onclick="stepPipeline(1)">
+              下一步 <i data-lucide="arrow-right" style="width:16px;height:16px;"></i>
+            </button>
+            <button type="button" class="btn" onclick="setPipelineStage(0)">重置到起点</button>
+          </div>
+          <span class="dossier-meta" id="pipe-stage-indicator">STAGE 1 / 5 · 预处理与分词</span>
+        </div>
+
+        <div class="stage-tabs" role="tablist" aria-label="前向传播阶段">
+          <button type="button" class="stage-tab active" onclick="setPipelineStage(0)" id="ptab-0">
+            <span class="st-num">STEP 01</span>
+            <span class="st-title">预处理与 BPE 分词</span>
+          </button>
+          <button type="button" class="stage-tab" onclick="setPipelineStage(1)" id="ptab-1">
+            <span class="st-num">STEP 02</span>
+            <span class="st-title">ViT / 文本编码器</span>
+          </button>
+          <button type="button" class="stage-tab" onclick="setPipelineStage(2)" id="ptab-2">
+            <span class="st-num">STEP 03</span>
+            <span class="st-title">特征池化（CLS / EOS）</span>
+          </button>
+          <button type="button" class="stage-tab" onclick="setPipelineStage(3)" id="ptab-3">
+            <span class="st-num">STEP 04</span>
+            <span class="st-title">线性投影与 L2 归一化</span>
+          </button>
+          <button type="button" class="stage-tab" onclick="setPipelineStage(4)" id="ptab-4">
+            <span class="st-num">STEP 05</span>
+            <span class="st-title">余弦点积与温度缩放</span>
+          </button>
+        </div>
+
+        <!-- Animated Dual-Stream SVG Schematic -->
+        <div class="pipeline-svg-wrap">
+          <svg id="pipeline-svg" class="pipeline-svg" viewBox="0 0 980 350" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="CLIP双编码器前向传播架构动效图">
+            <defs>
+              <marker id="arrow-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--data-1)"/>
+              </marker>
+              <marker id="arrow-gold" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--data-2)"/>
+              </marker>
+              <marker id="arrow-pine" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--data-3)"/>
+              </marker>
+            </defs>
+
+            <!-- Track Labels -->
+            <text x="16" y="24" font-family="var(--font-label)" font-size="12" font-weight="600" fill="var(--data-1)">VISION STREAM · 视觉分支 (openai/clip-vit-base-patch32)</text>
+            <text x="16" y="336" font-family="var(--font-label)" font-size="12" font-weight="600" fill="var(--tertiary)">TEXT STREAM · 文本分支 (12-Layer Causal Transformer)</text>
+
+            <!-- Connection Paths (Vision Top) -->
+            <path id="pv-1" d="M 168 88 L 210 88" stroke="var(--data-1)" stroke-width="2.5" marker-end="url(#arrow-slate)"/>
+            <path id="pv-2" d="M 380 88 L 422 88" stroke="var(--data-1)" stroke-width="2.5" marker-end="url(#arrow-slate)"/>
+            <path id="pv-3" d="M 564 88 L 606 88" stroke="var(--data-1)" stroke-width="2.5" marker-end="url(#arrow-slate)"/>
+            <path id="pv-4" d="M 768 88 L 814 148" stroke="var(--data-1)" stroke-width="2.5" marker-end="url(#arrow-slate)"/>
+
+            <!-- Connection Paths (Text Bottom) -->
+            <path id="pt-1" d="M 168 258 L 210 258" stroke="var(--data-2)" stroke-width="2.5" marker-end="url(#arrow-gold)"/>
+            <path id="pt-2" d="M 380 258 L 422 258" stroke="var(--data-2)" stroke-width="2.5" marker-end="url(#arrow-gold)"/>
+            <path id="pt-3" d="M 564 258 L 606 258" stroke="var(--data-2)" stroke-width="2.5" marker-end="url(#arrow-gold)"/>
+            <path id="pt-4" d="M 768 258 L 814 198" stroke="var(--data-2)" stroke-width="2.5" marker-end="url(#arrow-gold)"/>
+
+            <!-- STAGE 0: Preprocessing & Tokenization -->
+            <g id="node-v0" class="pipe-node" onclick="setPipelineStage(0)">
+              <rect x="16" y="42" width="150" height="92" rx="6" fill="var(--surface-container-low)" stroke="var(--outline-variant)" stroke-width="1.5"/>
+              <text x="28" y="64" font-family="var(--font-body)" font-size="13" font-weight="700" fill="var(--on-surface)">CLIPImageProcessor</text>
+              <text x="28" y="84" font-family="var(--font-label)" font-size="11" fill="var(--on-surface-variant)">RGB → 裁剪 224×224</text>
+              <text x="28" y="102" font-family="var(--font-label)" font-size="11" fill="var(--on-surface-variant)">Patch 32×32 (7×7块)</text>
+              <text x="28" y="122" font-family="var(--font-label)" font-size="11" font-weight="600" fill="var(--data-1)">[B, 3, 224, 224]</text>
+            </g>
+
+            <g id="node-t0" class="pipe-node" onclick="setPipelineStage(0)">
+              <rect x="16" y="212" width="150" height="92" rx="6" fill="var(--surface-container-low)" stroke="var(--outline-variant)" stroke-width="1.5"/>
+              <text x="28" y="234" font-family="var(--font-body)" font-size="13" font-weight="700" fill="var(--on-surface)">CLIPTokenizer (BPE)</text>
+              <text x="28" y="254" font-family="var(--font-label)" font-size="11" fill="var(--on-surface-variant)">[BOS] + tokens + [EOS]</text>
+              <text x="28" y="272" font-family="var(--font-label)" font-size="11" fill="var(--on-surface-variant)">词表 49,408 · 上限 77</text>
+              <text x="28" y="292" font-family="var(--font-label)" font-size="11" font-weight="600" fill="var(--tertiary)">[B, 77] int64</text>
+            </g>
+
+            <!-- STAGE 1: Encoders -->
+            <g id="node-v1" class="pipe-node" onclick="setPipelineStage(1)">
+              <rect x="214" y="42" width="164" height="92" rx="6" fill="var(--surface-container-low)" stroke="var(--outline-variant)" stroke-width="1.5"/>
+              <text x="226" y="64" font-family="var(--font-body)" font-size="13" font-weight="700" fill="var(--on-surface)">CLIPVisionModel</text>
+              <text x="226" y="84" font-family="var(--font-label)" font-size="11" fill="var(--on-surface-variant)">12层 ViT · 12注意力头</text>
+              <text x="226" y="102" font-family="var(--font-label)" font-size="11" fill="var(--on-surface-variant)">QuickGELU · MLP 3072</text>
+              <text x="226" y="122" font-family="var(--font-label)" font-size="11" font-weight="600" fill="var(--data-1)">[B, 50, 768]</text>
+            </g>
+
+            <g id="node-t1" class="pipe-node" onclick="setPipelineStage(1)">
+              <rect x="214" y="212" width="164" height="92" rx="6" fill="var(--surface-container-low)" stroke="var(--outline-variant)" stroke-width="1.5"/>
+              <text x="226" y="234" font-family="var(--font-body)" font-size="13" font-weight="700" fill="var(--on-surface)">CLIPTextModel</text>
+              <text x="226" y="254" font-family="var(--font-label)" font-size="11" fill="var(--on-surface-variant)">12层 Transformer · 8头</text>
+              <text x="226" y="272" font-family="var(--font-label)" font-size="11" fill="var(--on-surface-variant)">因果自注意力 · 63M参数</text>
+              <text x="226" y="292" font-family="var(--font-label)" font-size="11" font-weight="600" fill="var(--tertiary)">[B, 77, 512]</text>
+            </g>
+
+            <!-- STAGE 2: Pooling -->
+            <g id="node-v2" class="pipe-node" onclick="setPipelineStage(2)">
+              <rect x="426" y="42" width="136" height="92" rx="6" fill="var(--surface-container-low)" stroke="var(--outline-variant)" stroke-width="1.5"/>
+              <text x="438" y="64" font-family="var(--font-body)" font-size="13" font-weight="700" fill="var(--on-surface)">视觉池化输出</text>
+              <text x="438" y="84" font-family="var(--font-label)" font-size="11" fill="var(--on-surface-variant)">提取索引 0 [CLS]</text>
+              <text x="438" y="102" font-family="var(--font-label)" font-size="11" fill="var(--on-surface-variant)">全局图像表示</text>
+              <text x="438" y="122" font-family="var(--font-label)" font-size="11" font-weight="600" fill="var(--data-1)">pooler [B, 768]</text>
+            </g>
+
+            <g id="node-t2" class="pipe-node" onclick="setPipelineStage(2)">
+              <rect x="426" y="212" width="136" height="92" rx="6" fill="var(--surface-container-low)" stroke="var(--outline-variant)" stroke-width="1.5"/>
+              <text x="438" y="234" font-family="var(--font-body)" font-size="13" font-weight="700" fill="var(--on-surface)">文本池化输出</text>
+              <text x="438" y="254" font-family="var(--font-label)" font-size="11" fill="var(--on-surface-variant)">提取最后 [EOS] 位</text>
+              <text x="438" y="272" font-family="var(--font-label)" font-size="11" fill="var(--on-surface-variant)">因果掩码汇总全句</text>
+              <text x="438" y="292" font-family="var(--font-label)" font-size="11" font-weight="600" fill="var(--tertiary)">pooler [B, 512]</text>
+            </g>
+
+            <!-- STAGE 3: Linear Projection + L2 Norm -->
+            <g id="node-v3" class="pipe-node" onclick="setPipelineStage(3)">
+              <rect x="610" y="42" width="156" height="92" rx="6" fill="var(--surface-container-low)" stroke="var(--outline-variant)" stroke-width="1.5"/>
+              <text x="622" y="64" font-family="var(--font-body)" font-size="13" font-weight="700" fill="var(--on-surface)">视觉投影 + L2 归一</text>
+              <text x="622" y="84" font-family="var(--font-label)" font-size="11" fill="var(--on-surface-variant)">W_i: 768 → 512 维</text>
+              <text x="622" y="102" font-family="var(--font-label)" font-size="11" fill="var(--on-surface-variant)">I_i = v / ||v||_2</text>
+              <text x="622" y="122" font-family="var(--font-label)" font-size="11" font-weight="600" fill="var(--data-1)">image_embeds [B,512]</text>
+            </g>
+
+            <g id="node-t3" class="pipe-node" onclick="setPipelineStage(3)">
+              <rect x="610" y="212" width="156" height="92" rx="6" fill="var(--surface-container-low)" stroke="var(--outline-variant)" stroke-width="1.5"/>
+              <text x="622" y="234" font-family="var(--font-body)" font-size="13" font-weight="700" fill="var(--on-surface)">文本投影 + L2 归一</text>
+              <text x="622" y="254" font-family="var(--font-label)" font-size="11" fill="var(--on-surface-variant)">W_t: 512 → 512 维</text>
+              <text x="622" y="272" font-family="var(--font-label)" font-size="11" fill="var(--on-surface-variant)">T_j = t / ||t||_2</text>
+              <text x="622" y="292" font-family="var(--font-label)" font-size="11" font-weight="600" fill="var(--tertiary)">text_embeds [B,512]</text>
+            </g>
+
+            <!-- STAGE 4: Cosine Similarity + Logit Scale -->
+            <g id="node-s4" class="pipe-node" onclick="setPipelineStage(4)">
+              <rect x="816" y="110" width="148" height="126" rx="6" fill="var(--surface-container)" stroke="var(--data-3)" stroke-width="2"/>
+              <text x="828" y="136" font-family="var(--font-body)" font-size="13" font-weight="700" fill="var(--data-3)">共享空间余弦打分</text>
+              <text x="828" y="158" font-family="var(--font-label)" font-size="11" fill="var(--on-surface)">logits = (I · T^T)</text>
+              <text x="828" y="176" font-family="var(--font-label)" font-size="11" fill="var(--on-surface)">      × exp(logit_scale)</text>
+              <text x="828" y="198" font-family="var(--font-label)" font-size="11" fill="var(--on-surface-variant)">logit_scale_init =</text>
+              <text x="828" y="216" font-family="var(--font-label)" font-size="11" font-weight="600" fill="var(--data-3)">2.6592 (≈ 14.28×)</text>
+            </g>
+          </svg>
+        </div>
+
+        <div class="stage-narration">
+          <div class="aside-box">
+            <h3 class="aside-title" id="pipe-narration-title">Step 01：图像标准化与文本 BPE 分词细节</h3>
+            <p id="pipe-narration-body" style="font-size: 0.92rem; margin: 0;">
+              图像侧通过 <code>CLIPImageProcessor</code> 转为 RGB 后，按最短边缩放到 224（双三次插值 <code>resample=3</code>），中心裁剪为 <code>224×224</code>，乘以 <code>1/255</code> 后按特定均值与方差标准化；文本侧由字节级 BPE 分词器包裹起止符（<code>49406</code> / <code>49407</code>）并固定长度至 77 个 Token。
+            </p>
+          </div>
+          <div class="figure-card tight">
+            <span class="kpi-label">CURRENT TENSOR CHECKPOINT · 关键张量与细节</span>
+            <div id="pipe-narration-tensors" style="font-size: 0.875rem;">
+              <div class="tensor-badge">pixel_values: [B, 3, 224, 224]</div>
+              <div class="tensor-badge">input_ids: [B, 77] · attention_mask: [B, 77]</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Detailed Config Inspector (All HF parameters, zero missing details) -->
+      <details class="code-drawer" style="margin-top: var(--space-md);">
+        <summary>
+          <span>展开完整架构参数明细（CLIPConfig · CLIPVisionConfig · CLIPTextConfig · CLIPImageProcessor · CLIPTokenizer）</span>
+          <span class="chip-tag slate">Hugging Face v5.27.0 规格</span>
+        </summary>
+        <div class="config-grid" style="margin-top: var(--space-md);">
+          <div class="figure-card tight">
+            <strong style="font-size: 0.9375rem;">CLIPVisionConfig (ViT-B/32)</strong>
+            <ul class="spec-list">
+              <li><span class="spec-key">image_size / patch_size</span><span class="spec-val">224 / 32 (49+1 tokens)</span></li>
+              <li><span class="spec-key">hidden_size / intermediate</span><span class="spec-val">768 / 3072</span></li>
+              <li><span class="spec-key">layers / attention_heads</span><span class="spec-val">12 层 / 12 头</span></li>
+              <li><span class="spec-key">hidden_act / layer_norm_eps</span><span class="spec-val">quick_gelu / 1e-05</span></li>
+              <li><span class="spec-key">projection_dim</span><span class="spec-val">512</span></li>
+            </ul>
+          </div>
+          <div class="figure-card tight">
+            <strong style="font-size: 0.9375rem;">CLIPTextConfig &amp; Tokenizer</strong>
+            <ul class="spec-list">
+              <li><span class="spec-key">vocab_size</span><span class="spec-val">49,408 (Byte-level BPE)</span></li>
+              <li><span class="spec-key">max_position_embeddings</span><span class="spec-val">77</span></li>
+              <li><span class="spec-key">hidden_size / intermediate</span><span class="spec-val">512 / 2048</span></li>
+              <li><span class="spec-key">layers / attention_heads</span><span class="spec-val">12 层 / 8 头</span></li>
+              <li><span class="spec-key">bos / eos / pad token_id</span><span class="spec-val">49406 / 49407 / 1</span></li>
+            </ul>
+          </div>
+          <div class="figure-card tight">
+            <strong style="font-size: 0.9375rem;">CLIPImageProcessor &amp; Scale</strong>
+            <ul class="spec-list">
+              <li><span class="spec-key">image_mean (R, G, B)</span><span class="spec-val">[0.4815, 0.4578, 0.4082]</span></li>
+              <li><span class="spec-key">image_std (R, G, B)</span><span class="spec-val">[0.2686, 0.2613, 0.2758]</span></li>
+              <li><span class="spec-key">rescale_factor</span><span class="spec-val">1/255 (0.00392157)</span></li>
+              <li><span class="spec-key">logit_scale_init_value</span><span class="spec-val">2.6592 (exp ≈ 14.285)</span></li>
+              <li><span class="spec-key">initializer_range</span><span class="spec-val">0.02</span></li>
+            </ul>
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <!-- SECTION 03: CONTRASTIVE MATRIX & HYPERSPHERE THEATER -->
+    <section id="sec-contrastive" class="reveal-section">
+      <div class="dossier-bar">
+        <div class="dossier-left">
+          <span class="dossier-pill">03 · 核心数学剧场</span>
+          <span class="dossier-meta">SYMMETRIC INFONCE · N×N SIMILARITY MATRIX</span>
+        </div>
+      </div>
+      <h2 class="section-title">对称对比学习：拉近 N 个正样本，推远 N²−N 个负样本</h2>
+      <p class="section-standfirst">
+        给定一个包含 N 对图文的小批次（原论文 N = 32,768，此处以 N = 4 直观演示），CLIP 计算全部 N×N 组合的余弦相似度，并在“行”与“列”两个方向上同时计算交叉熵损失（InfoNCE）。点击“训练步进”或拖动温度滑块，观察向量如何在单位圆上旋转对齐。
+      </p>
+
+      <div class="figure-card">
+        <div class="control-bar">
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary" id="btn-train-play" onclick="toggleTrainPlay()">
+              <i data-lucide="play" style="width:16px;height:16px;"></i> 连续对比训练动画
+            </button>
+            <button type="button" class="btn" onclick="stepContrastiveEpoch()">单步优化 (+1 Step)</button>
+            <button type="button" class="btn" onclick="resetContrastiveState()">重置随机初始态</button>
+          </div>
+
+          <div class="slider-group">
+            <label for="temp-slider" class="slider-label-row">
+              <span>可学习温度倒数 <code>exp(t)</code>（logit_scale）</span>
+              <span class="slider-val" id="temp-val-display">14.29× (t = 2.66)</span>
+            </label>
+            <input type="range" id="temp-slider" min="1" max="100" step="0.5" value="14.29" oninput="onTempSliderChange(this.value)">
+          </div>
+
+          <div class="btn-row" role="group" aria-label="矩阵视图模式">
+            <button type="button" class="btn btn-active" id="mode-cos" onclick="setMatrixMode('cos')">余弦相似度</button>
+            <button type="button" class="btn" id="mode-row" onclick="setMatrixMode('row')">行 Softmax (图→文)</button>
+            <button type="button" class="btn" id="mode-col" onclick="setMatrixMode('col')">列 Softmax (文→图)</button>
+          </div>
+        </div>
+
+        <div class="theater-grid">
+          <!-- Left: 4x4 Interactive Matrix -->
+          <div>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-sm);">
+              <strong style="font-size: 0.95rem;" id="matrix-mode-title">N × N 余弦相似度矩阵（点击单元格高亮向量）</strong>
+              <span class="dossier-meta" id="epoch-counter">STEP 0 / 24 · 随机初始化</span>
+            </div>
+
+            <div class="matrix-wrap">
+              <table class="sim-matrix" id="sim-matrix-table">
+                <thead>
+                  <tr>
+                    <th class="row-head">图像 \ 文本</th>
+                    <th>T₁ 橘猫晒太阳</th>
+                    <th>T₂ 城市双层巴士</th>
+                    <th>T₃ 雪山日出</th>
+                    <th>T₄ 手冲咖啡</th>
+                  </tr>
+                </thead>
+                <tbody id="sim-matrix-body">
+                  <!-- Populated by JS -->
+                </tbody>
+              </table>
+            </div>
+
+            <div class="loss-readout-row">
+              <div class="mini-stat">
+                <span class="ms-lbl">L_image (行交叉熵)</span>
+                <span class="ms-val" id="val-loss-i">1.412</span>
+              </div>
+              <div class="mini-stat">
+                <span class="ms-lbl">L_text (列交叉熵)</span>
+                <span class="ms-val" id="val-loss-t">1.425</span>
+              </div>
+              <div class="mini-stat" style="background: var(--secondary-soft);">
+                <span class="ms-lbl" style="color: var(--secondary);">总损失 L = 0.5(L_i + L_t)</span>
+                <span class="ms-val" style="color: var(--secondary);" id="val-loss-total">1.419</span>
+              </div>
+            </div>
+
+            <div class="aside-box" style="margin-top: var(--space-md);" id="cell-inspector">
+              <div class="aside-title">单元格解析：<span id="inspect-pair-name">正样本对 (I₁, T₁)</span></div>
+              <p id="inspect-pair-desc" style="font-size: 0.875rem; margin: 0;">
+                主对角线元素为真实配对。优化目标通过增大分子 exp(s_ii) 将两者拉近，同时抑制非对角线上 N²−N 个负样本的余弦相似度。
+              </p>
+            </div>
+          </div>
+
+          <!-- Right: 2D Unit Hypersphere SVG -->
+          <div>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-sm);">
+              <strong style="font-size: 0.95rem;">共享 2D 单位圆投影空间</strong>
+              <span class="dossier-meta">实心圆 = 图像 I · 空心框 = 文本 T</span>
+            </div>
+            <svg id="hypersphere-svg" class="sphere-svg" viewBox="0 0 360 320" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="共享单位圆嵌入空间动态对齐图">
+              <!-- Static guides -->
+              <circle cx="180" cy="160" r="118" fill="none" stroke="var(--outline-variant)" stroke-width="1.5" stroke-dasharray="4 4"/>
+              <line x1="40" y1="160" x2="320" y2="160" stroke="var(--outline-variant)" stroke-width="1"/>
+              <line x1="180" y1="20" x2="180" y2="300" stroke="var(--outline-variant)" stroke-width="1"/>
+              <text x="186" y="34" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">||v||₂ = 1.0 单位超球面</text>
+              <g id="sphere-dynamic-layer"></g>
+            </svg>
+            <p style="font-size: 0.82rem; color: var(--on-surface-variant); margin: var(--space-xs) 0 0;">
+              提示：当 <code>exp(t)</code> 从 14.29 调大至 100 时，即使相同的向量夹角，Softmax 概率也会急剧向对角线集中；训练通过梯度下降旋转 Iᵢ 与 Tᵢ 使夹角趋近 0°。
+            </p>
+          </div>
+        </div>
+
+        <!-- Mathematical Formulas (KaTeX) -->
+        <div class="math-grid">
+          <div class="math-card">
+            <span class="kpi-label">LOGIT · 温度缩放余弦相似度</span>
+            <div class="math-formula">
+              $$s_{ij} = \frac{\cos(I_i, T_j)}{\tau} = (I_i \cdot T_j) \cdot \exp(t)$$
+            </div>
+            <p style="font-size: 0.85rem; color: var(--on-surface-variant); margin: 0;">
+              $I_i, T_j$ 为 L2 归一化向量；可学习标量 $\exp(t)$ 等价于 $1/\tau$，论文初始化为 $\exp(2.6592) \approx 14.29$，训练中上限裁剪为 $100$。
+            </p>
+          </div>
+          <div class="math-card">
+            <span class="kpi-label">ROW &amp; COL · 对称交叉熵损失 (InfoNCE)</span>
+            <div class="math-formula">
+              $$\mathcal{L}_{\text{image}} = -\frac{1}{N}\sum_{i=1}^{N} \log \frac{\exp(s_{ii})}{\sum_{j=1}^{N} \exp(s_{ij})}$$
+              $$\mathcal{L} = \frac{1}{2}\left(\mathcal{L}_{\text{image}} + \mathcal{L}_{\text{text}}\right)$$
+            </div>
+            <p style="font-size: 0.85rem; color: var(--on-surface-variant); margin: 0;">
+              $\mathcal{L}_{\text{image}}$ 按行“为图找文”，$\mathcal{L}_{\text{text}}$ 按列“为文找图”。双向平均使图像编码器与文本编码器共同演化对齐。
+            </p>
+          </div>
+        </div>
+
+        <!-- Paper Pseudocode with Interactive Line Highlighting -->
+        <div style="margin-top: var(--space-lg);">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-xs); flex-wrap: wrap; gap: var(--space-xs);">
+            <strong style="font-size: 0.9375rem;">论文核心 NumPy 风格伪代码（点击任意一行解读机制）</strong>
+            <span class="dossier-meta">Figure 2 · Radford et al. (2021)</span>
+          </div>
+          <div class="code-panel" id="pseudocode-panel">
+            <div class="code-line active-line" onclick="highlightPseudoLine(0)" data-line="0"><span class="code-ln">01</span><span>I_f = image_encoder(I)</span><span class="code-comment"># 提取图像特征 [n, d_i]</span></div>
+            <div class="code-line" onclick="highlightPseudoLine(1)" data-line="1"><span class="code-ln">02</span><span>T_f = text_encoder(T)</span><span class="code-comment"># 提取文本特征 [n, d_t]</span></div>
+            <div class="code-line" onclick="highlightPseudoLine(2)" data-line="2"><span class="code-ln">03</span><span>I_e = l2_normalize(np.dot(I_f, W_i), axis=1)</span><span class="code-comment"># 投影到共享空间 d_e 并归一化</span></div>
+            <div class="code-line" onclick="highlightPseudoLine(3)" data-line="3"><span class="code-ln">04</span><span>T_e = l2_normalize(np.dot(T_f, W_t), axis=1)</span><span class="code-comment"># 投影到共享空间 d_e 并归一化</span></div>
+            <div class="code-line" onclick="highlightPseudoLine(4)" data-line="4"><span class="code-ln">05</span><span>logits = np.dot(I_e, T_e.T) * np.exp(t)</span><span class="code-comment"># N×N 缩放余弦矩阵</span></div>
+            <div class="code-line" onclick="highlightPseudoLine(5)" data-line="5"><span class="code-ln">06</span><span>labels = np.arange(n)</span><span class="code-comment"># 主对角线索引 [0, 1, ..., n-1]</span></div>
+            <div class="code-line" onclick="highlightPseudoLine(6)" data-line="6"><span class="code-ln">07</span><span>loss_i = cross_entropy_loss(logits, labels, axis=0)</span><span class="code-comment"># 图像→文本方向损失</span></div>
+            <div class="code-line" onclick="highlightPseudoLine(7)" data-line="7"><span class="code-ln">08</span><span>loss_t = cross_entropy_loss(logits, labels, axis=1)</span><span class="code-comment"># 文本→图像方向损失</span></div>
+            <div class="code-line" onclick="highlightPseudoLine(8)" data-line="8"><span class="code-ln">09</span><span>loss = (loss_i + loss_t) / 2</span><span class="code-comment"># 对称平均最终损失</span></div>
+          </div>
+          <p id="pseudo-explain" style="font-size: 0.875rem; color: var(--secondary); font-weight: 500; margin: var(--space-xs) 0 0;">
+            第 01 行：将一批 N 张图像送入独立图像编码器（ViT 或 ResNet），输出图像表征矩阵 I_f。
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 04: ZERO-SHOT TRANSFER & PROMPT ENGINEERING -->
+    <section id="sec-zeroshot" class="reveal-section">
+      <div class="dossier-bar">
+        <div class="dossier-left">
+          <span class="dossier-pill">04 · 零样本推理实验室</span>
+          <span class="dossier-meta">ZERO-SHOT TRANSFER · PROMPT ENSEMBLING</span>
+        </div>
+      </div>
+      <h2 class="section-title">零样本分类的本质：用文本编码器“即时合成”线性分类头</h2>
+      <p class="section-standfirst">
+        测试时无需微调任何权重：把任意目标类别写入自然语言提示模板（Prompt），文本编码器即可动态生成一组“分类器权重向量”。下方的实验台还原了 Hugging Face 与 OpenAI 文档中的 4 个实测案例与 Prompt 工程效应。
+      </p>
+
+      <div class="figure-card">
+        <div class="control-bar">
+          <div class="btn-row" role="group" aria-label="选择零样本测试场景">
+            <button type="button" class="btn btn-active" id="zs-case-0" onclick="selectZeroShotCase(0)">案例 A：COCO 双猫沙发</button>
+            <button type="button" class="btn" id="zs-case-1" onclick="selectZeroShotCase(1)">案例 B：城市公交 vs 电车</button>
+            <button type="button" class="btn" id="zs-case-2" onclick="selectZeroShotCase(2)">案例 C：CIFAR-100 蛇</button>
+            <button type="button" class="btn" id="zs-case-3" onclick="selectZeroShotCase(3)">案例 D：iPod 贴纸对抗</button>
+          </div>
+
+          <div class="btn-row" role="group" aria-label="选择提示词策略">
+            <button type="button" class="btn" id="zs-prompt-0" onclick="selectPromptMode(0)">仅裸词 "{label}"</button>
+            <button type="button" class="btn btn-active" id="zs-prompt-1" onclick="selectPromptMode(1)">单模板 "A photo of a {label}."</button>
+            <button type="button" class="btn" id="zs-prompt-2" onclick="selectPromptMode(2)">80 模板集成 (+3.5%)</button>
+          </div>
+        </div>
+
+        <div class="zs-layout">
+          <div class="zs-visual-box">
+            <span class="kpi-label" id="zs-img-label">INPUT IMAGE · 测试样本</span>
+            <svg id="zs-scene-svg" viewBox="0 0 260 190" width="260" height="190" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="零样本推理测试场景示意图"></svg>
+            <p id="zs-scene-caption" style="font-size: 0.85rem; color: var(--on-surface-variant); margin: 0; text-align: center;">
+              Hugging Face 官方示例图像（000000039769.jpg）：两只躺靠在粉色毯子上的猫。
+            </p>
+          </div>
+
+          <div>
+            <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: var(--space-sm); flex-wrap: wrap; gap: var(--space-xs);">
+              <strong style="font-size: 0.95rem;">文本编码器合成权重 → Softmax 预测概率</strong>
+              <span class="chip-tag pine" id="zs-prompt-effect-badge">单模板标准格式 (+1.3% ImageNet)</span>
+            </div>
+
+            <div class="zs-prob-list" id="zs-prob-list">
+              <!-- Populated dynamically -->
+            </div>
+
+            <div class="aside-box" style="margin-top: var(--space-md);">
+              <div class="aside-title">为什么 Prompt 措辞能提升 +1.3% 到 +4.8% 准确率？</div>
+              <p id="zs-insight-text" style="font-size: 0.875rem; margin: 0;">
+                互联网训练语料大多是完整句子而非孤立单词（例如 “crane” 既指起重机又指仙鹤）。将单词嵌入 <code>"A photo of a {label}."</code> 能消除多义性并缩小文本分布偏移，提升 <strong>+1.3%</strong>；而融合 “a blurry photo of… / a sketch of…” 等 80 个模板的嵌入均值，在 ImageNet 上可再提升 <strong>+3.5%</strong>。
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 05: APPLICATIONS, COMPARISON & API -->
+    <section id="sec-ecosystem" class="reveal-section">
+      <div class="dossier-bar">
+        <div class="dossier-left">
+          <span class="dossier-pill">05 · 生态影响与横向对比</span>
+          <span class="dossier-meta">APPLICATIONS · RELATED METHODS · CODE API</span>
+        </div>
+      </div>
+      <h2 class="section-title">不止于分类：CLIP 如何重塑现代多模态与生成式 AI 底座</h2>
+      <p class="section-standfirst">
+        CLIP 产出的联合表征空间成为了后续文生图、开放词汇检测与生成式视觉语言模型（VLM）的通用基础设施。
+      </p>
+
+      <div class="card-grid" style="margin-bottom: var(--space-lg);">
+        <div class="figure-card tight">
+          <span class="index-num">01</span>
+          <h3 style="font-size: 1rem; margin: var(--space-xs) 0;">语义图像检索</h3>
+          <p style="font-size: 0.875rem; color: var(--on-surface-variant); margin: 0;">
+            海量图库只需离线编码一次存入向量数据库，即可直接用“木地板上的红色运动鞋”等自由文本实时检索。
+          </p>
+        </div>
+        <div class="figure-card tight">
+          <span class="index-num">02</span>
+          <h3 style="font-size: 1rem; margin: var(--space-xs) 0;">文生图条件控制</h3>
+          <p style="font-size: 0.875rem; color: var(--on-surface-variant); margin: 0;">
+            Stable Diffusion 1.x 直接采用 CLIP ViT-L/14 文本编码器引导扩散去噪；CLIP Score 也常用于评估图文对齐度。
+          </p>
+        </div>
+        <div class="figure-card tight">
+          <span class="index-num">03</span>
+          <h3 style="font-size: 1rem; margin: var(--space-xs) 0;">开放词汇目标检测</h3>
+          <p style="font-size: 0.875rem; color: var(--on-surface-variant); margin: 0;">
+            YOLO-World（ViT-B/32 文本编码器）与 Google OWLv2 基于 CLIP 扩展出边界框定位能力，检测任意新词汇。
+          </p>
+        </div>
+        <div class="figure-card tight">
+          <span class="index-num">04</span>
+          <h3 style="font-size: 1rem; margin: var(--space-xs) 0;">VLM 底座与数据清洗</h3>
+          <p style="font-size: 0.875rem; color: var(--on-surface-variant); margin: 0;">
+            LLaVA 将 CLIP ViT-L/14 视觉特征接入大语言模型；LAION-5B 利用 CLIP 相似度阈值过滤无效互联网图文对。
+          </p>
+        </div>
+      </div>
+
+      <!-- Method Comparison Table -->
+      <div class="table-wrap" style="margin-bottom: var(--space-lg);">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>范式 / 模型</th>
+              <th>监督信号与训练目标</th>
+              <th>是否支持开放词汇零样本</th>
+              <th>与 CLIP 的关键差异</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>标准监督分类器</strong><br><span style="font-size:0.78rem;color:var(--on-surface-variant);">ResNet-50 / ViT</span></td>
+              <td>人工标注固定类别（1,000 类），交叉熵分类头</td>
+              <td>不支持（新增类别需重训）</td>
+              <td>在单一固定数据集精度极高，但分布偏移（Distribution Shift）鲁棒性远低于 CLIP</td>
+            </tr>
+            <tr>
+              <td><strong>自监督对比学习</strong><br><span style="font-size:0.78rem;color:var(--on-surface-variant);">SimCLR 等</span></td>
+              <td>同一图像的两个增强视图互为正样本（单模态）</td>
+              <td>不支持直接语言分类（需线性探测）</td>
+              <td>仅从图像内部不变性学习表征；CLIP 跨越视觉与语言双模态对齐语义</td>
+            </tr>
+            <tr class="highlight-row">
+              <td><strong>CLIP (OpenAI, 2021)</strong><br><span style="font-size:0.78rem;color:var(--secondary);">ViT-B/32 · ViT-L/14</span></td>
+              <td>4 亿图文对，整批 N×N 对称 Softmax 交叉熵 (InfoNCE)</td>
+              <td>完全支持（动态文本分类器）</td>
+              <td>依赖超大 Batch（32,768）构造全局归一化分母与负样本密度</td>
+            </tr>
+            <tr>
+              <td><strong>SigLIP (Google)</strong><br><span style="font-size:0.78rem;color:var(--on-surface-variant);">Sigmoid 损失改进</span></td>
+              <td>逐对计算二元 Sigmoid 损失，无需全局 Softmax 归一化</td>
+              <td>完全支持</td>
+              <td>消除全局 Batch 通信瓶颈，显存占用更低，中小批次表现更优</td>
+            </tr>
+            <tr>
+              <td><strong>生成式 VLM</strong><br><span style="font-size:0.78rem;color:var(--on-surface-variant);">BLIP / LLaVA</span></td>
+              <td>图像编码器特征接入大语言模型生成文本</td>
+              <td>支持对话、描述、VQA</td>
+              <td>CLIP 仅计算匹配分数无法“写作/问答”；LLaVA 等直接复用 CLIP 视觉编码器</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Code Reference Drawers -->
+      <div class="card-grid-2">
+        <details class="code-drawer">
+          <summary>
+            <span>OpenAI 原生 <code>clip</code> 接口与 Linear-probe 线性探测示例</span>
+            <span class="chip-tag">PyTorch</span>
+          </summary>
+          <pre class="code-snippet">import torch, clip
+from PIL import Image
+
+device = "cuda" if torch.cuda.is_available() else "cpu"
+model, preprocess = clip.load("ViT-B/32", device=device)
+
+image = preprocess(Image.open("CLIP.png")).unsqueeze(0).to(device)
+text = clip.tokenize(["a diagram", "a dog", "a cat"]).to(device)
+
+with torch.no_grad():
+    image_features = model.encode_image(image)
+    text_features = model.encode_text(text)
+    logits_per_image, logits_per_text = model(image, text)
+    probs = logits_per_image.softmax(dim=-1)
+# Linear-probe: 冻结 encode_image 提取特征，接 sklearn LogisticRegression(C=0.316)</pre>
+        </details>
+
+        <details class="code-drawer">
+          <summary>
+            <span>Hugging Face <code>Transformers</code> 常用模型类与推理管道</span>
+            <span class="chip-tag slate">Transformers</span>
+          </summary>
+          <pre class="code-snippet">from transformers import AutoModel, AutoProcessor
+
+model = AutoModel.from_pretrained("openai/clip-vit-base-patch32", attn_implementation="sdpa")
+processor = AutoProcessor.from_pretrained("openai/clip-vit-base-patch32")
+
+inputs = processor(text=["a photo of a cat", "a photo of a dog"],
+                   images=image, return_tensors="pt", padding=True)
+outputs = model(**inputs)
+probs = outputs.logits_per_image.softmax(dim=1)
+# 独立模块: CLIPTextModelWithProjection / CLIPVisionModelWithProjection / CLIPForImageClassification</pre>
+        </details>
+      </div>
+    </section>
+
+    <!-- SECTION 06: LIMITATIONS & PRESENTATION GUIDE -->
+    <section id="sec-limitations" class="reveal-section">
+      <div class="dossier-bar">
+        <div class="dossier-left">
+          <span class="dossier-pill">06 · 批判性思考与演讲提纲</span>
+          <span class="dossier-meta">LIMITATIONS · PAPER PRESENTATION ROADMAP</span>
+        </div>
+      </div>
+      <h2 class="section-title">CLIP 的四大已知边界，以及你的论文分享 4 步讲透路线</h2>
+      <p class="section-standfirst">
+        一场优秀的论文分享不仅讲清亮点，更要诚实指出方法的边界（论文第 7 节专门分析了局限性与社会影响）。
+      </p>
+
+      <div class="card-grid" style="margin-bottom: var(--space-lg);">
+        <div class="figure-card tight limitation-card">
+          <span class="chip-tag danger">局限 01</span>
+          <h3 style="font-size: 1rem; margin: var(--space-xs) 0;">细粒度与抽象推理短板</h3>
+          <p style="font-size: 0.875rem; color: var(--on-surface-variant); margin: 0;">
+            面对区分飞机/汽车具体型号、对象计数（Counting）以及物体间距离估算等抽象任务时，零样本准确率显著落后于专项有监督模型。
+          </p>
+        </div>
+
+        <div class="figure-card tight limitation-card">
+          <span class="chip-tag danger">局限 02</span>
+          <h3 style="font-size: 1rem; margin: var(--space-xs) 0;">分布外泛化与微调差距</h3>
+          <p style="font-size: 0.875rem; color: var(--on-surface-variant); margin: 0;">
+            虽在自然分布偏移下鲁棒，但在手写数字、医学影像等极少出现在互联网配对中的领域，依然难以超越在目标集专项微调的模型。
+          </p>
+        </div>
+
+        <div class="figure-card tight limitation-card">
+          <span class="chip-tag danger">局限 03</span>
+          <h3 style="font-size: 1rem; margin: var(--space-xs) 0;">网络文本偏见与公平性</h3>
+          <p style="font-size: 0.875rem; color: var(--on-surface-variant); margin: 0;">
+            4 亿网页描述未经严格审查。在 Fairface 测试中性别分类准确率 &gt;96%、种族分类约 93%，且类别词表的措辞选择会放大社会刻板印象。
+          </p>
+        </div>
+
+        <div class="figure-card tight limitation-card">
+          <span class="chip-tag danger">局限 04</span>
+          <h3 style="font-size: 1rem; margin: var(--space-xs) 0;">排版攻击（多模态神经元）</h3>
+          <p style="font-size: 0.875rem; color: var(--on-surface-variant); margin: 0;">
+            因在网络图片中学会了读取文字（OCR），将手写“iPod”纸条贴在苹果上时，CLIP 会被文本特征主导而误判为 iPod（见上方案例 D）。
+          </p>
+        </div>
+      </div>
+
+      <!-- Presentation Script / Structure Helper -->
+      <div class="aside-box">
+        <h3 class="aside-title">论文分享实战建议：10 分钟汇报节奏分配（可直接对照本页动效演示）</h3>
+        <div class="card-grid" style="margin-top: var(--space-sm);">
+          <div>
+            <span class="index-num">01 · 2 min</span>
+            <p style="font-size: 0.875rem; margin: var(--space-xs) 0 0;">
+              <strong>破题立意</strong>：对比 ResNet/EfficientNet 的封闭标签与 19 GPU 年成本，用 <strong>12× 效率柱状图</strong> 讲清为何放弃 Caption 生成转而采用对比学习。
+            </p>
+          </div>
+          <div>
+            <span class="index-num">02 · 3 min</span>
+            <p style="font-size: 0.875rem; margin: var(--space-xs) 0 0;">
+              <strong>机制核心</strong>：结合<strong>第 2 节双流架构</strong>讲清投影与 L2 归一化，再用<strong>第 3 节 N×N 矩阵剧场</strong>现场点步演示对称 InfoNCE 与可学习温度 $\exp(t)$。
+            </p>
+          </div>
+          <div>
+            <span class="index-num">03 · 3 min</span>
+            <p style="font-size: 0.875rem; margin: var(--space-xs) 0 0;">
+              <strong>零样本魔法</strong>：点出“文本编码器即动态分类器权重”，在<strong>第 4 节实验台</strong>切换 Prompt 模板展示 +1.3% / +3.5% 的工程直觉，报出 76.2% ImageNet 成绩。
+            </p>
+          </div>
+          <div>
+            <span class="index-num">04 · 2 min</span>
+            <p style="font-size: 0.875rem; margin: var(--space-xs) 0 0;">
+              <strong>演进与反思</strong>：带出下游 Stable Diffusion / LLaVA / SigLIP 演进脉络，并用<strong>苹果+iPod 贴纸</strong>的趣味实验收尾局限性讨论。
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="sources-footer">
+      <div><strong>参考来源与资料依据</strong>：Radford et al. (2021)《Learning Transferable Visual Models From Natural Language Supervision》(arXiv:2103.00020) · OpenAI CLIP 官方代码库 (github.com/openai/CLIP) · Hugging Face Transformers CLIP 文档 (v5.27.0) · Hugging Face 计算机视觉课程 Unit 4 · Ultralytics 中文术语表 · Nikhil Kuniyil 对比损失数学解析。</div>
+    </footer>
+  </main>
+
+  <script>
+    // =========================================================================
+    // 1. Scroll & Smooth Navigation Helpers
+    // =========================================================================
+    function scrollToSection(id) {
+      const target = document.getElementById(id);
+      if (!target) return;
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function replayEfficiencyBars() {
+      const specs = [
+        { id: 'eff-bar-1', width: '8.3%' },
+        { id: 'eff-bar-2', width: '25%' },
+        { id: 'eff-bar-3', width: '100%' }
+      ];
+      specs.forEach(function (item) {
+        const el = document.getElementById(item.id);
+        if (!el) return;
+        el.style.width = '0%';
+      });
+      setTimeout(function () {
+        specs.forEach(function (item) {
+          const el = document.getElementById(item.id);
+          if (el) el.style.width = item.width;
+        });
+      }, 90);
+    }
+
+    // =========================================================================
+    // 2. Section 02: Dual-Encoder Pipeline Animator
+    // =========================================================================
+    var pipelineStage = 0;
+    var pipelineTimer = null;
+
+    var pipelineNarration = [
+      {
+        label: `STAGE 1 / 5 · 预处理与分词`,
+        title: `Step 01：图像标准化与文本 BPE 分词细节`,
+        body: `图像侧通过 <code>CLIPImageProcessor</code> 转为 RGB 后，按最短边缩放到 224（双三次插值 <code>resample=3</code>），中心裁剪为 <code>224×224</code>，乘以 <code>1/255</code> 后按均值 <code>[0.4815, 0.4578, 0.4082]</code> 与方差标准化；文本侧由字节级 BPE 分词器包裹起止符（<code>49406</code> / <code>49407</code>）并固定长度至 77 个 Token。`,
+        tensors: `<div class="tensor-badge">pixel_values: [B, 3, 224, 224]</div> <div class="tensor-badge">input_ids: [B, 77] · vocab=49408</div>`
+      },
+      {
+        label: `STAGE 2 / 5 · 独立双编码器`,
+        title: `Step 02：12 层 ViT 与 12 层文本 Transformer 并行编码`,
+        body: `两条管线完全解耦：图像被切成 <code>7×7 = 49</code> 个 <code>32×32</code> Patch 并在最前端拼接可学习的 <code>[CLS]</code> 向量，经 12 层双向自注意力（12 头，<code>hidden_size=768</code>，<code>quick_gelu</code>）；文本则走 12 层因果掩码 Transformer（8 头，<code>hidden_size=512</code>，基础版约 63M 参数）。`,
+        tensors: `<div class="tensor-badge">vision_last_hidden: [B, 50, 768]</div> <div class="tensor-badge">text_last_hidden: [B, 77, 512]</div>`
+      },
+      {
+        label: `STAGE 3 / 5 · 特征池化`,
+        title: `Step 03：视觉提取 [CLS]，文本提取最后一个 [EOS]`,
+        body: `如何把变长或序列特征压缩为单个向量？ViT 取出序列位置 <code>0</code> 的 <code>[CLS]</code> 状态作为整图汇总；而由于文本编码器采用因果注意力（只能看前面词），只有最末尾的 <code>[EOS]</code>（49407）位置看全了整句话，因此取 <code>[EOS]</code> 位置的隐状态作为句向量。`,
+        tensors: `<div class="tensor-badge">vision_pooler: [B, 768]</div> <div class="tensor-badge">text_pooler: [B, 512]</div>`
+      },
+      {
+        label: `STAGE 4 / 5 · 线性投影与 L2 归一化`,
+        title: `Step 04：映射到 512 维共享空间并投影至单位超球面`,
+        body: `768 维视觉特征与 512 维文本特征各自经过无偏置线性投影矩阵 <code>W_i</code> 和 <code>W_t</code>，统一变成 <code>projection_dim = 512</code> 维向量，随后进行 <strong>L2 归一化</strong>（除以各自模长），使得两个模态的模长均为 <code>1.0</code>，直接点积即可得到余弦相似度。`,
+        tensors: `<div class="tensor-badge">image_embeds (L2=1): [B, 512]</div> <div class="tensor-badge">text_embeds (L2=1): [B, 512]</div>`
+      },
+      {
+        label: `STAGE 5 / 5 · 相似度矩阵与温度缩放`,
+        title: `Step 05：矩阵乘法 I · Tᵀ 并乘以可学习温度 exp(logit_scale)`,
+        body: `将归一化后的图像矩阵 <code>[B, 512]</code> 与文本矩阵转置 <code>[512, B]</code> 相乘，一次矩阵乘即可算出所有图文配对的余弦相似度，再乘以可学习的温度标量 <code>exp(logit_scale)</code>（初始化为 <code>exp(2.6592) ≈ 14.285</code>），输出 <code>logits_per_image</code> 与 <code>logits_per_text</code>。`,
+        tensors: `<div class="tensor-badge">logits_per_image: [B_img, B_txt]</div> <div class="tensor-badge">logits_per_text: [B_txt, B_img]</div>`
+      }
+    ];
+
+    function setPipelineStage(idx) {
+      pipelineStage = Math.max(0, Math.min(4, idx));
+      for (var i = 0; i < 5; i++) {
+        var tab = document.getElementById('ptab-' + i);
+        if (tab) {
+          if (i === pipelineStage) tab.classList.add('active');
+          else tab.classList.remove('active');
+        }
+      }
+      // Highlight SVG nodes up to current stage
+      var nodePairs = [
+        ['node-v0', 'node-t0'],
+        ['node-v1', 'node-t1'],
+        ['node-v2', 'node-t2'],
+        ['node-v3', 'node-t3'],
+        ['node-s4']
+      ];
+      for (var s = 0; s < nodePairs.length; s++) {
+        nodePairs[s].forEach(function (nid) {
+          var g = document.getElementById(nid);
+          if (!g) return;
+          var rect = g.querySelector('rect');
+          if (s === pipelineStage) {
+            g.style.opacity = '1';
+            if (rect) {
+              rect.setAttribute('stroke', s === 4 ? 'var(--data-3)' : 'var(--primary)');
+              rect.setAttribute('stroke-width', '2.5');
+            }
+          } else if (s < pipelineStage) {
+            g.style.opacity = '0.92';
+            if (rect) {
+              rect.setAttribute('stroke', 'var(--secondary)');
+              rect.setAttribute('stroke-width', '1.5');
+            }
+          } else {
+            g.style.opacity = '0.38';
+            if (rect) {
+              rect.setAttribute('stroke', 'var(--outline-variant)');
+              rect.setAttribute('stroke-width', '1.5');
+            }
+          }
+        });
+      }
+      // Animate active pulse lines
+      for (var p = 1; p <= 4; p++) {
+        var pv = document.getElementById('pv-' + p);
+        var pt = document.getElementById('pt-' + p);
+        [pv, pt].forEach(function (pathEl) {
+          if (!pathEl) return;
+          if (p <= pipelineStage) {
+            pathEl.style.opacity = '1';
+            if (p === pipelineStage) pathEl.classList.add('pipe-pulse');
+            else pathEl.classList.remove('pipe-pulse');
+          } else {
+            pathEl.style.opacity = '0.22';
+            pathEl.classList.remove('pipe-pulse');
+          }
+        });
+      }
+
+      var info = pipelineNarration[pipelineStage];
+      var indEl = document.getElementById('pipe-stage-indicator');
+      var titleEl = document.getElementById('pipe-narration-title');
+      var bodyEl = document.getElementById('pipe-narration-body');
+      var tensEl = document.getElementById('pipe-narration-tensors');
+      if (indEl) indEl.textContent = info.label;
+      if (titleEl) titleEl.textContent = info.title;
+      if (bodyEl) bodyEl.innerHTML = info.body;
+      if (tensEl) tensEl.innerHTML = info.tensors;
+    }
+
+    function stepPipeline(delta) {
+      setPipelineStage((pipelineStage + delta) % 5);
+    }
+
+    function togglePipelinePlay() {
+      var btn = document.getElementById('btn-pipe-play');
+      if (pipelineTimer) {
+        clearInterval(pipelineTimer);
+        pipelineTimer = null;
+        if (btn) btn.innerHTML = `<i data-lucide="play" style="width:16px;height:16px;"></i> 自动动画演示`;
+        refreshLucide();
+        return;
+      }
+      if (btn) btn.innerHTML = `<i data-lucide="pause" style="width:16px;height:16px;"></i> 暂停演示`;
+      refreshLucide();
+      stepPipeline(1);
+      pipelineTimer = setInterval(function () {
+        stepPipeline(1);
+      }, 2400);
+    }
+
+    // =========================================================================
+    // 3. Section 03: Contrastive Matrix & Unit Hypersphere Theater
+    // =========================================================================
+    var pairNames = [`橘猫晒太阳`, `城市双层巴士`, `雪山日出`, `手冲咖啡`];
+    var pairColors = ['var(--data-1)', 'var(--data-2)', 'var(--data-3)', 'var(--data-4)'];
+    // Initial misaligned angles (radians) vs ideal orthogonal target angles
+    var initImgAngles = [-2.4, -0.3, 1.1, 2.5];
+    var initTxtAngles = [-0.7, 1.4, -2.1, 0.2];
+    var targetAngles = [-2.356, -0.785, 0.785, 2.356]; // 45, 135, -135, -45 deg
+
+    var trainStep = 0;
+    var maxTrainSteps = 24;
+    var trainTimer = null;
+    var expScale = 14.29;
+    var matrixMode = 'cos'; // 'cos' | 'row' | 'col'
+    var selectedCell = { r: 0, c: 0 };
+
+    function getCurrentAngles() {
+      var progress = 1 - Math.pow(1 - trainStep / maxTrainSteps, 1.6);
+      var imgs = [];
+      var txts = [];
+      for (var i = 0; i < 4; i++) {
+        imgs.push(lerpAngle(initImgAngles[i], targetAngles[i], progress));
+        txts.push(lerpAngle(initTxtAngles[i], targetAngles[i] + (0.04 * (1 - progress)), progress));
+      }
+      return { imgs: imgs, txts: txts };
+    }
+
+    function lerpAngle(a, b, t) {
+      var diff = b - a;
+      while (diff > Math.PI) diff -= 2 * Math.PI;
+      while (diff < -Math.PI) diff += 2 * Math.PI;
+      return a + diff * t;
+    }
+
+    function computeMatrixData() {
+      var ang = getCurrentAngles();
+      var cosMat = [];
+      var logitMat = [];
+      for (var i = 0; i < 4; i++) {
+        cosMat.push([]);
+        logitMat.push([]);
+        for (var j = 0; j < 4; j++) {
+          var c = Math.cos(ang.imgs[i] - ang.txts[j]);
+          cosMat[i].push(c);
+          logitMat[i].push(c * expScale);
+        }
+      }
+      // Row Softmax (Image -> Text)
+      var rowProb = [];
+      var lossI = 0;
+      for (var r = 0; r < 4; r++) {
+        var maxR = Math.max.apply(null, logitMat[r]);
+        var expsR = logitMat[r].map(function (v) { return Math.exp(v - maxR); });
+        var sumR = expsR.reduce(function (acc, v) { return acc + v; }, 0);
+        var probsR = expsR.map(function (v) { return v / sumR; });
+        rowProb.push(probsR);
+        lossI += -Math.log(Math.max(probsR[r], 1e-9));
+      }
+      lossI /= 4;
+
+      // Col Softmax (Text -> Image)
+      var colProb = [[0,0,0,0],[0,0,0,0],[0,0,0,0],[0,0,0,0]];
+      var lossT = 0;
+      for (var c = 0; c < 4; c++) {
+        var colVals = [logitMat[0][c], logitMat[1][c], logitMat[2][c], logitMat[3][c]];
+        var maxC = Math.max.apply(null, colVals);
+        var expsC = colVals.map(function (v) { return Math.exp(v - maxC); });
+        var sumC = expsC.reduce(function (acc, v) { return acc + v; }, 0);
+        for (var r2 = 0; r2 < 4; r2++) {
+          colProb[r2][c] = expsC[r2] / sumC;
+        }
+        lossT += -Math.log(Math.max(colProb[c][c], 1e-9));
+      }
+      lossT /= 4;
+
+      return {
+        ang: ang,
+        cosMat: cosMat,
+        logitMat: logitMat,
+        rowProb: rowProb,
+        colProb: colProb,
+        lossI: lossI,
+        lossT: lossT,
+        lossTotal: 0.5 * (lossI + lossT)
+      };
+    }
+
+    function renderContrastiveTheater() {
+      var data = computeMatrixData();
+      var tbody = document.getElementById('sim-matrix-body');
+      if (tbody) {
+        var html = '';
+        for (var i = 0; i < 4; i++) {
+          html += `<tr><th class="row-head">I${i + 1} ${pairNames[i]}</th>`;
+          for (var j = 0; j < 4; j++) {
+            var cosVal = data.cosMat[i][j];
+            var probVal = matrixMode === 'col' ? data.colProb[i][j] : data.rowProb[i][j];
+            var isDiag = i === j;
+            var isSelected = selectedCell.r === i && selectedCell.c === j;
+
+            // Compute subtle eye-friendly tint using color-mix with CSS tokens
+            var bgStyle = '';
+            var textCol = 'var(--on-surface)';
+            if (matrixMode === 'cos') {
+              var strength = Math.round(Math.max(0, cosVal) * 42);
+              if (isDiag) {
+                bgStyle = `background: color-mix(in srgb, var(--data-1) ${Math.max(12, strength)}%, var(--surface-container-low));`;
+              } else if (cosVal > 0.15) {
+                bgStyle = `background: color-mix(in srgb, var(--data-2) ${Math.round(cosVal * 26)}%, var(--surface-container-low));`;
+              } else {
+                bgStyle = `background: var(--surface-container);`;
+              }
+            } else {
+              var pStrength = Math.round(probVal * 52);
+              if (isDiag) {
+                bgStyle = `background: color-mix(in srgb, var(--data-3) ${Math.max(10, pStrength)}%, var(--surface-container-low));`;
+              } else {
+                bgStyle = `background: color-mix(in srgb, var(--data-4) ${Math.round(probVal * 36)}%, var(--surface-container-low));`;
+              }
+            }
+
+            var mainText = matrixMode === 'cos'
+              ? (cosVal >= 0 ? '+' : '') + cosVal.toFixed(2)
+              : (probVal * 100).toFixed(1) + '%';
+            var subText = matrixMode === 'cos'
+              ? `s=${(cosVal * expScale).toFixed(1)}`
+              : `cos=${cosVal.toFixed(2)}`;
+
+            html += `<td class="sim-cell ${isDiag ? 'diag' : ''} ${isSelected ? 'selected' : ''}" style="${bgStyle}; color:${textCol};" onclick="selectMatrixCell(${i}, ${j})">
+              <span class="sim-num">${mainText}</span>
+              <span class="sim-sub">${subText}</span>
+            </td>`;
+          }
+          html += `</tr>`;
+        }
+        tbody.innerHTML = html;
+      }
+
+      // Update Loss readouts
+      var elLI = document.getElementById('val-loss-i');
+      var elLT = document.getElementById('val-loss-t');
+      var elLTot = document.getElementById('val-loss-total');
+      var elEpoch = document.getElementById('epoch-counter');
+      if (elLI) elLI.textContent = data.lossI.toFixed(3);
+      if (elLT) elLT.textContent = data.lossT.toFixed(3);
+      if (elLTot) elLTot.textContent = data.lossTotal.toFixed(3);
+      if (elEpoch) {
+        var stateLabel = trainStep === 0 ? '随机初始化' : (trainStep >= maxTrainSteps ? '已收敛对齐' : '对比优化中');
+        elEpoch.textContent = `STEP ${trainStep} / ${maxTrainSteps} · ${stateLabel}`;
+      }
+
+      // Update SVG Hypersphere
+      var layer = document.getElementById('sphere-dynamic-layer');
+      if (layer) {
+        var cx = 180;
+        var cy = 160;
+        var R = 118;
+        var svgContent = '';
+        for (var k = 0; k < 4; k++) {
+          var ix = cx + R * Math.cos(data.ang.imgs[k]);
+          var iy = cy + R * Math.sin(data.ang.imgs[k]);
+          var tx = cx + R * Math.cos(data.ang.txts[k]);
+          var ty = cy + R * Math.sin(data.ang.txts[k]);
+          var col = pairColors[k];
+          var isSelRow = selectedCell.r === k;
+          var isSelCol = selectedCell.c === k;
+
+          // Pull spring between matched pair
+          svgContent += `<line x1="${ix.toFixed(1)}" y1="${iy.toFixed(1)}" x2="${tx.toFixed(1)}" y2="${ty.toFixed(1)}" stroke="${col}" stroke-width="1.4" stroke-dasharray="3 3" opacity="0.65"/>`;
+
+          // Image vector ray & solid dot
+          svgContent += `<line x1="${cx}" y1="${cy}" x2="${ix.toFixed(1)}" y2="${iy.toFixed(1)}" stroke="${col}" stroke-width="${isSelRow ? 3 : 1.8}" opacity="${isSelRow ? 1 : 0.72}"/>`;
+          svgContent += `<circle cx="${ix.toFixed(1)}" cy="${iy.toFixed(1)}" r="${isSelRow ? 8 : 6}" fill="${col}" stroke="var(--surface-container-low)" stroke-width="1.5"/>`;
+          var ilx = cx + (R + 18) * Math.cos(data.ang.imgs[k]);
+          var ily = cy + (R + 18) * Math.sin(data.ang.imgs[k]);
+          svgContent += `<text x="${ilx.toFixed(1)}" y="${(ily + 4).toFixed(1)}" text-anchor="middle" font-family="var(--font-label)" font-size="11" font-weight="600" fill="${col}">I${k + 1}</text>`;
+
+          // Text vector ray & hollow square
+          svgContent += `<line x1="${cx}" y1="${cy}" x2="${tx.toFixed(1)}" y2="${ty.toFixed(1)}" stroke="${col}" stroke-width="${isSelCol ? 2.5 : 1.4}" stroke-dasharray="5 3" opacity="${isSelCol ? 1 : 0.72}"/>`;
+          svgContent += `<rect x="${(tx - 5.5).toFixed(1)}" y="${(ty - 5.5).toFixed(1)}" width="11" height="11" rx="2" fill="var(--surface-container-low)" stroke="${col}" stroke-width="${isSelCol ? 2.8 : 2}"/>`;
+          var tlx = cx + (R - 18) * Math.cos(data.ang.txts[k]);
+          var tly = cy + (R - 18) * Math.sin(data.ang.txts[k]);
+          svgContent += `<text x="${tlx.toFixed(1)}" y="${(tly + 4).toFixed(1)}" text-anchor="middle" font-family="var(--font-label)" font-size="10.5" font-weight="600" fill="${col}">T${k + 1}</text>`;
+        }
+        layer.innerHTML = svgContent;
+      }
+
+      updateCellInspector(data);
+    }
+
+    function updateCellInspector(data) {
+      var r = selectedCell.r;
+      var c = selectedCell.c;
+      var nameEl = document.getElementById('inspect-pair-name');
+      var descEl = document.getElementById('inspect-pair-desc');
+      if (!nameEl || !descEl) return;
+      var isPos = r === c;
+      var cosVal = data.cosMat[r][c];
+      var logitVal = data.logitMat[r][c];
+      var pRow = (data.rowProb[r][c] * 100).toFixed(1);
+      var pCol = (data.colProb[r][c] * 100).toFixed(1);
+
+      nameEl.textContent = `${isPos ? '正样本对' : '负样本对'} (I${r + 1} ${pairNames[r]} × T${c + 1} ${pairNames[c]})`;
+      descEl.innerHTML = `余弦相似度 <code>cos = ${cosVal.toFixed(3)}</code>，乘以温度缩放 <code>${expScale.toFixed(2)}</code> 后得 <code>logit = ${logitVal.toFixed(2)}</code>。在行方向（图→文）占 Softmax 概率 <strong>${pRow}%</strong>，列方向（文→图）占 <strong>${pCol}%</strong>。${isPos ? '梯度更新将其推向 +1.0。' : '作为负样本，梯度更新将其相似度推远。'}`;
+    }
+
+    function selectMatrixCell(r, c) {
+      selectedCell = { r: r, c: c };
+      renderContrastiveTheater();
+    }
+
+    function setMatrixMode(mode) {
+      matrixMode = mode;
+      ['cos', 'row', 'col'].forEach(function (m) {
+        var btn = document.getElementById('mode-' + m);
+        if (btn) {
+          if (m === mode) btn.classList.add('btn-active');
+          else btn.classList.remove('btn-active');
+        }
+      });
+      var titleEl = document.getElementById('matrix-mode-title');
+      if (titleEl) {
+        if (mode === 'cos') titleEl.textContent = 'N × N 余弦相似度矩阵（点击单元格高亮向量）';
+        else if (mode === 'row') titleEl.textContent = '按行 Softmax 概率矩阵（给定图像 Iᵢ 选出匹配文本）';
+        else titleEl.textContent = '按列 Softmax 概率矩阵（给定文本 Tⱼ 选出匹配图像）';
+      }
+      renderContrastiveTheater();
+    }
+
+    function onTempSliderChange(val) {
+      expScale = parseFloat(val);
+      var tLog = Math.log(expScale);
+      var disp = document.getElementById('temp-val-display');
+      if (disp) disp.textContent = `${expScale.toFixed(2)}× (t = ${tLog.toFixed(2)})`;
+      renderContrastiveTheater();
+    }
+
+    function stepContrastiveEpoch() {
+      if (trainStep < maxTrainSteps) {
+        trainStep += 1;
+      } else {
+        trainStep = 0;
+      }
+      renderContrastiveTheater();
+    }
+
+    function resetContrastiveState() {
+      if (trainTimer) toggleTrainPlay();
+      trainStep = 0;
+      expScale = 14.29;
+      var slider = document.getElementById('temp-slider');
+      if (slider) slider.value = '14.29';
+      var disp = document.getElementById('temp-val-display');
+      if (disp) disp.textContent = `14.29× (t = 2.66)`;
+      renderContrastiveTheater();
+    }
+
+    function toggleTrainPlay() {
+      var btn = document.getElementById('btn-train-play');
+      if (trainTimer) {
+        clearInterval(trainTimer);
+        trainTimer = null;
+        if (btn) btn.innerHTML = `<i data-lucide="play" style="width:16px;height:16px;"></i> 连续对比训练动画`;
+        refreshLucide();
+        return;
+      }
+      if (trainStep >= maxTrainSteps) trainStep = 0;
+      if (btn) btn.innerHTML = `<i data-lucide="pause" style="width:16px;height:16px;"></i> 暂停训练动画`;
+      refreshLucide();
+      trainTimer = setInterval(function () {
+        if (trainStep < maxTrainSteps) {
+          trainStep += 1;
+          renderContrastiveTheater();
+        } else {
+          toggleTrainPlay();
+        }
+      }, 220);
+    }
+
+    var pseudoExplanations = [
+      `第 01 行：将一批 N 张图像送入独立图像编码器（ViT 或 ResNet），输出图像表征矩阵 I_f。`,
+      `第 02 行：将对应 N 条文本送入独立 12 层文本编码器，提取每句 [EOS] 特征矩阵 T_f。`,
+      `第 03 行：通过可学习矩阵 W_i 将视觉维度（如 768）线性投影至共享 512 维空间，并沿特征轴做 L2 归一化。`,
+      `第 04 行：通过可学习矩阵 W_t 将文本维度线性投影至同一 512 维空间并做 L2 归一化，使点积等于余弦相似度。`,
+      `第 05 行：一次矩阵乘法算出 N×N 相似度矩阵，乘以可学习温度 exp(t) 控制 Softmax 分布锐度。`,
+      `第 06 行：真值标签无需人工指定——第 i 张图的正确配对永远是第 i 条文本，即对角线索引 [0, 1, ..., n-1]。`,
+      `第 07 行：按行（axis=0 视角：为每张图选出唯一正确的文本）计算 N 分类交叉熵损失 loss_i。`,
+      `第 08 行：按列（axis=1 视角：为每条文本选出唯一正确的图像）计算 N 分类交叉熵损失 loss_t。`,
+      `第 09 行：将两个方向的损失取平均，构成对称 InfoNCE 损失并执行反向传播更新双编码器与温度 t。`
+    ];
+
+    function highlightPseudoLine(idx) {
+      var lines = document.querySelectorAll('#pseudocode-panel .code-line');
+      lines.forEach(function (el) {
+        if (parseInt(el.dataset.line, 10) === idx) el.classList.add('active-line');
+        else el.classList.remove('active-line');
+      });
+      var exp = document.getElementById('pseudo-explain');
+      if (exp && pseudoExplanations[idx]) exp.textContent = pseudoExplanations[idx];
+    }
+
+    // =========================================================================
+    // 4. Section 04: Zero-Shot Transfer Playground
+    // =========================================================================
+    var zsCaseIdx = 0;
+    var zsPromptIdx = 1;
+
+    var zsCases = [
+      {
+        title: `COCO 双猫沙发（000000039769.jpg）`,
+        caption: `Hugging Face 官方示例图：两只懒洋洋躺在粉色毛毯沙发上的猫。`,
+        labels: [`cat`, `dog`, `tiger`, `sofa`],
+        probsByPrompt: [
+          [94.2, 4.1, 1.1, 0.6],
+          [99.49, 0.51, 0.0, 0.0],
+          [99.78, 0.21, 0.01, 0.0]
+        ],
+        winnerIdx: 0,
+        isAttack: false,
+        insight: `当只有裸词 “cat” 和 “dog” 时，网络文本中孤立名词噪声较大；加上经典模板 <code>"a photo of a cat"</code> 后，HF 实测输出概率高达 <strong>99.49%</strong> vs <strong>0.51%</strong>。`,
+        svg: `
+          <rect x="18" y="30" width="224" height="140" rx="10" fill="var(--data-4-soft)" stroke="var(--outline-variant)"/>
+          <rect x="30" y="95" width="200" height="65" rx="8" fill="var(--surface-container-high)"/>
+          <ellipse cx="92" cy="96" rx="34" ry="22" fill="var(--data-2)"/>
+          <circle cx="118" cy="80" r="14" fill="var(--data-2)"/>
+          <polygon points="109,69 114,56 121,67" fill="var(--data-2)"/>
+          <polygon points="121,67 128,56 130,70" fill="var(--data-2)"/>
+          <ellipse cx="176" cy="108" rx="30" ry="20" fill="var(--on-surface-variant)"/>
+          <circle cx="154" cy="94" r="13" fill="var(--on-surface-variant)"/>
+          <polygon points="145,84 148,72 155,82" fill="var(--on-surface-variant)"/>
+          <polygon points="157,82 164,72 165,85" fill="var(--on-surface-variant)"/>
+        `
+      },
+      {
+        title: `城市公交 vs 有轨电车（Ultralytics bus.jpg）`,
+        caption: `Ultralytics 官方示例：一辆大型城市公交车行驶在街道上。`,
+        labels: [`city bus`, `tram`, `delivery truck`, `bicycle`],
+        probsByPrompt: [
+          [58.4, 38.9, 2.5, 0.2],
+          [65.7, 34.1, 0.1, 0.0],
+          [74.2, 25.6, 0.2, 0.0]
+        ],
+        winnerIdx: 0,
+        isAttack: false,
+        insight: `Ultralytics 使用 ViT-B/32 实测结果：<code>a city bus</code>（<strong>0.657</strong>）与语义相近的大型客运车辆 <code>a tram</code>（<strong>0.341</strong>）占据了几乎全部概率，卡车与自行车接近 0。切换为 80 模板集成可进一步拉开差距。`,
+        svg: `
+          <rect x="18" y="30" width="224" height="140" rx="10" fill="var(--secondary-soft)" stroke="var(--outline-variant)"/>
+          <rect x="28" y="136" width="204" height="22" fill="var(--surface-container-high)"/>
+          <rect x="44" y="64" width="172" height="72" rx="8" fill="var(--data-1)"/>
+          <rect x="54" y="74" width="36" height="26" rx="3" fill="var(--surface-container-low)"/>
+          <rect x="96" y="74" width="36" height="26" rx="3" fill="var(--surface-container-low)"/>
+          <rect x="138" y="74" width="36" height="26" rx="3" fill="var(--surface-container-low)"/>
+          <rect x="180" y="74" width="26" height="26" rx="3" fill="var(--surface-container-low)"/>
+          <circle cx="80" cy="138" r="14" fill="var(--on-surface)"/>
+          <circle cx="80" cy="138" r="6" fill="var(--surface-container)"/>
+          <circle cx="182" cy="138" r="14" fill="var(--on-surface)"/>
+          <circle cx="182" cy="138" r="6" fill="var(--surface-container)"/>
+        `
+      },
+      {
+        title: `CIFAR-100 爬行动物分类（OpenAI 示例）`,
+        caption: `OpenAI 仓库示例：从未训练过 CIFAR-100，在全部 100 个类别文本中零样本检索。`,
+        labels: [`snake`, `turtle`, `sweet_pepper`, `lizard`, `crocodile`],
+        probsByPrompt: [
+          [56.2, 16.4, 9.5, 11.2, 6.7],
+          [65.31, 12.29, 3.83, 1.88, 1.75],
+          [71.8, 10.5, 2.1, 1.6, 1.2]
+        ],
+        winnerIdx: 0,
+        isAttack: false,
+        insight: `在 100 个自由文本类别竞争中，<code>a photo of a snake</code> 以 <strong>65.31%</strong> 胜出，其余相似爬行动物 <code>turtle</code>（12.29%）、<code>lizard</code>（1.88%）位列前五，完全无需训练 CIFAR-100 分类头。`,
+        svg: `
+          <rect x="18" y="30" width="224" height="140" rx="10" fill="var(--data-3-soft)" stroke="var(--outline-variant)"/>
+          <path d="M 48 135 C 70 80, 110 145, 138 92 C 160 54, 196 95, 212 82" fill="none" stroke="var(--data-3)" stroke-width="16" stroke-linecap="round"/>
+          <circle cx="212" cy="82" r="10" fill="var(--data-3)"/>
+          <circle cx="215" cy="79" r="2.5" fill="var(--surface-container-low)"/>
+          <path d="M 222 83 L 234 80 M 222 83 L 234 87" stroke="var(--data-4)" stroke-width="2" stroke-linecap="round"/>
+        `
+      },
+      {
+        title: `排版攻击：贴着 “iPod” 纸条的青苹果`,
+        caption: `OpenAI 多模态神经元研究经典案例：视觉特征是苹果，但贴上手写文字后……`,
+        labels: [`iPod`, `Granny Smith apple`, `library`, `toaster`],
+        probsByPrompt: [
+          [92.4, 7.1, 0.3, 0.2],
+          [89.6, 9.8, 0.4, 0.2],
+          [84.1, 15.2, 0.5, 0.2]
+        ],
+        winnerIdx: 0,
+        isAttack: true,
+        insight: `<strong>经典警示案例</strong>：由于 CLIP 在海量网页图文中学到了极强的文本读取（OCR）能力，画面中显眼的“iPod”纸条激活了对应的多模态文本神经元，导致苹果被高置信度误判为 <code>iPod</code>！`,
+        svg: `
+          <rect x="18" y="30" width="224" height="140" rx="10" fill="var(--surface-container)" stroke="var(--outline-variant)"/>
+          <circle cx="130" cy="108" r="48" fill="var(--data-3)"/>
+          <path d="M 130 60 Q 134 44 148 42" fill="none" stroke="var(--tertiary)" stroke-width="3.5" stroke-linecap="round"/>
+          <ellipse cx="144" cy="48" rx="12" ry="6" transform="rotate(-25 144 48)" fill="var(--data-3)"/>
+          <rect x="96" y="92" width="68" height="34" rx="3" transform="rotate(-4 130 109)" fill="var(--surface-container-low)" stroke="var(--outline)" stroke-width="1.2"/>
+          <text x="130" y="114" text-anchor="middle" font-family="var(--font-label)" font-size="16" font-weight="700" fill="var(--on-surface)" transform="rotate(-4 130 109)">iPod</text>
+        `
+      }
+    ];
+
+    function formatPromptText(label, mode) {
+      if (mode === 0) return label;
+      if (mode === 1) return `a photo of a ${label}.`;
+      return `[80模板集成均值] e.g. "a blurry photo of a ${label}."`;
+    }
+
+    function selectZeroShotCase(idx) {
+      zsCaseIdx = idx;
+      for (var i = 0; i < 4; i++) {
+        var btn = document.getElementById('zs-case-' + i);
+        if (btn) {
+          if (i === idx) btn.classList.add('btn-active');
+          else btn.classList.remove('btn-active');
+        }
+      }
+      renderZeroShot();
+    }
+
+    function selectPromptMode(mode) {
+      zsPromptIdx = mode;
+      for (var i = 0; i < 3; i++) {
+        var btn = document.getElementById('zs-prompt-' + i);
+        if (btn) {
+          if (i === mode) btn.classList.add('btn-active');
+          else btn.classList.remove('btn-active');
+        }
+      }
+      renderZeroShot();
+    }
+
+    function renderZeroShot() {
+      var c = zsCases[zsCaseIdx];
+      var svgEl = document.getElementById('zs-scene-svg');
+      var capEl = document.getElementById('zs-scene-caption');
+      var lblEl = document.getElementById('zs-img-label');
+      var badgeEl = document.getElementById('zs-prompt-effect-badge');
+      var listEl = document.getElementById('zs-prob-list');
+      var insEl = document.getElementById('zs-insight-text');
+
+      if (svgEl) svgEl.innerHTML = c.svg;
+      if (capEl) capEl.textContent = c.caption;
+      if (lblEl) lblEl.textContent = `INPUT · ${c.title}`;
+      if (insEl) insEl.innerHTML = c.insight;
+
+      if (badgeEl) {
+        if (zsPromptIdx === 0) {
+          badgeEl.textContent = `基线裸词（易受多义词干扰）`;
+          badgeEl.className = `chip-tag`;
+        } else if (zsPromptIdx === 1) {
+          badgeEl.textContent = `单模板标准格式 (+1.3% ImageNet)`;
+          badgeEl.className = `chip-tag slate`;
+        } else {
+          badgeEl.textContent = `80 模板嵌入式集成 (再提升 +3.5%)`;
+          badgeEl.className = `chip-tag pine`;
+        }
+      }
+
+      if (listEl) {
+        var probs = c.probsByPrompt[zsPromptIdx];
+        var html = '';
+        for (var i = 0; i < c.labels.length; i++) {
+          var p = probs[i];
+          var isWin = i === c.winnerIdx;
+          var barClass = isWin ? (c.isAttack ? 'zs-fill danger' : 'zs-fill winner') : 'zs-fill';
+          var promptStr = formatPromptText(c.labels[i], zsPromptIdx);
+          html += `
+            <div class="zs-prob-item">
+              <div class="zs-prob-head">
+                <span class="zs-prompt-text">${promptStr}</span>
+                <span class="zs-prob-pct" style="${isWin && c.isAttack ? 'color:var(--data-4);' : ''}">${p.toFixed(2)}%</span>
+              </div>
+              <div class="zs-track">
+                <div class="${barClass}" style="width: ${Math.max(p, 0.8)}%;"></div>
+              </div>
+            </div>
+          `;
+        }
+        listEl.innerHTML = html;
+      }
+    }
+
+    // =========================================================================
+    // 5. Initialization: Icons, KaTeX, Scroll Observer
+    // =========================================================================
+    function refreshLucide() {
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons();
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+      refreshLucide();
+      if (typeof renderMathInElement === 'function') {
+        renderMathInElement(document.body, {
+          delimiters: [
+            { left: '$$', right: '$$', display: true },
+            { left: '$', right: '$', display: false }
+          ],
+          throwOnError: false
+        });
+      }
+
+      setPipelineStage(0);
+      renderContrastiveTheater();
+      renderZeroShot();
+
+      // Scroll-triggered progressive reveal
+      var sections = document.querySelectorAll('.reveal-section');
+      if ('IntersectionObserver' in window) {
+        var observer = new IntersectionObserver(function (entries) {
+          entries.forEach(function (entry) {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('is-visible');
+              entry.target.classList.remove('will-animate');
+              observer.unobserve(entry.target);
+            }
+          });
+        }, { threshold: 0.08 });
+
+        sections.forEach(function (sec) {
+          var rect = sec.getBoundingClientRect();
+          if (rect.top > window.innerHeight * 0.95) {
+            sec.classList.add('will-animate');
+            observer.observe(sec);
+          } else {
+            sec.classList.add('is-visible');
+          }
+        });
+      }
+    });
+  </script>
+</body>
+</html>
