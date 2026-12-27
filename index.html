@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>多模态与生成式 AI 论文分享志 · Paper Archive</title>
-  <meta name="description" content="浙江工商大学论文分享静态站点：收录 CLIP、DALL·E 1、DALL·E 2 (unCLIP) 交互式图解、思维导图与漫画精读资料。">
+  <meta name="description" content="论文分享静态站点：收录 CLIP、DALL·E 1、DALL·E 2 (unCLIP) 交互式图解、思维导图与漫画精读资料。">
 
   <style>
     :root {
@@ -1040,65 +1040,7 @@
       flex-shrink: 0;
     }
 
-    /* ---------------- Deploy Guide Card ---------------- */
-    .deploy-box {
-      margin-top: 32px;
-      background: var(--bg-elevated);
-      border: 1px solid var(--rule);
-      border-left: 4px solid var(--accent-slate);
-      border-radius: var(--radius-sm);
-      padding: 22px 26px;
-      display: grid;
-      grid-template-columns: 1.1fr 1fr;
-      gap: 28px;
-      align-items: start;
-    }
-
-    .deploy-box h3 {
-      font-family: var(--font-serif);
-      font-size: 19px;
-      margin: 0 0 8px;
-    }
-
-    .deploy-box p {
-      font-size: 13.5px;
-      color: var(--ink-secondary);
-      margin: 0 0 12px;
-      line-height: 1.7;
-    }
-
-    .code-block {
-      background: #17181a;
-      color: #f4f2ec;
-      font-family: var(--font-mono);
-      font-size: 12px;
-      line-height: 1.7;
-      padding: 14px 16px;
-      border-radius: var(--radius-sm);
-      overflow-x: auto;
-      position: relative;
-      margin: 0;
-    }
-
-    .copy-btn {
-      position: absolute;
-      top: 8px;
-      right: 8px;
-      font-family: var(--font-mono);
-      font-size: 10.5px;
-      padding: 4px 8px;
-      background: rgba(255, 255, 255, 0.14);
-      color: #faf9f5;
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      border-radius: 2px;
-      transition: background var(--transition);
-    }
-
-    .copy-btn:hover {
-      background: rgba(255, 255, 255, 0.26);
-    }
-
-    /* ---------------- Lightbox Modal ---------------- */
+    /* ---------------- Lightbox Modal (Pan & Zoom) ---------------- */
     .lightbox {
       position: fixed;
       inset: 0;
@@ -1108,7 +1050,7 @@
       display: none;
       align-items: center;
       justify-content: center;
-      padding: 24px;
+      padding: 16px;
     }
 
     .lightbox.open {
@@ -1119,9 +1061,9 @@
       background: var(--bg);
       border: 1px solid var(--rule);
       border-radius: var(--radius-md);
-      max-width: 1120px;
+      max-width: 1280px;
       width: 100%;
-      max-height: 92vh;
+      height: 92vh;
       display: flex;
       flex-direction: column;
       overflow: hidden;
@@ -1136,12 +1078,14 @@
 
     .lightbox-head {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 16px;
-      padding: 14px 20px;
+      gap: 12px;
+      padding: 12px 18px;
       background: var(--bg-elevated);
       border-bottom: 1px solid var(--rule);
+      flex-shrink: 0;
     }
 
     .lightbox-title {
@@ -1153,14 +1097,68 @@
 
     .lightbox-actions {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
+    }
+
+    .zoom-controls {
+      display: inline-flex;
+      align-items: center;
+      border: 1px solid var(--rule-hover);
+      border-radius: var(--radius-xs);
+      background: var(--bg);
+      overflow: hidden;
+    }
+
+    .zoom-btn {
+      height: 30px;
+      min-width: 32px;
+      padding: 0 8px;
+      border: none;
+      border-right: 1px solid var(--rule);
+      background: transparent;
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background var(--transition), color var(--transition);
+    }
+
+    .zoom-btn:last-child {
+      border-right: none;
+      font-size: 11px;
+      font-weight: 500;
+      padding: 0 10px;
+    }
+
+    .zoom-btn:hover {
+      background: var(--bg-muted);
+    }
+
+    .zoom-readout {
+      min-width: 52px;
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      padding: 0 6px;
+      border-right: 1px solid var(--rule);
+      user-select: none;
     }
 
     .lightbox-link {
       font-family: var(--font-mono);
       font-size: 11.5px;
-      padding: 5px 10px;
+      height: 32px;
+      padding: 0 10px;
+      display: inline-flex;
+      align-items: center;
       border: 1px solid var(--rule-hover);
       border-radius: var(--radius-xs);
       color: var(--ink);
@@ -1194,21 +1192,52 @@
     }
 
     .lightbox-body {
-      padding: 16px;
-      overflow: auto;
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
       display: flex;
       align-items: center;
       justify-content: center;
       background: var(--bg-muted);
+      background-image: radial-gradient(rgba(23, 24, 26, 0.06) 1px, transparent 0);
+      background-size: 20px 20px;
+      cursor: grab;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .lightbox-body.is-dragging {
+      cursor: grabbing;
     }
 
     .lightbox-body img {
-      max-width: 100%;
-      max-height: 76vh;
+      max-width: 96%;
+      max-height: 94%;
       object-fit: contain;
       border-radius: var(--radius-xs);
       box-shadow: var(--shadow-md);
       background: #fff;
+      transform-origin: center center;
+      will-change: transform;
+      pointer-events: none;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+
+    .lightbox-hint {
+      padding: 7px 18px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-muted);
+      background: var(--bg-elevated);
+      border-top: 1px solid var(--rule);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-shrink: 0;
     }
 
     /* ---------------- Footer ---------------- */
@@ -1281,9 +1310,6 @@
       .index-groups {
         grid-template-columns: 1fr;
       }
-      .deploy-box {
-        grid-template-columns: 1fr;
-      }
     }
 
     @media (max-width: 768px) {
@@ -1340,7 +1366,7 @@
         <a href="#resources">资料索引</a>
       </nav>
 
-      <a href="#deploy" class="nav-pill">GitHub Pages 部署 ↓</a>
+      <a href="#papers" class="nav-pill">浏览全部论文 →</a>
     </div>
   </header>
 
@@ -1352,7 +1378,7 @@
           <div>
             <div class="hero-eyebrow">
               <span class="dot"></span>
-              <span>Issue 01 – 03 · 浙江工商大学论文分享档案</span>
+              <span>Issue 01 – 03 · 论文分享精读档案</span>
             </div>
             <h1 class="hero-title">
               从<em>语义对齐</em>到<em>潜空间逆向生成</em>：经典多模态论文精读
@@ -1808,24 +1834,6 @@
           </div>
         </div>
 
-        <!-- Deploy Box -->
-        <div class="deploy-box" id="deploy">
-          <div>
-            <h3>一键发布到 GitHub Pages</h3>
-            <p>
-              本目录已内置 <code>.nojekyll</code> 与 <code>README.md</code>。三个漫画 PDF 体积均在 22–26 MB 之间，低于 GitHub 单文件 100 MB 上限，可直接推送至仓库并在 <strong>Settings → Pages</strong> 中选择 <code>main</code> 分支根目录上线。
-            </p>
-            <p style="font-size:12.5px; color: var(--ink-muted); margin-bottom:0;">
-              后续新增论文时，只需新建子目录（如 <code>sd/</code>）并在 <code>index.html</code> 中复制一张卡片模板即可扩展。
-            </p>
-          </div>
-          <pre class="code-block" id="deployCode"><button type="button" class="copy-btn" id="copyCmdBtn">复制命令</button>git init
-git add .
-git commit -m "init: paper sharing archive (CLIP, DALL-E 1 &amp; 2)"
-git branch -M main
-git remote add origin &lt;你的GitHub仓库地址&gt;
-git push -u origin main</pre>
-        </div>
       </div>
     </section>
   </main>
@@ -1835,7 +1843,7 @@ git push -u origin main</pre>
     <div class="container footer-inner">
       <div>
         <span class="footer-brand">论文分享精读志</span>
-        <span>浙江工商大学 · 多模态与生成式 AI 专题</span>
+        <span>多模态与生成式 AI 专题</span>
       </div>
       <div class="footer-links">
         <a href="#top">返回顶部 ↑</a>
@@ -1845,23 +1853,31 @@ git push -u origin main</pre>
     </div>
   </footer>
 
-  <!-- Lightbox Modal -->
+  <!-- Lightbox Modal (Pan & Zoom) -->
   <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-labelledby="lightboxTitle">
     <div class="lightbox-panel">
       <div class="lightbox-head">
         <h3 class="lightbox-title" id="lightboxTitle">思维导图预览</h3>
         <div class="lightbox-actions">
-          <a href="#" id="lightboxOpenRaw" class="lightbox-link" target="_blank" rel="noopener">新窗口打开原图 ↗</a>
+          <div class="zoom-controls" role="group" aria-label="缩放控制">
+            <button type="button" class="zoom-btn" id="zoomOutBtn" title="缩小 (-)" aria-label="缩小">−</button>
+            <span class="zoom-readout" id="zoomReadout">100%</span>
+            <button type="button" class="zoom-btn" id="zoomInBtn" title="放大 (+)" aria-label="放大">+</button>
+            <button type="button" class="zoom-btn" id="zoomResetBtn" title="还原适配 (0)">还原</button>
+          </div>
+          <a href="#" id="lightboxOpenRaw" class="lightbox-link" target="_blank" rel="noopener">原图 ↗</a>
           <button type="button" class="lightbox-close" id="lightboxClose" aria-label="关闭预览">×</button>
         </div>
       </div>
-      <div class="lightbox-body">
+      <div class="lightbox-body" id="lightboxViewport">
         <img id="lightboxImg" src="" alt="思维导图高清预览">
+      </div>
+      <div class="lightbox-hint">
+        <span>滚轮缩放 · 拖拽平移 · 双击放大/还原 · 手机支持双指缩放</span>
+        <span>快捷键：+ / − / 0 / Esc</span>
       </div>
     </div>
   </div>
-
-  <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script>
     (function () {
@@ -1904,17 +1920,78 @@ git push -u origin main</pre>
 
       searchInput.addEventListener('input', applyFilters);
 
-      // Lightbox
+      // Lightbox with interactive pan & zoom
       const lightbox = document.getElementById('lightbox');
+      const lightboxViewport = document.getElementById('lightboxViewport');
       const lightboxImg = document.getElementById('lightboxImg');
       const lightboxTitle = document.getElementById('lightboxTitle');
       const lightboxOpenRaw = document.getElementById('lightboxOpenRaw');
       const lightboxClose = document.getElementById('lightboxClose');
+      const zoomInBtn = document.getElementById('zoomInBtn');
+      const zoomOutBtn = document.getElementById('zoomOutBtn');
+      const zoomResetBtn = document.getElementById('zoomResetBtn');
+      const zoomReadout = document.getElementById('zoomReadout');
+
+      const MIN_SCALE = 0.5;
+      const MAX_SCALE = 5;
+      let scale = 1;
+      let translateX = 0;
+      let translateY = 0;
+      let isDragging = false;
+      let dragStartX = 0;
+      let dragStartY = 0;
+      let startTranslateX = 0;
+      let startTranslateY = 0;
+      let pinchStartDist = 0;
+      let pinchStartScale = 1;
+
+      function clamp(val, min, max) {
+        return Math.min(max, Math.max(min, val));
+      }
+
+      function renderTransform(animate) {
+        lightboxImg.style.transition = animate ? 'transform 160ms cubic-bezier(0.2, 0.7, 0.2, 1)' : 'none';
+        lightboxImg.style.transform = `translate3d(${translateX}px, ${translateY}px, 0) scale(${scale})`;
+        zoomReadout.textContent = `${Math.round(scale * 100)}%`;
+      }
+
+      function resetView(animate) {
+        scale = 1;
+        translateX = 0;
+        translateY = 0;
+        renderTransform(Boolean(animate));
+      }
+
+      function zoomAtPoint(nextScale, clientX, clientY, animate) {
+        const clamped = clamp(nextScale, MIN_SCALE, MAX_SCALE);
+        if (clamped === scale) return;
+
+        const rect = lightboxViewport.getBoundingClientRect();
+        const cx = clientX - (rect.left + rect.width / 2);
+        const cy = clientY - (rect.top + rect.height / 2);
+        const ratio = clamped / scale;
+
+        translateX = cx - (cx - translateX) * ratio;
+        translateY = cy - (cy - translateY) * ratio;
+        scale = clamped;
+
+        if (scale <= 1.001 && Math.abs(translateX) < 40 && Math.abs(translateY) < 40) {
+          translateX = 0;
+          translateY = 0;
+        }
+        renderTransform(Boolean(animate));
+      }
+
+      function zoomByFactor(factor) {
+        const rect = lightboxViewport.getBoundingClientRect();
+        zoomAtPoint(scale * factor, rect.left + rect.width / 2, rect.top + rect.height / 2, true);
+      }
 
       function openLightbox(src, title) {
         lightboxImg.src = src;
         lightboxTitle.textContent = title || '思维导图预览';
         lightboxOpenRaw.href = src;
+        resetView(false);
         lightbox.classList.add('open');
         document.body.style.overflow = 'hidden';
       }
@@ -1922,6 +1999,8 @@ git push -u origin main</pre>
       function closeLightbox() {
         lightbox.classList.remove('open');
         document.body.style.overflow = '';
+        isDragging = false;
+        lightboxViewport.classList.remove('is-dragging');
       }
 
       document.querySelectorAll('[data-lightbox-src]').forEach((el) => {
@@ -1940,49 +2019,107 @@ git push -u origin main</pre>
         }
       });
 
+      zoomInBtn.addEventListener('click', () => zoomByFactor(1.25));
+      zoomOutBtn.addEventListener('click', () => zoomByFactor(0.8));
+      zoomResetBtn.addEventListener('click', () => resetView(true));
+
+      lightboxViewport.addEventListener('wheel', (e) => {
+        if (!lightbox.classList.contains('open')) return;
+        e.preventDefault();
+        const factor = e.deltaY < 0 ? 1.16 : 1 / 1.16;
+        zoomAtPoint(scale * factor, e.clientX, e.clientY, false);
+      }, { passive: false });
+
+      lightboxViewport.addEventListener('dblclick', (e) => {
+        if (scale > 1.05) {
+          resetView(true);
+        } else {
+          zoomAtPoint(2.2, e.clientX, e.clientY, true);
+        }
+      });
+
+      lightboxViewport.addEventListener('mousedown', (e) => {
+        if (e.button !== 0) return;
+        isDragging = true;
+        dragStartX = e.clientX;
+        dragStartY = e.clientY;
+        startTranslateX = translateX;
+        startTranslateY = translateY;
+        lightboxViewport.classList.add('is-dragging');
+        e.preventDefault();
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        if (!isDragging) return;
+        translateX = startTranslateX + (e.clientX - dragStartX);
+        translateY = startTranslateY + (e.clientY - dragStartY);
+        renderTransform(false);
+      });
+
+      window.addEventListener('mouseup', () => {
+        if (!isDragging) return;
+        isDragging = false;
+        lightboxViewport.classList.remove('is-dragging');
+      });
+
+      function getTouchDist(t1, t2) {
+        return Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+      }
+
+      lightboxViewport.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 1) {
+          isDragging = true;
+          dragStartX = e.touches[0].clientX;
+          dragStartY = e.touches[0].clientY;
+          startTranslateX = translateX;
+          startTranslateY = translateY;
+        } else if (e.touches.length === 2) {
+          isDragging = false;
+          pinchStartDist = getTouchDist(e.touches[0], e.touches[1]);
+          pinchStartScale = scale;
+        }
+      }, { passive: false });
+
+      lightboxViewport.addEventListener('touchmove', (e) => {
+        if (e.touches.length === 1 && isDragging) {
+          e.preventDefault();
+          translateX = startTranslateX + (e.touches[0].clientX - dragStartX);
+          translateY = startTranslateY + (e.touches[0].clientY - dragStartY);
+          renderTransform(false);
+        } else if (e.touches.length === 2 && pinchStartDist > 0) {
+          e.preventDefault();
+          const dist = getTouchDist(e.touches[0], e.touches[1]);
+          const midX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+          const midY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+          zoomAtPoint(pinchStartScale * (dist / pinchStartDist), midX, midY, false);
+        }
+      }, { passive: false });
+
+      lightboxViewport.addEventListener('touchend', (e) => {
+        if (e.touches.length === 0) {
+          isDragging = false;
+          pinchStartDist = 0;
+        }
+      });
+
       lightboxClose.addEventListener('click', closeLightbox);
       lightbox.addEventListener('click', (e) => {
         if (e.target === lightbox) closeLightbox();
       });
+
       document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && lightbox.classList.contains('open')) {
+        if (!lightbox.classList.contains('open')) return;
+        if (e.key === 'Escape') {
           closeLightbox();
-        }
-      });
-
-      // Copy command
-      const copyBtn = document.getElementById('copyCmdBtn');
-      const toast = document.getElementById('toast');
-      let toastTimer = null;
-
-      function showToast(msg) {
-        toast.textContent = msg;
-        toast.classList.add('show');
-        clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => toast.classList.remove('show'), 2200);
-      }
-
-      copyBtn.addEventListener('click', async () => {
-        const text = [
-          'git init',
-          'git add .',
-          'git commit -m "init: paper sharing archive (CLIP, DALL-E 1 & 2)"',
-          'git branch -M main',
-          'git remote add origin <你的GitHub仓库地址>',
-          'git push -u origin main'
-        ].join('\n');
-
-        try {
-          await navigator.clipboard.writeText(text);
-          showToast('已复制 Git 部署命令');
-        } catch (err) {
-          const ta = document.createElement('textarea');
-          ta.value = text;
-          document.body.appendChild(ta);
-          ta.select();
-          document.execCommand('copy');
-          document.body.removeChild(ta);
-          showToast('已复制 Git 部署命令');
+        } else if (e.key === '+' || e.key === '=') {
+          e.preventDefault();
+          zoomByFactor(1.25);
+        } else if (e.key === '-' || e.key === '_') {
+          e.preventDefault();
+          zoomByFactor(0.8);
+        } else if (e.key === '0') {
+          e.preventDefault();
+          resetView(true);
         }
       });
     })();

@@ -1,6 +1,6 @@
 # 论文分享精读志 · Multimodal Paper Archive
 
-浙江工商大学多模态与生成式 AI 经典论文分享静态网站，可直接托管于 **GitHub Pages**。目前已收录 OpenAI 图文多模态三部曲：
+多模态与生成式 AI 经典论文分享静态网站，可直接托管于 **GitHub Pages**。目前已收录 OpenAI 图文多模态三部曲：
 
 - **01 · CLIP** (`clip/`) — *Learning Transferable Visual Models From Natural Language Supervision* (2021.01)
 - **02 · DALL·E 1** (`dall1/`) — *Zero-Shot Text-to-Image Generation* (2021.02)
