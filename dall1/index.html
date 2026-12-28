@@ -1,0 +1,2662 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="briefing">
+  <title>DALL·E 1 架构与原理解析 · PushView</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.18.2/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.18.2/dist/katex.min.js"></script>
+  <script defer src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* 1. Briefing style tokens */
+      --background: #faf9f5;
+      --surface-container-low: #ffffff;
+      --surface-container: #f1efe8;
+      --surface-container-high: #e6e2d6;
+
+      --on-surface: #17181a;
+      --on-surface-variant: #56585c;
+
+      --outline: #17181a;
+      --outline-variant: #dedad0;
+
+      --primary: #17181a;
+      --on-primary: #faf9f5;
+      --primary-container: #f2b705;
+      --on-primary-container: #17181a;
+      --secondary: #1f4e5f;
+      --tertiary: #785008;
+      --error: #b42318;
+      --on-error: #ffffff;
+
+      --data-1: #1f4e5f;
+      --data-2: #d99000;
+      --data-3: #2b6e52;
+      --data-4: #b84a39;
+      --data-context: #c4bfb2;
+
+      --font-headline: 'Noto Serif SC', 'Source Serif 4', serif;
+      --font-body: 'Noto Sans SC', 'Plus Jakarta Sans', sans-serif;
+      --font-label: 'Geist Mono', 'Noto Sans SC', monospace;
+
+      --rounded: 0.25rem;
+      --rounded-lg: 0.375rem;
+      --rounded-full: 0.25rem;
+
+      --section-rule: 1.5px solid var(--outline);
+      --hairline: 1px solid var(--outline-variant);
+      --card-border: 1px solid var(--outline-variant);
+      --badge-radius: 2px;
+      --heading-tracking: -0.02em;
+      --label-tracking: 0.08em;
+
+      /* 3. Shared design foundation tokens */
+      --positive: #2b6e52;
+      --positive-bg: #e7f3ed;
+      --warning: #785008;
+      --warning-bg: #f5e6c4;
+      --error-bg: #fdeceb;
+      --focus: #1f4e5f;
+
+      /* Narrative type scale tuned for Chinese + technical reading */
+      --display-size: clamp(2.125rem, 1.4rem + 2.6vw, 3.35rem);
+      --headline-size: clamp(1.5rem, 1.2rem + 1.15vw, 2.05rem);
+      --subhead-size: clamp(1.125rem, 1.02rem + 0.45vw, 1.35rem);
+      --body-size: clamp(1rem, 0.96rem + 0.2vw, 1.09375rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 5.5rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { overflow-x: clip; margin: 0; padding: 0; scroll-behavior: smooth; }
+    header { position: static !important; }
+
+    body {
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+    }
+
+    :focus-visible {
+      outline: 3px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .page-grid {
+      display: grid;
+      gap: var(--space-xl);
+      padding: var(--space-xl) var(--space-lg) var(--space-3xl);
+      max-width: 1140px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Briefing Dossier Treatments */
+    .dossier-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      border-bottom: var(--section-rule);
+      padding-bottom: var(--space-sm);
+      margin-bottom: var(--space-md);
+    }
+
+    .dossier-bar-left {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    .dossier-pill {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      font-family: var(--font-body);
+      font-weight: 700;
+      font-size: var(--label-size);
+      padding: 0.2rem 0.55rem;
+      border-radius: var(--badge-radius);
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+
+    .dossier-pill.is-latin {
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+    }
+
+    .dossier-meta {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      letter-spacing: 0.04em;
+    }
+
+    .hero-header {
+      padding-top: var(--space-sm);
+      display: grid;
+      gap: var(--space-lg);
+    }
+
+    .title {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: var(--display-size);
+      line-height: 1.15;
+      letter-spacing: var(--heading-tracking);
+      color: var(--on-surface);
+      margin: 0;
+      max-width: 24ch;
+    }
+
+    .standfirst {
+      font-family: var(--font-body);
+      font-weight: 600;
+      font-size: var(--subhead-size);
+      line-height: 1.5;
+      color: var(--secondary);
+      margin: 0;
+      max-width: 64ch;
+    }
+
+    /* Key Figure Cards */
+    .figure-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+
+    .figure-card {
+      background: var(--surface-container-low);
+      border: var(--card-border);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md) var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    .figure-card-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      font-weight: 500;
+    }
+
+    .figure-card .value {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: clamp(1.75rem, 1.4rem + 1vw, 2.25rem);
+      line-height: 1.15;
+      color: var(--on-surface);
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+
+    .figure-card-sub {
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+      line-height: 1.45;
+    }
+
+    /* Dossier TOC Strip */
+    .toc-strip {
+      background: var(--surface-container);
+      border-top: var(--section-rule);
+      border-bottom: var(--hairline);
+      padding: var(--space-md) var(--space-lg);
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+      gap: var(--space-sm) var(--space-lg);
+    }
+
+    .toc-item {
+      display: flex;
+      align-items: baseline;
+      gap: var(--space-sm);
+      color: var(--on-surface);
+      text-decoration: none;
+      padding: var(--space-xs) 0;
+      min-height: 44px;
+      border-bottom: 1px solid transparent;
+      transition: color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+
+    .toc-item:hover {
+      color: var(--secondary);
+      border-bottom-color: var(--secondary);
+    }
+
+    .index-num {
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-size: var(--label-size);
+      color: var(--secondary);
+      flex-shrink: 0;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .toc-label {
+      font-size: 0.9375rem;
+      font-weight: 600;
+    }
+
+    /* Narrative Sections */
+    .narrative-section {
+      display: grid;
+      gap: var(--space-lg);
+      padding-top: var(--space-md);
+    }
+
+    .section-heading {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: var(--headline-size);
+      line-height: 1.22;
+      letter-spacing: var(--heading-tracking);
+      color: var(--on-surface);
+      margin: 0;
+      max-width: 34ch;
+    }
+
+    .section-deck {
+      font-weight: 600;
+      font-size: 1.0625rem;
+      color: var(--secondary);
+      margin: 0;
+      max-width: 65ch;
+    }
+
+    .prose-col {
+      max-width: 68ch;
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .prose-col p, .prose-col ul, .prose-col ol {
+      margin: 0;
+    }
+
+    .prose-col ul, .prose-col ol {
+      padding-left: 1.35rem;
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    .prose-col li strong, .prose-col p strong {
+      font-weight: 700;
+      color: var(--on-surface);
+    }
+
+    .mono-inline {
+      font-family: var(--font-label);
+      font-size: 0.9em;
+      background: var(--surface-container);
+      padding: 0.08rem 0.35rem;
+      border-radius: var(--badge-radius);
+      color: var(--on-surface);
+    }
+
+    .tag-chip {
+      display: inline-flex;
+      align-items: center;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      padding: 0.15rem 0.5rem;
+      border-radius: var(--rounded);
+      background: var(--warning-bg);
+      color: var(--tertiary);
+    }
+
+    .tag-chip.is-blue {
+      background: var(--surface-container);
+      color: var(--secondary);
+    }
+
+    /* Callout / Methodology Box */
+    .aside-box {
+      background: var(--surface-container);
+      border-top: var(--section-rule);
+      padding: var(--space-md) var(--space-lg);
+      display: grid;
+      gap: var(--space-sm);
+      max-width: 68ch;
+    }
+
+    .aside-box-wide {
+      max-width: 100%;
+    }
+
+    .aside-title {
+      font-family: var(--font-body);
+      font-weight: 700;
+      font-size: 0.9375rem;
+      color: var(--on-surface);
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      margin: 0;
+    }
+
+    /* Formula Block */
+    .formula-card {
+      background: var(--surface-container-low);
+      border: var(--card-border);
+      border-left: 3px solid var(--secondary);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md) var(--space-lg);
+      display: grid;
+      gap: var(--space-sm);
+      overflow-x: auto;
+    }
+
+    .formula-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--secondary);
+      font-weight: 600;
+    }
+
+    .formula-math {
+      font-size: 1.05rem;
+      padding: var(--space-xs) 0;
+      overflow-x: auto;
+    }
+
+    .formula-note {
+      font-size: 0.9rem;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    /* Two-column split for prose + interactive/table */
+    .split-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    /* Interactive Lab Panels */
+    .lab-card {
+      background: var(--surface-container-low);
+      border: var(--card-border);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+      container-type: inline-size;
+    }
+
+    .lab-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      border-bottom: var(--hairline);
+      padding-bottom: var(--space-sm);
+    }
+
+    .lab-title {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: 1.1875rem;
+      margin: 0;
+      color: var(--on-surface);
+    }
+
+    .lab-subtitle {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    /* Buttons & Controls */
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+
+    .btn {
+      min-height: 44px;
+      padding: 0.5rem 0.95rem;
+      border-radius: var(--rounded);
+      font-weight: 600;
+      font-size: 0.9375rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-xs);
+      border: 1px solid var(--outline-variant);
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--surface-container);
+      border-color: var(--outline);
+    }
+
+    .btn:active:not(:disabled) {
+      background: var(--surface-container-high);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--secondary);
+      border-color: var(--secondary);
+    }
+
+    .btn-tab.is-active {
+      background: var(--secondary);
+      color: var(--on-primary);
+      border-color: var(--secondary);
+    }
+
+    .btn-danger-armed {
+      background: var(--error);
+      color: var(--on-error);
+      border-color: var(--error);
+    }
+
+    /* Inputs & Sliders */
+    .control-group {
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    .control-label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-sm);
+    }
+
+    .control-label {
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--on-surface);
+    }
+
+    .control-readout {
+      font-family: var(--font-label);
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .control-row-shared {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 92px;
+      gap: var(--space-sm);
+      align-items: end;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      min-height: 44px;
+      accent-color: var(--secondary);
+      cursor: pointer;
+      margin: 0;
+    }
+
+    input[type="number"], select {
+      min-height: 44px;
+      padding: 0.45rem 0.65rem;
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      font-family: var(--font-label);
+      font-size: 0.9375rem;
+      font-variant-numeric: tabular-nums;
+      width: 100%;
+    }
+
+    select {
+      padding-right: 1.8rem;
+    }
+
+    input[type="number"]:focus, select:focus {
+      border-color: var(--outline);
+    }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      background: var(--surface-container-low);
+      border: var(--card-border);
+      border-radius: var(--rounded-lg);
+    }
+
+    table.data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9375rem;
+    }
+
+    table.data-table th {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      color: var(--on-surface-variant);
+      text-align: left;
+      padding: 0.75rem 1rem;
+      border-bottom: var(--section-rule);
+      background: var(--surface-container);
+      white-space: nowrap;
+    }
+
+    table.data-table td {
+      padding: 0.75rem 1rem;
+      border-bottom: var(--hairline);
+      vertical-align: top;
+    }
+
+    table.data-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    table.data-table .num-col {
+      text-align: right;
+      font-family: var(--font-label);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    /* Interactive Pipeline SVG & Stage Details */
+    .pipeline-svg-wrap {
+      width: 100%;
+      overflow-x: auto;
+      padding: var(--space-xs) 0;
+    }
+
+    .pipeline-svg {
+      width: 100%;
+      min-width: 640px;
+      height: auto;
+      display: block;
+    }
+
+    .pipe-box {
+      fill: var(--surface-container);
+      stroke: var(--outline-variant);
+      stroke-width: 1.5;
+      cursor: pointer;
+      transition: fill var(--dur-short) var(--ease-out), stroke var(--dur-short) var(--ease-out);
+    }
+
+    .pipe-box.is-active {
+      fill: var(--surface-container-low);
+      stroke: var(--data-1);
+      stroke-width: 2.5;
+    }
+
+    .pipe-arrow {
+      stroke: var(--outline-variant);
+      stroke-width: 2;
+      fill: none;
+    }
+
+    .pipe-arrow.is-active {
+      stroke: var(--data-1);
+    }
+
+    .pipe-title {
+      font-family: var(--font-body);
+      font-weight: 700;
+      font-size: 13px;
+      fill: var(--on-surface);
+      pointer-events: none;
+    }
+
+    .pipe-sub {
+      font-family: var(--font-label);
+      font-size: 11px;
+      fill: var(--on-surface-variant);
+      pointer-events: none;
+    }
+
+    .pipe-badge {
+      fill: var(--primary-container);
+    }
+
+    .pipe-badge-text {
+      font-family: var(--font-label);
+      font-weight: 700;
+      font-size: 10px;
+      fill: var(--on-primary-container);
+      pointer-events: none;
+    }
+
+    .stage-detail-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+      gap: var(--space-md);
+      background: var(--surface-container);
+      padding: var(--space-md);
+      border-radius: var(--rounded);
+      border-left: 3px solid var(--data-1);
+    }
+
+    .stage-kv-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      margin-bottom: 0.2rem;
+    }
+
+    .stage-kv-val {
+      font-family: var(--font-label);
+      font-size: 0.9375rem;
+      font-weight: 600;
+      color: var(--on-surface);
+    }
+
+    /* Stage 1 Dual Charts */
+    .dual-lab-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr));
+      gap: var(--space-lg);
+    }
+
+    .chart-box {
+      width: 100%;
+      min-height: 220px;
+    }
+
+    .chart-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .svg-gridline {
+      stroke: var(--outline-variant);
+      stroke-width: 1;
+      stroke-dasharray: 2 3;
+    }
+
+    .svg-axis {
+      stroke: var(--on-surface);
+      stroke-width: 1.25;
+    }
+
+    .svg-tick {
+      font-family: var(--font-label);
+      font-size: 10.5px;
+      fill: var(--on-surface-variant);
+    }
+
+    .svg-line-1 { stroke: var(--data-1); stroke-width: 2.5; fill: none; }
+    .svg-line-2 { stroke: var(--data-2); stroke-width: 2.5; fill: none; }
+    .svg-line-3 { stroke: var(--data-3); stroke-width: 2.2; fill: none; }
+    .svg-line-ctx { stroke: var(--data-context); stroke-width: 1.75; stroke-dasharray: 4 3; fill: none; }
+    .svg-bounds-shade { fill: var(--surface-container-high); opacity: 0.65; }
+    .svg-cursor { stroke: var(--data-4); stroke-width: 1.5; stroke-dasharray: 3 3; }
+
+    /* Section 3: Attention Mask Explorer */
+    .attn-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .text-prefix-bar {
+      display: grid;
+      grid-template-columns: repeat(8, minmax(0, 1fr));
+      gap: 4px;
+    }
+
+    .text-slot {
+      height: 28px;
+      border-radius: var(--badge-radius);
+      font-family: var(--font-label);
+      font-size: 0.7rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--data-1);
+      color: var(--on-primary);
+      font-weight: 600;
+    }
+
+    .text-slot.is-pad {
+      background: var(--surface-container-high);
+      color: var(--on-surface-variant);
+      border: 1px dashed var(--outline-variant);
+    }
+
+    .attn-grid {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 3px;
+      background: var(--surface-container);
+      padding: var(--space-sm);
+      border-radius: var(--rounded);
+      border: var(--hairline);
+    }
+
+    .attn-cell {
+      aspect-ratio: 1;
+      border: 1px solid var(--outline-variant);
+      border-radius: 2px;
+      background: var(--surface-container-low);
+      cursor: pointer;
+      padding: 0;
+      font-family: var(--font-label);
+      font-size: 0.65rem;
+      color: var(--on-surface-variant);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out);
+    }
+
+    .attn-cell:hover {
+      border-color: var(--outline);
+      transform: scale(1.08);
+      z-index: 2;
+    }
+
+    .attn-cell.is-attended {
+      background: var(--primary-container);
+      border-color: var(--tertiary);
+      color: var(--on-primary-container);
+      font-weight: 700;
+    }
+
+    .attn-cell.is-query {
+      background: var(--data-4);
+      border-color: var(--on-surface);
+      color: var(--on-error);
+      font-weight: 700;
+    }
+
+    .attn-cell.is-future {
+      background: var(--surface-container-high);
+      color: var(--data-context);
+    }
+
+    .legend-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-md);
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .legend-swatch {
+      width: 14px;
+      height: 14px;
+      border-radius: 2px;
+      border: 1px solid var(--outline-variant);
+      display: inline-block;
+    }
+
+    .sw-query { background: var(--data-4); }
+    .sw-attend { background: var(--primary-container); }
+    .sw-text { background: var(--data-1); }
+    .sw-future { background: var(--surface-container-high); }
+
+    /* Section 4: Engineering Visuals */
+    .comm-bars {
+      display: grid;
+      gap: var(--space-sm);
+    }
+
+    .comm-bar-row {
+      display: grid;
+      gap: 0.25rem;
+    }
+
+    .comm-bar-head {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+    }
+
+    .comm-track {
+      height: 12px;
+      background: var(--surface-container-high);
+      border-radius: var(--badge-radius);
+      overflow: hidden;
+    }
+
+    .comm-fill {
+      height: 100%;
+      background: var(--data-1);
+      transition: width var(--dur-short) var(--ease-out);
+    }
+
+    .comm-fill.is-compressed {
+      background: var(--data-3);
+    }
+
+    /* Section 5: Benchmarks & Emergent Capabilities */
+    .eval-bar-group {
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .eval-metric-row {
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    .eval-split-bar {
+      height: 28px;
+      display: flex;
+      border-radius: var(--badge-radius);
+      overflow: hidden;
+      border: var(--card-border);
+      font-family: var(--font-label);
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+
+    .eval-seg-dalle {
+      background: var(--data-1);
+      color: var(--on-primary);
+      display: flex;
+      align-items: center;
+      padding: 0 0.65rem;
+      white-space: nowrap;
+    }
+
+    .eval-seg-gan {
+      background: var(--surface-container-high);
+      color: var(--on-surface-variant);
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      padding: 0 0.5rem;
+      white-space: nowrap;
+    }
+
+    .capability-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+
+    .capability-card {
+      background: var(--surface-container-low);
+      border: var(--card-border);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md) var(--space-lg);
+      display: grid;
+      gap: var(--space-sm);
+      align-content: start;
+    }
+
+    .capability-prompt {
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+      background: var(--surface-container);
+      padding: var(--space-sm);
+      border-radius: var(--rounded);
+      color: var(--secondary);
+      border-left: 2px solid var(--secondary);
+    }
+
+    /* Section 6: Presentation Checklist & Self-Quiz */
+    .checklist-grid {
+      display: grid;
+      gap: var(--space-sm);
+    }
+
+    .check-card {
+      background: var(--surface-container-low);
+      border: var(--card-border);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md);
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: var(--space-md);
+      align-items: start;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+
+    .check-card:hover {
+      background: var(--surface-container);
+    }
+
+    .check-card.is-done {
+      background: var(--positive-bg);
+      border-color: var(--positive);
+    }
+
+    .check-box {
+      width: 24px;
+      height: 24px;
+      margin-top: 2px;
+      accent-color: var(--positive);
+      cursor: pointer;
+    }
+
+    .quiz-list {
+      display: grid;
+      gap: var(--space-lg);
+    }
+
+    .quiz-item {
+      background: var(--surface-container-low);
+      border: var(--card-border);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .quiz-q {
+      font-weight: 700;
+      font-size: 1.03125rem;
+      margin: 0;
+      color: var(--on-surface);
+    }
+
+    .quiz-options {
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    .quiz-opt-btn {
+      min-height: 44px;
+      text-align: left;
+      justify-content: flex-start;
+      padding: 0.6rem 0.9rem;
+      font-weight: 500;
+      line-height: 1.45;
+    }
+
+    .quiz-opt-btn.is-correct {
+      background: var(--positive-bg);
+      border-color: var(--positive);
+      color: var(--positive);
+      font-weight: 700;
+    }
+
+    .quiz-opt-btn.is-wrong {
+      background: var(--error-bg);
+      border-color: var(--error);
+      color: var(--error);
+      font-weight: 600;
+    }
+
+    .quiz-feedback {
+      padding: var(--space-sm) var(--space-md);
+      border-radius: var(--rounded);
+      font-size: 0.9375rem;
+      line-height: 1.55;
+      display: none;
+    }
+
+    .quiz-feedback.is-visible {
+      display: block;
+    }
+
+    .quiz-feedback.is-correct {
+      background: var(--positive-bg);
+      color: var(--on-surface);
+      border-left: 3px solid var(--positive);
+    }
+
+    .quiz-feedback.is-wrong {
+      background: var(--error-bg);
+      color: var(--on-surface);
+      border-left: 3px solid var(--error);
+    }
+
+    .score-banner {
+      background: var(--surface-container);
+      border-top: var(--section-rule);
+      padding: var(--space-md) var(--space-lg);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+    }
+
+    /* Footer Sources */
+    .sources-footer {
+      border-top: var(--section-rule);
+      padding-top: var(--space-lg);
+      display: grid;
+      gap: var(--space-sm);
+      color: var(--on-surface-variant);
+      font-size: 0.875rem;
+    }
+
+    /* Container & Responsive Breakpoints */
+    @container (max-width: 680px) {
+      .attn-layout {
+        grid-template-columns: 1fr;
+      }
+      .split-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 820px) {
+      .split-layout, .attn-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-md) var(--space-md) var(--space-2xl);
+        gap: var(--space-lg);
+      }
+      .lab-card, .quiz-item {
+        padding: var(--space-md);
+      }
+      .control-row-shared {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+  <link rel="stylesheet" href="../assets/site.css">
+  <style>html{scroll-padding-top:84px;} .page-grid,.page-shell{max-width:1160px !important;margin-left:auto !important;margin-right:auto !important;}</style>
+</head>
+<body data-root="../" data-paper-id="dall1">
+  <div id="pvTopbarMount"></div>
+  <div id="pvReaderBarMount"></div>
+  <div class="page-grid">
+
+    <!-- ==================== HERO MASTHEAD ==================== -->
+    <header class="hero-header">
+      <div class="dossier-bar">
+        <div class="dossier-bar-left">
+          <span class="dossier-pill">论文精读与讲解简报</span>
+          <span class="dossier-meta">ICML 2021 · RAMESH ET AL. · ARXIV:2102.12092V2</span>
+        </div>
+        <span class="dossier-meta">DALL·E 1 ARCHIVE · 250M PAIRS</span>
+      </div>
+
+      <h1 class="title">DALL·E 1 架构与原理解析：把文本与图像压进同一条自回归序列</h1>
+      <p class="standfirst">
+        全面拆解《Zero-Shot Text-to-Image Generation》的两阶段设计、离散变分自编码器（dVAE）、120 亿参数稀疏 Transformer、混合精度防下溢工程与零样本评估证据。
+      </p>
+
+      <div class="figure-grid">
+        <div class="figure-card">
+          <span class="figure-card-label">TRANSFORMER 参数量</span>
+          <span class="value">120 亿</span>
+          <span class="figure-card-sub">64 层仅解码器稀疏架构，d_model = 3968，62 个注意力头（每头维度 64）</span>
+        </div>
+        <div class="figure-card">
+          <span class="figure-card-label">上下文压缩倍率</span>
+          <span class="value">192×</span>
+          <span class="figure-card-sub">dVAE 将 256×256×3 像素网格压缩为 32×32 = 1024 个离散视觉 Token（词表 8192）</span>
+        </div>
+        <div class="figure-card">
+          <span class="figure-card-label">互联网图文训练集</span>
+          <span class="value">2.5 亿对</span>
+          <span class="figure-card-sub">整合 Wikipedia 图文、Conceptual Captions 与筛选后的 YFCC100M，另留 60.6 万验证图</span>
+        </div>
+        <div class="figure-card">
+          <span class="figure-card-label">MS-COCO 人工盲测</span>
+          <span class="value">90.0%</span>
+          <span class="figure-card-sub">零样本对比 DF-GAN：90.0% 被评为更逼真，93.3% 被评为更符合文本描述（CLIP N=512 重排）</span>
+        </div>
+      </div>
+
+      <nav aria-label="章节导览" class="toc-strip">
+        <a class="toc-item" href="#sec-1"><span class="index-num">01</span><span class="toc-label">两阶段分解与 ELB 目标函数</span></a>
+        <a class="toc-item" href="#sec-2"><span class="index-num">02</span><span class="toc-label">Stage 1：dVAE、Gumbel-Softmax 与 Logit-Laplace</span></a>
+        <a class="toc-item" href="#sec-3"><span class="index-num">03</span><span class="toc-label">Stage 2：1280-Token 单流序列与稀疏注意力掩码</span></a>
+        <a class="toc-item" href="#sec-4"><span class="index-num">04</span><span class="toc-label">千卡工程：逐块梯度缩放与 PowerSGD 通信压缩</span></a>
+        <a class="toc-item" href="#sec-5"><span class="index-num">05</span><span class="toc-label">CLIP 重排序、模糊半径实验与零样本涌现能力</span></a>
+        <a class="toc-item" href="#sec-6"><span class="index-num">06</span><span class="toc-label">核心要点与论文细节自测</span></a>
+      </nav>
+    </header>
+
+    <!-- ==================== SECTION 01 ==================== -->
+    <section id="sec-1" class="narrative-section">
+      <div class="dossier-bar">
+        <div class="dossier-bar-left">
+          <span class="dossier-pill is-latin">SECTION 01</span>
+          <span class="dossier-meta">ELB FACTORIZATION &amp; TWO-STAGE PIPELINE</span>
+        </div>
+        <span class="dossier-meta">METHOD §2</span>
+      </div>
+
+      <h2 class="section-heading">为什么要拆成两阶段？直接用像素训练 Transformer 会撞上双重瓶颈</h2>
+
+      <div class="prose-col">
+        <p>
+          DALL·E 1 的核心目标非常直接：用单个自回归 Transformer 同时建模文本描述 <span class="mono-inline">y</span> 与图像 <span class="mono-inline">x</span> 的联合分布。但如果直接把高分辨率 RGB 像素送进 Transformer，会立刻遭遇两个障碍：
+        </p>
+        <ul>
+          <li><strong>显存与序列长度爆炸：</strong>一张 <span class="mono-inline">256 × 256</span> 的 RGB 图像包含 <span class="mono-inline">196,608</span> 个数值，直接作为序列输入会导致自注意力计算量与显存完全不可承受。</li>
+          <li><strong>高频细节挤占建模容量：</strong>基于似然的目标函数会天然优先拟合像素间的短程相关性（即人眼难以察觉的高频纹理噪声），从而把宝贵的模型容量浪费在细节纹理上，而不是决定物体能否被识别的低频全局结构。</li>
+        </ul>
+        <p>
+          为此，论文采用与 VQ-VAE / VQ-VAE-2 一脉相承的两阶段训练框架：先用离散变分自编码器（<strong>dVAE</strong>）将图像空间分辨率下采样 <strong>8 倍</strong>，压缩为 <span class="mono-inline">32 × 32 = 1024</span> 个离散视觉 Token（将 Transformer 上下文长度压缩 <strong>192 倍</strong>）；再由 120 亿参数的自回归 Transformer 将最多 256 个文本 Token 与 1024 个图像 Token 拼接为一条数据流联合建模。
+        </p>
+      </div>
+
+      <div class="formula-card">
+        <span class="formula-label">论文公式 (1) — 联合似然分解与证据下界（ELB）</span>
+        <div class="formula-math" data-tex="\ln p_{\theta,\psi}(x,y) \geqslant \mathop{\mathbb{E}}_{z \sim q_{\phi}(z \mid x)}\Big(\ln p_{\theta}(x \mid y,z) - \beta\, D_{\mathrm{KL}}\big(q_{\phi}(y,z \mid x),\, p_{\psi}(y,z)\big)\Big)">
+          ln p_{θ,ψ}(x, y) ≥ E_{z ~ q_φ(z|x)} [ ln p_θ(x | y, z) − β · D_KL(q_φ(y, z | x), p_ψ(y, z)) ]
+        </div>
+        <p class="formula-note">
+          联合分布分解为 <strong>p_{θ,ψ}(x, y, z) = p_θ(x | y, z) · p_ψ(y, z)</strong>（假设给定图像 Token z 时，文本 y 与原图 x 条件独立）：<strong>q_φ</strong> 为 dVAE 编码器输出的 32×32×8192 离散分布；<strong>p_θ</strong> 为 dVAE 解码器重建 RGB 图像的分布；<strong>p_ψ</strong> 为 Transformer 学习的图文联合先验分布。尽管理论下界仅在 β = 1 时严格成立，但论文发现增大 β（如 Stage 1 取 β = 6.6）能显著提升训练效果；此外团队在 ImageNet 预实验中尝试过同时联合优化 φ、θ、ψ，但并未超越两阶段解耦训练。
+        </p>
+      </div>
+
+      <!-- Interactive Anchor 1: End-to-End Pipeline Stepper -->
+      <div class="lab-card" id="pipeline-lab">
+        <div class="lab-header">
+          <div>
+            <h3 class="lab-title">交互图解：DALL·E 1 全链路张量流与阶段切换</h3>
+            <p class="lab-subtitle">点击下方任意阶段模块或步骤按钮，追踪张量维度、参数归属与训练/推理行为差异</p>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-tab is-active" id="pipe-btn-0" onclick="selectPipelineStage(0)">1. 输入与 BPE 编码</button>
+            <button type="button" class="btn btn-tab" id="pipe-btn-1" onclick="selectPipelineStage(1)">2. Stage 1: dVAE 编码</button>
+            <button type="button" class="btn btn-tab" id="pipe-btn-2" onclick="selectPipelineStage(2)">3. Stage 2: 稀疏 Transformer</button>
+            <button type="button" class="btn btn-tab" id="pipe-btn-3" onclick="selectPipelineStage(3)">4. 解码与 CLIP 重排</button>
+          </div>
+        </div>
+
+        <div class="pipeline-svg-wrap">
+          <svg class="pipeline-svg" viewBox="0 0 920 190" role="img" aria-label="DALL·E 1 两阶段架构与张量流动示意图">
+            <!-- Arrows -->
+            <path id="pipe-arr-0" class="pipe-arrow is-active" d="M 196 95 L 236 95" />
+            <path id="pipe-arr-1" class="pipe-arrow" d="M 426 95 L 466 95" />
+            <path id="pipe-arr-2" class="pipe-arrow" d="M 676 95 L 716 95" />
+
+            <!-- Box 0 -->
+            <g onclick="selectPipelineStage(0)">
+              <rect id="pipe-rect-0" class="pipe-box is-active" x="10" y="25" width="186" height="140" rx="6" />
+              <rect class="pipe-badge" x="24" y="39" width="76" height="20" rx="2" />
+              <text class="pipe-badge-text" x="32" y="53">INPUT DATA</text>
+              <text class="pipe-title" x="24" y="84">图像 + 英文文本</text>
+              <text class="pipe-sub" x="24" y="108">Img: 256×256×3 (RGB)</text>
+              <text class="pipe-sub" x="24" y="128">Text: ≤256 BPE (16,384)</text>
+              <text class="pipe-sub" x="24" y="148">10% BPE Dropout</text>
+            </g>
+
+            <!-- Box 1 -->
+            <g onclick="selectPipelineStage(1)">
+              <rect id="pipe-rect-1" class="pipe-box" x="236" y="25" width="190" height="140" rx="6" />
+              <rect class="pipe-badge" x="250" y="39" width="84" height="20" rx="2" />
+              <text class="pipe-badge-text" x="258" y="53">STAGE 1 · q_φ</text>
+              <text class="pipe-title" x="250" y="84">dVAE 离散编码器</text>
+              <text class="pipe-sub" x="250" y="108">8× 下采样 ResNet</text>
+              <text class="pipe-sub" x="250" y="128">Logits: 32×32×8192</text>
+              <text class="pipe-sub" x="250" y="148">1024 个视觉 Token</text>
+            </g>
+
+            <!-- Box 2 -->
+            <g onclick="selectPipelineStage(2)">
+              <rect id="pipe-rect-2" class="pipe-box" x="466" y="25" width="210" height="140" rx="6" />
+              <rect class="pipe-badge" x="480" y="39" width="84" height="20" rx="2" />
+              <text class="pipe-badge-text" x="488" y="53">STAGE 2 · p_ψ</text>
+              <text class="pipe-title" x="480" y="84">12B 稀疏 Transformer</text>
+              <text class="pipe-sub" x="480" y="108">单流序列: 256 + 1024</text>
+              <text class="pipe-sub" x="480" y="128">64 层 / 行·列·卷积掩码</text>
+              <text class="pipe-sub" x="480" y="148">Loss: 1/8 Text + 7/8 Img</text>
+            </g>
+
+            <!-- Box 3 -->
+            <g onclick="selectPipelineStage(3)">
+              <rect id="pipe-rect-3" class="pipe-box" x="716" y="25" width="194" height="140" rx="6" />
+              <rect class="pipe-badge" x="730" y="39" width="104" height="20" rx="2" />
+              <text class="pipe-badge-text" x="738" y="53">DECODE &amp; CLIP</text>
+              <text class="pipe-title" x="730" y="84">重建解码与重排序</text>
+              <text class="pipe-sub" x="730" y="108">p_θ 输出 μ, ln b (6通道)</text>
+              <text class="pipe-sub" x="730" y="128">推理采样 N = 512 候选</text>
+              <text class="pipe-sub" x="730" y="148">CLIP 对比打分选 Top-k</text>
+            </g>
+          </svg>
+        </div>
+
+        <div class="stage-detail-grid" id="pipeline-detail-panel">
+          <div>
+            <div class="stage-kv-label">当前阶段角色</div>
+            <div class="stage-kv-val" id="pipe-kv-role">数据预处理与双模态分词</div>
+          </div>
+          <div>
+            <div class="stage-kv-label">关键张量形状</div>
+            <div class="stage-kv-val" id="pipe-kv-shape">图像 [256, 256, 3] + 文本 [≤256]</div>
+          </div>
+          <div>
+            <div class="stage-kv-label">优化参数与策略</div>
+            <div class="stage-kv-val" id="pipe-kv-opt">像素映射 φ(x)∈(0.1,0.9)；文本小写 BPE</div>
+          </div>
+          <div style="grid-column: 1 / -1;">
+            <div class="stage-kv-label">讲解关键点</div>
+            <p id="pipe-kv-note" style="margin: 0; font-size: 0.9375rem;">
+              dVAE 训练阶段对图像使用随机水平翻转（random_flip_left_right），但 Stage 2 训练 Transformer 时刻意取消水平翻转，因为训练图像中包含路牌、霓虹灯等文字内容，翻转会破坏文字与文本提示的对应关系。
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SECTION 02 ==================== -->
+    <section id="sec-2" class="narrative-section">
+      <div class="dossier-bar">
+        <div class="dossier-bar-left">
+          <span class="dossier-pill is-latin">SECTION 02</span>
+          <span class="dossier-meta">STAGE 1 · DISCRETE VAE &amp; VISUAL CODEBOOK</span>
+        </div>
+        <span class="dossier-meta">METHOD §2.1 · APPENDIX A</span>
+      </div>
+
+      <h2 class="section-heading">Stage 1 深度拆解：dVAE 如何在没有硬坍缩的前提下学出 8192 视觉词典</h2>
+
+      <div class="split-layout">
+        <div class="prose-col">
+          <p>
+            在第一阶段中，模型仅在图像上最大化 ELB（固定初始先验 <span class="mono-inline">p_ψ</span> 为 <span class="mono-inline">K = 8192</span> 词表上的均匀类别分布，优化 <span class="mono-inline">φ</span> 和 <span class="mono-inline">θ</span>）。由于离散采样不可导，不同于 VQ-VAE 使用在线聚类与直通估计器（Straight-Through Estimator），DALL·E 1 采用 <strong>Gumbel-Softmax 连续松弛</strong>（将 <span class="mono-inline">q_φ</span> 替换为带温度参数 <span class="mono-inline">τ</span> 的 <span class="mono-inline">q_φ^τ</span>，当 <span class="mono-inline">τ → 0</span> 时逼近真实离散分布）。
+          </p>
+          <p>
+            <strong>三个决定 Stage 1 成败的关键细节：</strong>
+          </p>
+          <ul>
+            <li><strong>余弦退火温度 τ 至 1/16：</strong>在前 <span class="mono-inline">150,000</span> 次更新中用余弦调度将 <span class="mono-inline">τ</span> 从 1 退火至 <span class="mono-inline">1/16</span>（线性退火通常会发散），足以弥合验证集上松弛 ELB 与真实离散 ELB 之间的差距。</li>
+            <li><strong>增大 KL 权重 β = 6.6 的反直觉收益：</strong>前 <span class="mono-inline">5,000</span> 步将 <span class="mono-inline">β</span> 从 0 余弦升至 <span class="mono-inline">6.6</span>（总损失除以 <span class="mono-inline">256×256×3</span> 后有效权重为 <span class="mono-inline">β/192</span>）。通常增大 KL 权重会牺牲重建质量，但这里更大的 <span class="mono-inline">β</span> 抑制了松弛噪声导致的早期码本坍缩，提高码本利用率并最终获得<strong>更小的重建误差</strong>。</li>
+            <li><strong>有界 Logit-Laplace 分布替代 L1/L2：</strong>传统 L1/L2 重建损失隐含假设像素分布支撑在整个实数轴上，会把概率密度泄漏到像素合法范围之外。论文先通过 <span class="mono-inline">φ(x)</span> 将 <span class="mono-inline">[0, 255]</span> 映射到 <span class="mono-inline">(ε, 1−ε)</span>（<span class="mono-inline">ε = 0.1</span>），再用 Sigmoid 变换后的 Laplace 分布建模。</li>
+          </ul>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>dVAE 架构与训练组件</th>
+                <th>论文实现规格（Appendix A &amp; GitHub）</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>网络主干</strong></td>
+                <td>卷积 ResNet，采用 bottleneck 风格残差块（3×3 卷积为主，通道变化处使用 1×1 跳跃连接）</td>
+              </tr>
+              <tr>
+                <td><strong>编码器 (encoder.py)</strong></td>
+                <td>首层 7×7 卷积；用<strong>最大池化（max-pooling）</strong>下采样 8×（ELB 优于平均池化）；末层 1×1 卷积输出 32×32×8192 logits</td>
+              </tr>
+              <tr>
+                <td><strong>解码器 (decoder.py)</strong></td>
+                <td>首层与末层均为 <strong>1×1 卷积</strong>（缩小松弛层附近感受野以更好泛化到真实 ELB）；<strong>最近邻上采样</strong>；输出 6 个特征图（3 个 μ + 3 个 ln b）</td>
+              </tr>
+              <tr>
+                <td><strong>初始化稳定性</strong></td>
+                <td>编码器与解码器残差块输出激活值乘以一个小常数，确保训练初期不发散</td>
+              </tr>
+              <tr>
+                <td><strong>优化器与硬件</strong></td>
+                <td>AdamW (β1=0.9, β2=0.999, wd=1e-4)，指数滑动平均衰减 0.999；64 张 16GB V100，总 Batch 512，训练 300 万步</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="formula-card">
+        <span class="formula-label">论文公式 (2) &amp; (3) — Logit-Laplace 概率密度函数与像素范围映射</span>
+        <div class="formula-math" data-tex="f(x \mid \mu, b) = \frac{1}{2bx(1-x)}\exp\!\left(-\frac{|\operatorname{logit}(x)-\mu|}{b}\right), \qquad \varphi(x) = \frac{1-2\epsilon}{255}x + \epsilon \quad (\epsilon = 0.1)">
+          f(x | μ, b) = [1 / (2bx(1−x))] · exp( −|logit(x) − μ| / b ),   φ(x) = ((1 − 2ε)/255)·x + ε  (ε = 0.1)
+        </div>
+        <p class="formula-note">
+          训练时取 ln f(x | μ, b) 作为重建对数似然项；由于 φ(x) 将像素严格限制在 (0.1, 0.9)，有效避免了分母 x(1−x) 在边界 0 或 1 处的数值爆炸。推理重建图像时忽略尺度参数 ln b，直接计算 <strong>x̂ = φ⁻¹(sigmoid(μ))</strong>。
+        </p>
+      </div>
+
+      <!-- Interactive Anchor 2: Annealing & Logit-Laplace Explorer -->
+      <div class="dual-lab-grid">
+        <div class="lab-card">
+          <div class="lab-header">
+            <div>
+              <h3 class="lab-title">Stage 1 余弦退火调度器</h3>
+              <p class="lab-subtitle">拖动训练步数，观察 β、τ 与学习率 η 的余弦变化</p>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label-row">
+              <label class="control-label" for="dvae-step-slider">训练更新步数 (0 — 3,000,000 updates)</label>
+              <span class="control-readout" id="dvae-step-readout">150,000 步</span>
+            </div>
+            <input type="range" id="dvae-step-slider" min="0" max="3000000" step="5000" value="150000" oninput="updateDvaeSchedule(this.value)">
+          </div>
+
+          <div class="btn-row">
+            <button type="button" class="btn" onclick="setDvaeMilestone(0)">0 步</button>
+            <button type="button" class="btn" onclick="setDvaeMilestone(5000)">5k (β 达峰)</button>
+            <button type="button" class="btn" onclick="setDvaeMilestone(150000)">150k (τ 见底)</button>
+            <button type="button" class="btn" onclick="setDvaeMilestone(1200000)">1.2M (LR 见底)</button>
+          </div>
+
+          <div class="stage-detail-grid" style="border-left-color: var(--data-2);">
+            <div>
+              <div class="stage-kv-label">KL 权重 β (0→6.6 / 5k)</div>
+              <div class="stage-kv-val" id="dvae-val-beta">6.600</div>
+            </div>
+            <div>
+              <div class="stage-kv-label">松弛温度 τ (1→1/16 / 150k)</div>
+              <div class="stage-kv-val" id="dvae-val-tau">0.0625</div>
+            </div>
+            <div>
+              <div class="stage-kv-label">学习率 η (1e-4→1.25e-6 / 1.2M)</div>
+              <div class="stage-kv-val" id="dvae-val-lr">9.63e-5</div>
+            </div>
+          </div>
+
+          <div class="chart-box" style="min-height: 200px;">
+            <svg id="dvae-schedule-svg" class="chart-svg" viewBox="0 0 460 190" role="img" aria-label="dVAE 余弦退火曲线图">
+              <line class="svg-gridline" x1="42" y1="30" x2="440" y2="30" />
+              <line class="svg-gridline" x1="42" y1="90" x2="440" y2="90" />
+              <line class="svg-axis" x1="42" y1="150" x2="440" y2="150" />
+              <text class="svg-tick" x="6" y="34">100%</text>
+              <text class="svg-tick" x="14" y="94">50%</text>
+              <text class="svg-tick" x="20" y="154">0%</text>
+              <text class="svg-tick" x="42" y="170">0</text>
+              <text class="svg-tick" x="155" y="170">150k</text>
+              <text class="svg-tick" x="275" y="170">1.2M</text>
+              <text class="svg-tick" x="415" y="170">3.0M</text>
+              <path id="sched-path-beta" class="svg-line-3" d="" />
+              <path id="sched-path-tau" class="svg-line-1" d="" />
+              <path id="sched-path-lr" class="svg-line-2" d="" />
+              <line id="sched-cursor" class="svg-cursor" x1="150" y1="20" x2="150" y2="150" />
+            </svg>
+          </div>
+          <div class="legend-row">
+            <span class="legend-item"><span class="legend-swatch" style="background: var(--data-3);"></span>β 归一化 (0→6.6)</span>
+            <span class="legend-item"><span class="legend-swatch" style="background: var(--data-1);"></span>τ 退火 (1→1/16)</span>
+            <span class="legend-item"><span class="legend-swatch" style="background: var(--data-2);"></span>学习率 η 退火</span>
+          </div>
+        </div>
+
+        <div class="lab-card">
+          <div class="lab-header">
+            <div>
+              <h3 class="lab-title">Logit-Laplace 有界分布模拟器</h3>
+              <p class="lab-subtitle">对比传统无界 Laplace 与严格支撑在 (0, 1) 的 Logit-Laplace</p>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label-row">
+              <label class="control-label" for="ll-mu-slider">位置参数 μ (决定重建像素中心)</label>
+              <span class="control-readout" id="ll-mu-readout">μ = 0.00 (x̂ = 127.5)</span>
+            </div>
+            <input type="range" id="ll-mu-slider" min="-2.2" max="2.2" step="0.1" value="0" oninput="updateLogitLaplace()">
+          </div>
+
+          <div class="control-group">
+            <div class="control-label-row">
+              <label class="control-label" for="ll-b-slider">尺度参数 b (决定分布尖锐度)</label>
+              <span class="control-readout" id="ll-b-readout">b = 0.45</span>
+            </div>
+            <input type="range" id="ll-b-slider" min="0.2" max="1.2" step="0.05" value="0.45" oninput="updateLogitLaplace()">
+          </div>
+
+          <div class="chart-box" style="min-height: 220px;">
+            <svg id="ll-svg" class="chart-svg" viewBox="0 0 460 215" role="img" aria-label="Logit-Laplace 概率密度函数对比图">
+              <!-- Shaded illegal bounds [0, 0.1] and [0.9, 1.0] + out-of-bounds (<0, >1) -->
+              <rect class="svg-bounds-shade" x="30" y="20" width="60" height="150" />
+              <rect class="svg-bounds-shade" x="370" y="20" width="60" height="150" />
+              <line class="svg-gridline" x1="30" y1="60" x2="430" y2="60" />
+              <line class="svg-gridline" x1="30" y1="115" x2="430" y2="115" />
+              <line class="svg-axis" x1="30" y1="170" x2="430" y2="170" />
+              <!-- Vertical boundaries at x=0 and x=1 (mapped at 90 and 370) -->
+              <line class="svg-gridline" x1="90" y1="20" x2="90" y2="170" />
+              <line class="svg-gridline" x1="370" y1="20" x2="370" y2="170" />
+              <text class="svg-tick" x="38" y="188">-0.2</text>
+              <text class="svg-tick" x="85" y="188">0.0</text>
+              <text class="svg-tick" x="223" y="188">0.5</text>
+              <text class="svg-tick" x="364" y="188">1.0</text>
+              <text class="svg-tick" x="412" y="188">1.2</text>
+              <text class="svg-tick" x="34" y="34">越界区</text>
+              <text class="svg-tick" x="376" y="34">越界区</text>
+              <path id="ll-path-std" class="svg-line-ctx" d="" />
+              <path id="ll-path-logit" class="svg-line-1" d="" />
+              <circle id="ll-xhat-dot" cx="230" cy="170" r="4.5" style="fill: var(--data-4);" />
+            </svg>
+          </div>
+          <div class="legend-row">
+            <span class="legend-item"><span class="legend-swatch" style="background: var(--data-1);"></span>Logit-Laplace (严格有界于 (0, 1))</span>
+            <span class="legend-item"><span class="legend-swatch" style="background: var(--data-context);"></span>普通无界 Laplace (尾部溢出像素区间)</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SECTION 03 ==================== -->
+    <section id="sec-3" class="narrative-section">
+      <div class="dossier-bar">
+        <div class="dossier-bar-left">
+          <span class="dossier-pill is-latin">SECTION 03</span>
+          <span class="dossier-meta">STAGE 2 · 12B AUTOREGRESSIVE SPARSE TRANSFORMER</span>
+        </div>
+        <span class="dossier-meta">METHOD §2.2 · APPENDIX B</span>
+      </div>
+
+      <h2 class="section-heading">Stage 2 单流序列与 64 层混合稀疏注意力：每一层都在看什么？</h2>
+
+      <div class="prose-col">
+        <p>
+          第二阶段冻结 dVAE 参数 <span class="mono-inline">φ, θ</span>，训练一个 <strong>120 亿参数</strong>的仅解码器（Decoder-only）稀疏 Transformer 建模联合先验 <span class="mono-inline">p_ψ(y, z)</span>。对于每对图文数据，序列由以下两部分严格拼接为长度 <span class="mono-inline">1280</span> 的单一数据流：
+        </p>
+        <ul>
+          <li><strong>前 256 位文本 Token（词表 16,384）：</strong>将英文标题转为小写后进行 BPE 编码（训练时施加 <span class="mono-inline">10% BPE dropout</span>）。如果真实标题不足 256 个 Token，剩余空位并不使用传统的 <span class="mono-inline">-∞</span> 掩码屏蔽，而是为这 256 个位置分别学习<strong>专属的填充 Token（Padding Token）</strong>——论文实验发现这虽然在 Conceptual Captions 验证集上损失略高，却能显著提升分布外（Out-of-Distribution）标题的泛化能力。</li>
+          <li><strong>后 1024 位图像 Token（词表 8,192）：</strong>直接对 dVAE 编码器输出的 logits 取 <strong>argmax</strong>（不加 Gumbel 噪声，因为 12B 模型在 2.5 亿对数据上仍处于欠参数化状态，无需软目标正则化）。每个图像词嵌入还额外叠加了广播形式的<strong>行位置嵌入</strong>与<strong>列位置嵌入</strong>（维度均为 <span class="mono-inline">d_model = 3968</span>）。</li>
+          <li><strong>非对称损失权重：</strong>分别按批次内文本和图像 Token 总数归一化交叉熵损失后，给予文本损失 <span class="mono-inline">1/8</span> 权重、图像损失 <span class="mono-inline">7/8</span> 权重，使模型容量聚焦于视觉生成。</li>
+        </ul>
+      </div>
+
+      <!-- Interactive Anchor 3: Sparse Attention Mask Explorer -->
+      <div class="lab-card">
+        <div class="lab-header">
+          <div>
+            <h3 class="lab-title">交互矩阵：64 层稀疏自注意力掩码浏览器（Appendix B.1）</h3>
+            <p class="lab-subtitle">选择任意层号 (1–64) 并点击图像网格中的查询位置，实时查看允许关注的文本与历史图像 Token（以 12×12 网格示意光栅序因果关系）</p>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-tab is-active" id="attn-preset-1" onclick="setAttnLayer(1)">Layer 1 · 行注意力</button>
+            <button type="button" class="btn btn-tab" id="attn-preset-2" onclick="setAttnLayer(2)">Layer 2 · 列注意力</button>
+            <button type="button" class="btn btn-tab" id="attn-preset-64" onclick="setAttnLayer(64)">Layer 64 · 11×11 卷积</button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <div class="control-label-row">
+            <label class="control-label" for="attn-layer-slider">当前自注意力层索引 i ∈ [1, 64]</label>
+            <span class="control-readout" id="attn-layer-readout">Layer 1 / 64 — Row Attention</span>
+          </div>
+          <input type="range" id="attn-layer-slider" min="1" max="64" step="1" value="1" oninput="setAttnLayer(this.value)">
+        </div>
+
+        <div class="attn-layout">
+          <div style="display: grid; gap: var(--space-sm);">
+            <div class="stage-kv-label">TEXT PREFIX (256 TOKENS · 对所有图像 Token 始终全可见)</div>
+            <div class="text-prefix-bar" aria-label="文本前缀 Token 示意">
+              <div class="text-slot">t0</div>
+              <div class="text-slot">t1</div>
+              <div class="text-slot">t2</div>
+              <div class="text-slot">t3</div>
+              <div class="text-slot">t4</div>
+              <div class="text-slot is-pad">pad5</div>
+              <div class="text-slot is-pad">pad6</div>
+              <div class="text-slot is-pad">pad7</div>
+            </div>
+
+            <div class="stage-kv-label" style="margin-top: var(--space-xs);">IMAGE GRID (点击任意格子切换 Query Token · 行 r, 列 c)</div>
+            <div class="attn-grid" id="attn-grid-container" role="grid" aria-label="稀疏注意力交互网格"></div>
+
+            <div class="legend-row">
+              <span class="legend-item"><span class="legend-swatch sw-query"></span>当前查询 Token (r, c)</span>
+              <span class="legend-item"><span class="legend-swatch sw-attend"></span>被关注的历史图像 Token</span>
+              <span class="legend-item"><span class="legend-swatch sw-text"></span>全可见文本 Token</span>
+              <span class="legend-item"><span class="legend-swatch sw-future"></span>因果遮蔽 / 非本层跨度</span>
+            </div>
+          </div>
+
+          <div style="display: grid; gap: var(--space-md);">
+            <div class="stage-detail-grid" style="border-left-color: var(--secondary);">
+              <div>
+                <div class="stage-kv-label">注意力模式判定</div>
+                <div class="stage-kv-val" id="attn-mode-name">行注意力（Row Attention）</div>
+              </div>
+              <div>
+                <div class="stage-kv-label">当前查询位置</div>
+                <div class="stage-kv-val" id="attn-query-pos">Row 7, Col 6</div>
+              </div>
+              <div style="grid-column: 1 / -1;">
+                <div class="stage-kv-label">层排布规律与工程优化</div>
+                <p id="attn-mode-desc" style="margin: 0; font-size: 0.9375rem;">
+                  对于第 1 至 63 层：当 (i − 2) mod 4 == 0（即第 2, 6, 10, …, 62 层）时采用列注意力，其余层采用行注意力，形成“行-列-行-行”四层循环。注意：论文中将所有三种交互（文本→文本、图像→文本、图像→图像）合并在单次注意力算子中统一归一化，效果优于分别计算后再拼接。
+                </p>
+              </div>
+            </div>
+
+            <div class="aside-box aside-box-wide">
+              <h4 class="aside-title">为什么列注意力要先转置图像状态（Transpose）？</h4>
+              <p style="margin: 0; font-size: 0.9375rem;">
+                在光栅扫描（Raster Order）下，同一列的相邻像素在内存里相隔一整行（步长 32），直接做稀疏索引会导致极低的 GPU 访存效率。如论文 Figure 11(b)→(c) 所示，DALL·E 在执行列注意力前将图像特征的行列维度转置，使原本纵向的列 Token 在序列中变成连续区间，从而能直接复用高效的行注意力内核。第 64 层则独享一个带有环绕（Wraparound）机制的 <strong>11×11 因果卷积注意力掩码</strong>，带来小幅但稳定的指标提升。
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SECTION 04 ==================== -->
+    <section id="sec-4" class="narrative-section">
+      <div class="dossier-bar">
+        <div class="dossier-bar-left">
+          <span class="dossier-pill is-latin">SECTION 04</span>
+          <span class="dossier-meta">MIXED-PRECISION &amp; DISTRIBUTED TRAINING AT 12B SCALE</span>
+        </div>
+        <span class="dossier-meta">METHOD §2.4–2.5 · APPENDIX D &amp; E</span>
+      </div>
+
+      <h2 class="section-heading">十亿级训练最难的不是结构，而是 FP16 梯度下溢与跨机带宽瓶颈</h2>
+
+      <div class="prose-col">
+        <p>
+          论文作者坦承，整个项目最棘手的部分是<strong>让超过 10 亿参数的模型在 16-bit 混合精度下稳定收敛而不发散</strong>。120 亿参数仅 FP16 权重就占用约 <strong>24 GB</strong> 显存，超过单张 16 GB NVIDIA V100 的物理显存上限；而在 128 台机器（共 1,024 张 V100 GPU）上训练时，跨机 <span class="mono-inline">all-reduce</span> 带宽远低于机内 NVLink，成为绝对性能瓶颈。
+        </p>
+      </div>
+
+      <div class="split-layout">
+        <div class="lab-card">
+          <div class="lab-header">
+            <div>
+              <h3 class="lab-title">难题 A：逐残差块梯度缩放（Per-Resblock Gradient Scaling）</h3>
+              <p class="lab-subtitle">解决深层文本-图像 Transformer 的 FP16 下溢归零问题（Fig 4 &amp; Appendix D）</p>
+            </div>
+          </div>
+          <div class="prose-col">
+            <p>
+              <strong>根因：</strong>激活值梯度的范数从早期残差块到后期残差块呈单调递减趋势。V100 FP16 只有 5 位指数位，在 120 亿参数规模下，全局统一的 Loss Scaling 无法兼顾首尾跨度——后期块的梯度指数跌破 FP16 最小表示范围并被舍入为零（<strong>Underflow</strong>）。
+            </p>
+            <ul>
+              <li><strong>128 组独立缩放因子：</strong>为全模型 128 个残差块分别维护独立 <span class="mono-inline">grad_scale</span>，初始值为 <span class="mono-inline">M · 2¹³</span>（M 为数据并行 GPU 数），钳位在 <span class="mono-inline">[M · 2⁷, M · 2²⁴]</span>。无 Inf/NaN 时每步乘 <span class="mono-inline">2^(1/1000)</span>，遇到溢出则除以 <span class="mono-inline">√2</span> 并跳过更新（125 步冷却期）。</li>
+              <li><strong>恒等路径 Filter 与 FP32 守则：</strong>在残差恒等路径（32-bit 精度）进入当前块前执行 <span class="mono-inline">filter</span>，将激活梯度中的 Inf/NaN 置零，避免单块异常连累前面所有块的缩放因子暴跌。所有 <strong>gains、biases、embeddings、unembeddings 与 logits</strong> 均强制以 FP32 存储与通信。</li>
+              <li><strong>自定义 16-bit Adam 矩格式：</strong>动量一阶矩采用 <strong>1-6-9</strong>（6 位指数！），二阶矩采用 <strong>0-6-10</strong>（并在更新前钳位于 5），以更大指数范围换取防下溢稳定性。</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="lab-card">
+          <div class="lab-header">
+            <div>
+              <h3 class="lab-title">难题 B：参数分片 + PowerSGD 低秩梯度压缩</h3>
+              <p class="lab-subtitle">机内零冗余分片重叠通信，机间低秩分解压缩约 86% 流量（Fig 5 &amp; Table 1–2）</p>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>有效参数量</th>
+                  <th class="num-col">d_model</th>
+                  <th class="num-col">压缩秩 r</th>
+                  <th class="num-col">通信压缩率</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>2.8 × 10⁹</strong></td>
+                  <td class="num-col">1920</td>
+                  <td class="num-col">512</td>
+                  <td class="num-col">≈ 83%</td>
+                </tr>
+                <tr>
+                  <td><strong>5.6 × 10⁹</strong></td>
+                  <td class="num-col">2688</td>
+                  <td class="num-col">640</td>
+                  <td class="num-col">≈ 85%</td>
+                </tr>
+                <tr>
+                  <td><strong>12.0 × 10⁹</strong></td>
+                  <td class="num-col">3968</td>
+                  <td class="num-col">896</td>
+                  <td class="num-col">≈ 86%</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="prose-col">
+            <p>
+              <strong>机内 ZeRO 式分片：</strong>单机 8 卡间切分参数矩阵，前向计算第 k 块时同步 <span class="mono-inline">all-gather</span> 预取第 k+1 块并即刻丢弃他卡分片；反向传播由 <span class="mono-inline">reduce-scatter</span> 求取单卡分片梯度均值并直接累加进 1-6-9 误差缓冲区（节省额外显存）。
+            </p>
+            <p>
+              <strong>机间 PowerSGD 改进：</strong>将梯度分解为低秩因子 <span class="mono-inline">G ≈ P Qᵗ</span>，用两次小规模分组 <span class="mono-inline">all-reduce</span> 代替全量传输。团队发现三项关键工程简化：<strong>(1)</strong> Q 矩阵在训练开始时随机高斯初始化后<strong>永久固定</strong>，无需原论文的 warm-start；<strong>(2)</strong> 采用自定义 <strong>Householder 正交化</strong>（加 εI）替代数值不稳定的 Gram-Schmidt；<strong>(3)</strong> 断点续训时只需保存所有机器同序号 GPU 的误差缓冲区<strong>之和</strong>，避免 128 倍存储开销。
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive Anchor 4: PowerSGD Compression Calculator -->
+      <div class="lab-card">
+        <div class="lab-header">
+          <div>
+            <h3 class="lab-title">交互计算器：PowerSGD 跨机通信压缩率推导（Appendix E.1）</h3>
+            <p class="lab-subtitle">依据论文 Table 2 公式：压缩比 = r(m + 2) / (2 · d_model · m)，当 m = 8 时压缩率 = 1 − 5r / (8 d_model)</p>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn" onclick="setPowerSgdPreset(1920, 512, 8)">2.8B 预设</button>
+            <button type="button" class="btn" onclick="setPowerSgdPreset(2688, 640, 8)">5.6B 预设</button>
+            <button type="button" class="btn btn-primary" onclick="setPowerSgdPreset(3968, 896, 8)">12.0B (DALL·E 1)</button>
+          </div>
+        </div>
+
+        <div class="dual-lab-grid">
+          <div style="display: grid; gap: var(--space-md);">
+            <div class="control-group">
+              <div class="control-label-row">
+                <label class="control-label" for="psgd-d-input">隐藏层维度 d_model</label>
+                <span class="control-readout" id="psgd-d-readout">3968</span>
+              </div>
+              <div class="control-row-shared">
+                <input type="range" id="psgd-d-slider" min="1024" max="5120" step="128" value="3968" oninput="syncPsgdDFromSlider(this.value)">
+                <input type="number" id="psgd-d-input" min="1024" max="5120" step="64" value="3968" oninput="syncPsgdDFromNumber(this.value)">
+              </div>
+            </div>
+
+            <div class="control-group">
+              <div class="control-label-row">
+                <label class="control-label" for="psgd-r-input">低秩压缩秩 r (128 的倍数)</label>
+                <span class="control-readout" id="psgd-r-readout">896 (单卡 112)</span>
+              </div>
+              <div class="control-row-shared">
+                <input type="range" id="psgd-r-slider" min="128" max="1536" step="64" value="896" oninput="syncPsgdRFromSlider(this.value)">
+                <input type="number" id="psgd-r-input" min="128" max="1536" step="64" value="896" oninput="syncPsgdRFromNumber(this.value)">
+              </div>
+            </div>
+
+            <div class="control-group">
+              <label class="control-label" for="psgd-m-select">单机 GPU 分片数 m</label>
+              <select id="psgd-m-select" onchange="updatePowerSgd()">
+                <option value="4">m = 4 GPUs / node</option>
+                <option value="8" selected>m = 8 GPUs / node (V100 DGX 节点标准)</option>
+                <option value="16">m = 16 GPUs / node</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="display: grid; gap: var(--space-md); align-content: start;">
+            <div class="stage-detail-grid" style="border-left-color: var(--data-3);">
+              <div>
+                <div class="stage-kv-label">带宽节省率 (Compression Rate)</div>
+                <div class="stage-kv-val" id="psgd-out-save" style="font-size: 1.35rem; color: var(--data-3);">85.89%</div>
+              </div>
+              <div>
+                <div class="stage-kv-label">实际传输占比 r(m+2)/(2dm)</div>
+                <div class="stage-kv-val" id="psgd-out-ratio" style="font-size: 1.35rem;">14.11%</div>
+              </div>
+              <div style="grid-column: 1 / -1;">
+                <div class="stage-kv-label">单卡未压缩梯度总元素 (12d²/m) vs P+Q 传输元素</div>
+                <div class="stage-kv-val" id="psgd-out-shapes">G: 23.62M params/shard → P+Q: 3.33M elements</div>
+              </div>
+            </div>
+
+            <div class="comm-bars">
+              <div class="comm-bar-row">
+                <div class="comm-bar-head"><span>未压缩梯度 all-reduce (100% 基准)</span><span>100.0%</span></div>
+                <div class="comm-track"><div class="comm-fill" style="width: 100%;"></div></div>
+              </div>
+              <div class="comm-bar-row">
+                <div class="comm-bar-head"><span>PowerSGD (P + Qᵗ 两次 all-reduce)</span><span id="psgd-bar-pct">14.1%</span></div>
+                <div class="comm-track"><div class="comm-fill is-compressed" id="psgd-bar-fill" style="width: 14.1%;"></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SECTION 05 ==================== -->
+    <section id="sec-5" class="narrative-section">
+      <div class="dossier-bar">
+        <div class="dossier-bar-left">
+          <span class="dossier-pill is-latin">SECTION 05</span>
+          <span class="dossier-meta">CLIP RERANKING, QUANTITATIVE BENCHMARKS &amp; EMERGENT CAPABILITIES</span>
+        </div>
+        <span class="dossier-meta">METHOD §2.6 · EXPERIMENTS §3</span>
+      </div>
+
+      <h2 class="section-heading">CLIP 重排序与实验真相：为何轻微模糊后 DALL·E 的 FID 反而反超 6 分？</h2>
+
+      <div class="split-layout">
+        <div class="prose-col">
+          <p>
+            <strong>推理阶段的重排序（Reranking）：</strong>生成图像时，Transformer 默认在温度 <span class="mono-inline">t = 1</span> 下采样出 <span class="mono-inline">N = 512</span> 张候选图像（无需手动挑选），随后全部送入预训练对比模型 <strong>CLIP</strong>（在 4 亿图文对上训练），按图文匹配打分选出最优的 Top-k 样本。论文 Figure 9(c) 表明，随着候选数 N 增加，MS-COCO 上的 FID 与 IS 持续改善，在 <strong>N = 32</strong> 之前收益最陡峭，之后进入边际收益递减区间。
+          </p>
+          <p>
+            <strong>定量评估的两面性（MS-COCO vs. CUB-200）：</strong>
+          </p>
+          <ul>
+            <li><strong>MS-COCO 零样本统治级人类偏好：</strong>尽管从未在 MS-COCO 训练集标签上微调，在 1,000 条验证集标题 × 5 名众包评估员的盲测中，DALL·E 在逼真度上以 <strong>90.0%</strong> 击败当时最优的有监督模型 DF-GAN，在图文语义一致性上更是拿下 <strong>93.3%</strong> 胜率。</li>
+            <li><strong>高斯模糊实验揭示的本质取舍：</strong>原始分辨率下，DALL·E 零样本 FID 距离最佳基线仅差约 2 分；但当对验证集和所有模型生成图同时施加<strong>半径为 1 的轻微高斯模糊</strong>时，DALL·E 的 FID 立刻领先所有对手约 <strong>6 分</strong>，半径 ≥ 2 时 IS 也跃居第一。这直接印证了 dVAE 8× 压缩的代价——牺牲高频锐利纹理，换取远超 GAN 的全局物体语义与构图合理性。</li>
+            <li><strong>CUB-200 鸟类细粒度短板与去重检验：</strong>在专精鸟类摄影的 CUB-200 测试集上，DALL·E 零样本 FID 落后领先模型近 <strong>40 分</strong>，说明未经微调的通用模型在高度垂直分布上不占优势。另经基于 CLIP 的查重去重，移除训练集中与 MS-COCO 验证集重叠的 <strong>21%</strong> 图像及 CUB 重叠的 <strong>12%</strong> 图像后，评估曲线几乎毫无变化，排除了“背题”嫌疑。</li>
+          </ul>
+        </div>
+
+        <div class="lab-card">
+          <div class="lab-header">
+            <div>
+              <h3 class="lab-title">MS-COCO 零样本人类评估与去重对照</h3>
+              <p class="lab-subtitle">1,000 条 MS-COCO 标题，5 选多众包盲测（Figure 7）及去重重叠率（§3.1–3.2）</p>
+            </div>
+          </div>
+
+          <div class="eval-bar-group">
+            <div class="eval-metric-row">
+              <div class="control-label-row">
+                <span class="control-label">图像逼真度投票（Most Realistic）</span>
+                <span class="control-readout">90.0% vs 10.0%</span>
+              </div>
+              <div class="eval-split-bar">
+                <div class="eval-seg-dalle" style="width: 90%;">DALL·E (零样本, N=512): 90.0%</div>
+                <div class="eval-seg-gan" style="width: 10%;">DF-GAN</div>
+              </div>
+            </div>
+
+            <div class="eval-metric-row">
+              <div class="control-label-row">
+                <span class="control-label">图文语义匹配度投票（Best Matches Caption）</span>
+                <span class="control-readout">93.3% vs 6.7%</span>
+              </div>
+              <div class="eval-split-bar">
+                <div class="eval-seg-dalle" style="width: 93.3%;">DALL·E (零样本, N=512): 93.3%</div>
+                <div class="eval-seg-gan" style="width: 6.7%;">6.7%</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>评估基准数据集</th>
+                  <th class="num-col">训练图像重叠率</th>
+                  <th>零样本 FID 表现（对比有监督基线）</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>MS-COCO</strong> (30,000 验证标题)</td>
+                  <td class="num-col">21%</td>
+                  <td>原图差约 2 分；模糊半径 1 领先约 <strong>6 分</strong>（去重前后无显著差异）</td>
+                </tr>
+                <tr>
+                  <td><strong>CUB-200</strong> (全部测试唯一标题)</td>
+                  <td class="num-col">12%</td>
+                  <td>落后领先有监督方法近 <strong>40 分</strong>（需针对专精分布微调）</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <h3 style="font-family: var(--font-headline); font-weight: 600; font-size: var(--subhead-size); margin: var(--space-sm) 0 0;">规模化涌现的四大零样本定性能力与边界（§3.3 &amp; Appendix G）</h3>
+
+      <div class="capability-grid">
+        <div class="capability-card">
+          <span class="tag-chip">跨概念抽象组合</span>
+          <div class="capability-prompt">“a tapir made of accordion”</div>
+          <p style="margin: 0; font-size: 0.9375rem;">
+            模型能够将毫无物理关联的抽象质感与动物解剖结构融为一体（手风琴风箱构成貘的身体，琴键化作鼻吻或四肢），超越了训练集中常见共现物体的简单拼接。
+          </p>
+        </div>
+
+        <div class="capability-card">
+          <span class="tag-chip">变量绑定（Variable Binding）</span>
+          <div class="capability-prompt">“a baby hedgehog in a christmas sweater walking a dog”</div>
+          <p style="margin: 0; font-size: 0.9375rem;">
+            能初步区分“谁穿毛衣、谁被牵着走”，但<strong>稳定性有限</strong>——在复杂多属性句式下，仍常出现两只动物都穿上毛衣，或刺猬牵着一只小刺猬的绑定错误。
+          </p>
+        </div>
+
+        <div class="capability-card">
+          <span class="tag-chip is-blue">图像内文本渲染</span>
+          <div class="capability-prompt">“a neon sign that reads ‘backprop’”</div>
+          <p style="margin: 0; font-size: 0.9375rem;">
+            能够直接在霓虹灯牌等视觉载体中拼写出指定英文单词。这直接得益于 Stage 2 预处理中<strong>刻意关闭水平翻转增强</strong>，保留了字符的正确方向监督。
+          </p>
+        </div>
+
+        <div class="capability-card">
+          <span class="tag-chip is-blue">零样本图生图（I2I）</span>
+          <div class="capability-prompt">“the exact same cat on the top as a sketch on the bottom”</div>
+          <p style="margin: 0; font-size: 0.9375rem;">
+            无需任何任务定制训练：把猫照片的<strong>上半部分 15×32 图像 Token</strong> 喂入自回归前缀，配合文本指令，模型就能在下半部分续写出同款猫的素描、倒影、局部特写、染红、戴墨镜或邮票化版本。
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SECTION 06 ==================== -->
+    <section id="sec-6" class="narrative-section">
+      <div class="dossier-bar">
+        <div class="dossier-bar-left">
+          <span class="dossier-pill">阅读复盘</span>
+          <span class="dossier-meta">CORE TAKEAWAYS &amp; MASTERY QUIZ</span>
+        </div>
+        <span class="dossier-meta">PROGRESS AUTO-SAVED</span>
+      </div>
+
+      <h2 class="section-heading">核心要点回顾与论文细节自测</h2>
+      <p class="section-deck">
+        梳理 5 个关键架构设计问题，并完成 6 道论文细节自测题——你的勾选与作答进度会自动保存，方便随时复盘。
+      </p>
+
+      <div class="lab-card">
+        <div class="lab-header">
+          <div>
+            <h3 class="lab-title">5 个核心设计问题解析</h3>
+            <p class="lab-subtitle" id="checklist-progress-text">已掌握 0 / 5 项核心要点</p>
+          </div>
+          <button type="button" class="btn" id="reset-progress-btn" onclick="handleResetProgress(this)">重置全部进度</button>
+        </div>
+
+        <div class="checklist-grid" id="checklist-container"></div>
+      </div>
+
+      <div class="lab-card">
+        <div class="lab-header">
+          <div>
+            <h3 class="lab-title">论文核心细节 6 题自测</h3>
+            <p class="lab-subtitle">检验对公式、超参数、稀疏掩码与工程技巧的掌握精度</p>
+          </div>
+        </div>
+
+        <div class="score-banner">
+          <div>
+            <span class="stage-kv-label" style="display: block;">当前自测得分</span>
+            <strong id="quiz-score-readout" style="font-family: var(--font-headline); font-size: 1.5rem;">0 / 6 题正确</strong>
+            <span id="quiz-answered-readout" class="dossier-meta" style="margin-left: var(--space-sm);">（已作答 0 题）</span>
+          </div>
+          <span class="dossier-meta" id="quiz-status-msg">点击选项即可查看论文原处解析</span>
+        </div>
+
+        <div class="quiz-list" id="quiz-container"></div>
+      </div>
+    </section>
+
+    <!-- ==================== FOOTER SOURCES ==================== -->
+    <footer class="sources-footer">
+      <div><strong>参考来源（Sources）</strong></div>
+      <div>1. Aditya Ramesh, Mikhail Pavlov, Gabriel Goh, Scott Gray, Chelsea Voss, Alec Radford, Mark Chen, Ilya Sutskever. <em>Zero-Shot Text-to-Image Generation</em>. ICML 2021 (PMLR 139:8821–8831, arXiv:2102.12092v2).</div>
+      <div>2. OpenAI 官方离散 VAE PyTorch 开源仓库：<em>openai/DALL-E</em>（包含 dVAE 编码器、解码器实现与 usage 示例；12B Transformer 权重未随该仓库公开）。</div>
+      <div>3. Louis-François Bouchard（What’s AI）技术解析及 DALL·E 1 两阶段架构专题整理资料（2021–2026）。</div>
+    </footer>
+
+  </div>
+<script>
+    /* ==================== DATA DEFINITIONS (BACKTICK STRINGS) ==================== */
+    const PIPELINE_STAGES = [
+      {
+        role: `数据预处理与双模态分词`,
+        shape: `图像 [256, 256, 3] + 文本 [≤256]`,
+        opt: `像素 φ(x)∈(0.1, 0.9)；文本小写 BPE (V=16,384, 10% dropout)`,
+        note: `dVAE 训练阶段对图像使用随机水平翻转（random_flip_left_right），但 Stage 2 训练 Transformer 时刻意取消水平翻转，因为训练图像中包含路牌、霓虹灯等文字内容，翻转会破坏文字与文本提示的对应关系。`
+      },
+      {
+        role: `Stage 1：视觉词典编码 (dVAE Encoder q_φ)`,
+        shape: `输出 logits [32, 32, 8192] → 采样得 1024 个 Token`,
+        opt: `Stage 1 用 Gumbel-Softmax (τ→1/16)；Stage 2 直接 argmax`,
+        note: `ResNet 编码器首层为 7×7 卷积，采用最大池化下采样 8 倍（ELB 优于平均池化），末层用 1×1 卷积产生 8192 维分类分布。由于 12B 模型在 2.5 亿图文对上仍处于欠参数化状态，Stage 2 直接取 argmax 而非随机采样。`
+      },
+      {
+        role: `Stage 2：单流自回归先验 (Transformer p_ψ)`,
+        shape: `拼接序列长度 1280 = 256 (Text) + 1024 (Image), d_model = 3968`,
+        opt: `12B 参数 / 64 层 / 62 头；1/8 文本损失 + 7/8 图像损失`,
+        note: `文本不足 256 位时填充 256 个位置专属的可学习 Padding Token（而非 -∞ 屏蔽），提升了分布外泛化；每个图像 Token 叠加行/列位置嵌入，在全部 64 层中均可看到所有文本 Token，图像内部交替使用行、列与第 64 层 11×11 因果卷积掩码。`
+      },
+      {
+        role: `图像重建解码 (p_θ) 与 CLIP 推理重排序`,
+        shape: `Decoder 输出 6 通道 (μ, ln b) [256, 256, 6]；采样 N=512 候选`,
+        opt: `重建公式 x̂ = φ⁻¹(sigmoid(μ))；CLIP 计算图文匹配度选 Top-k`,
+        note: `dVAE 解码器首尾均为 1×1 卷积，使用最近邻上采样输出 Logit-Laplace 分布的充分统计量 μ 与 ln b；推理时 Transformer 在温度 t=1 下采样 512 张候选图，由预训练 CLIP 按语义匹配度排序挑选。`
+      }
+    ];
+
+    const PRESENTATION_CHECKLIST = [
+      {
+        id: `chk-1`,
+        q: `1. 为什么不直接把像素喂给 Transformer，非要先训练一个 dVAE？`,
+        a: `256×256×3 共 196,608 个数值会爆显存，且似然目标会诱导模型把容量浪费在像素级高频噪声上；dVAE 将序列压缩 192 倍至 1024 个离散 Token，让 Transformer 专注全局低频结构。`
+      },
+      {
+        id: `chk-2`,
+        q: `2. Stage 1 中增大 KL 权重到 β = 6.6 为什么反而降低了重建误差？`,
+        a: `理论 ELB 对应 β = 1，但 Gumbel-Softmax 早期松弛噪声大，β 过小会导致优化器过早放弃部分码本（码本坍缩）；将 β 在前 5000 步余弦升至 6.6 反而提高了 8192 码本的利用率，最终重建误差更低。`
+      },
+      {
+        id: `chk-3`,
+        q: `3. 为什么引入 Logit-Laplace 分布和 φ(x) ∈ (0.1, 0.9)？`,
+        a: `L1/L2 损失对应无界实数轴上的 Laplace/高斯分布，会把概率泄漏到合法像素区间之外；Logit-Laplace 将概率支撑严格限制在 (0, 1)，并用 ε = 0.1 截断区间避免分母 x(1−x) 在边界发生数值溢出。`
+      },
+      {
+        id: `chk-4`,
+        q: `4. 12B 模型混合精度为什么用传统全局 Loss Scaling 会训崩？`,
+        a: `模型越深，后期残差块的激活梯度范数单调衰减越多，首尾跨度超过 V100 FP16 的 5 位指数表示范围，导致后期块梯度下溢归零；解决方案是 128 组逐残差块梯度缩放 + 32 位恒等路径 Inf/NaN 过滤 + 1-6-9 格式 Adam 矩。`
+      },
+      {
+        id: `chk-5`,
+        q: `5. 为什么“高斯模糊半径为 1 时 DALL·E 反超 GAN 约 6 个 FID 点”？`,
+        a: `这说明 DALL·E 的弱点只在 dVAE 8× 压缩带来的轻微高频纹理丢失；一旦模糊抹平高频细节差异，DALL·E 在物体轮廓、多对象空间关系与语义一致性上的压倒性优势（90% 人类盲测胜率）便完全显现。`
+      }
+    ];
+
+    const QUIZ_DATA = [
+      {
+        id: `q1`,
+        question: `Q1. 在 Stage 1 (dVAE) 将 256×256×3 RGB 图像压缩为 32×32 离散视觉 Token 后，Transformer 上下文长度缩减了多少倍？`,
+        options: [
+          `A. 64 倍（仅空间长宽各缩小 8 倍）`,
+          `B. 192 倍（256×256×3 = 196,608 压缩至 32×32 = 1024）`,
+          `C. 512 倍（词表从 256 扩展到 8192）`,
+          `D. 1024 倍（直接对应 32×32 网格数）`
+        ],
+        answerIndex: 1,
+        explanation: `正确！论文 Method §2 明确指出：256×256×3 = 196,608 个通道像素值压缩为 32×32 = 1,024 个视觉 Token，刚好缩减了 196,608 / 1,024 = 192 倍（因此总损失除以 256×256×3 后，KL 项权重变为 β/192）。`
+      },
+      {
+        id: `q2`,
+        question: `Q2. 关于 Stage 2 训练 Transformer 时的图像 Token 提取与数据增强，以下哪项描述符合论文细节？`,
+        options: [
+          `A. 使用 Gumbel-Softmax 采样加噪以增强正则化，并保留水平翻转`,
+          `B. 使用 argmax 取最可能编码（不加 Gumbel 噪声），并关闭水平翻转`,
+          `C. 使用 argmax 取编码，并保留水平翻转以扩充样本量`,
+          `D. 使用均匀随机采样 8192 码本，文本损失与图像损失权重均为 1/2`
+        ],
+        answerIndex: 1,
+        explanation: `正确！论文 §2.2 注释 6 指出 12B 模型在 2.5 亿图文对上处于欠参数化状态，故直接使用 argmax 获取硬标签而不加 Gumbel 噪声；Listing 2 明确注释“We don't use hflip aug since the image may contain text”。损失权重为文本 1/8、图像 7/8。`
+      },
+      {
+        id: `q3`,
+        question: `Q3. 在 64 层稀疏自注意力架构（Appendix B.1）中，列注意力（Column Attention）和 11×11 卷积注意力分别出现在哪些层？`,
+        options: [
+          `A. 奇数层为列注意力，第 1 层为 11×11 卷积注意力`,
+          `B. 当 (i − 2) mod 4 == 0（第 2, 6, …, 62 层）为列注意力，第 64 层为 11×11 因果卷积注意力`,
+          `C. 每 8 层出现一次列注意力，第 32 层与第 64 层为卷积注意力`,
+          `D. 全部 64 层均采用稠密因果注意力，仅在推理时切换稀疏掩码`
+        ],
+        answerIndex: 1,
+        explanation: `正确！1 至 63 层遵循“行、列、行、行”循环，即 (i − 2) mod 4 == 0 时使用列注意力（通过转置图像张量实现高 GPU 利用率）；最后一个自注意力层（第 64 层）独享 11×11 因果卷积注意力掩码。`
+      },
+      {
+        id: `q4`,
+        question: `Q4. 当文本标题不足 256 个 BPE Token 时，DALL·E 1 如何处理中间的空余位置？`,
+        options: [
+          `A. 在自注意力中将空余位置的 logits 设为 −∞ 以完全屏蔽`,
+          `B. 为这 256 个文本位置分别学习专属的可训练 Padding Token`,
+          `C. 用图像起始符 <SOI> 重复填充至 256 位`,
+          `D. 动态缩短 Transformer 上下文窗口长度以匹配当前标题`
+        ],
+        answerIndex: 1,
+        explanation: `正确！论文 §2.2 比较了 −∞ 屏蔽与位置专属 Padding Token：虽然学习专属 Padding Token 在 Conceptual Captions 验证集上的损失略高，但它在分布外（Out-of-Distribution）文本提示上展现出了更好的泛化效果。`
+      },
+      {
+        id: `q5`,
+        question: `Q5. 关于 PowerSGD 低秩梯度压缩在大规模训练中的工程实现（§2.5 & Appendix E.2），以下哪项是论文的真实发现？`,
+        options: [
+          `A. 必须每步重新随机采样 Q 矩阵并用 Gram-Schmidt 正交化`,
+          `B. 将 Q 矩阵固定为训练初期采样的随机高斯矩阵且永不更新，效果与 warm-start 等价；用 Householder 替代 Gram-Schmidt`,
+          `C. Embeddings 与 biases 也全部使用 PowerSGD 压缩到 FP16`,
+          `D. 12B 模型（d_model = 3968, r = 896）在 8 卡节点上仅能节省约 35% 跨机流量`
+        ],
+        answerIndex: 1,
+        explanation: `正确！作者惊讶地发现，把 Q 固定为初始随机高斯矩阵不做 warm-start，虽然单步梯度重构误差略高，但对最终训练损失毫无负面影响；同时用 Householder 替代 Gram-Schmidt 保证数值稳定，embeddings/biases 则保持 FP32 不压缩，12B 模型实现约 86% 通信压缩率。`
+      },
+      {
+        id: `q6`,
+        question: `Q6. 关于 CLIP 重排序样本数 N 与定量评估结果，以下说法错误的是哪一项？`,
+        options: [
+          `A. MS-COCO 上随着重排序候选数 N 增加，FID/IS 持续提升，在 N = 32 后出现明显边际收益递减`,
+          `B. 剔除与训练集重叠的 21% MS-COCO 图像和 12% CUB 图像后，FID/IS 结果发生剧烈崩塌`,
+          `C. MS-COCO 人类盲测中，DALL·E 在逼真度上获得 90.0% 投票、语义匹配度获得 93.3% 投票`,
+          `D. 在专精鸟类的 CUB-200 数据集上，零样本 DALL·E 与领先有监督方法仍有近 40 分的 FID 差距`
+        ],
+        answerIndex: 1,
+        explanation: `正确（此项说法错误，为本题所选）：论文 §3.1 与 §3.2 明确报告，无论是在 MS-COCO（21% 重叠）还是 CUB（12% 重叠）中，剔除与 YFCC100M 重叠图像后，实线与虚线指标几乎没有显著变化，证明其零样本性能并非源于记忆训练图片。`
+      }
+    ];
+
+    /* ==================== STATE MANAGEMENT ==================== */
+    let appState = {
+      pipelineStage: 0,
+      dvaeStep: 150000,
+      llMu: 0,
+      llB: 0.45,
+      attnLayer: 1,
+      attnQueryR: 7,
+      attnQueryC: 6,
+      psgdD: 3968,
+      psgdR: 896,
+      psgdM: 8,
+      checkedItems: [],
+      quizAnswers: {}
+    };
+
+    async function persistState() {
+      if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === 'function') {
+        try {
+          await window.notebookAppApi.setAppState(appState);
+        } catch (err) {
+          // Graceful no-op if host rejects or offline
+        }
+      }
+    }
+
+    /* ==================== SECTION 1: PIPELINE STEPPER ==================== */
+    function selectPipelineStage(idx) {
+      const stageIdx = Number(idx);
+      if (Number.isNaN(stageIdx) || stageIdx < 0 || stageIdx >= PIPELINE_STAGES.length) return;
+      appState.pipelineStage = stageIdx;
+
+      for (let i = 0; i < PIPELINE_STAGES.length; i++) {
+        const btn = document.getElementById(`pipe-btn-${i}`);
+        const rect = document.getElementById(`pipe-rect-${i}`);
+        if (btn) btn.classList.toggle('is-active', i === stageIdx);
+        if (rect) rect.classList.toggle('is-active', i === stageIdx);
+      }
+      for (let a = 0; a < 3; a++) {
+        const arr = document.getElementById(`pipe-arr-${a}`);
+        if (arr) arr.classList.toggle('is-active', a < stageIdx || a === stageIdx);
+      }
+
+      const info = PIPELINE_STAGES[stageIdx];
+      const roleEl = document.getElementById('pipe-kv-role');
+      const shapeEl = document.getElementById('pipe-kv-shape');
+      const optEl = document.getElementById('pipe-kv-opt');
+      const noteEl = document.getElementById('pipe-kv-note');
+      if (roleEl) roleEl.textContent = info.role;
+      if (shapeEl) shapeEl.textContent = info.shape;
+      if (optEl) optEl.textContent = info.opt;
+      if (noteEl) noteEl.textContent = info.note;
+
+      persistState();
+    }
+
+    /* ==================== SECTION 2: dVAE SCHEDULE & LOGIT-LAPLACE ==================== */
+    function cosineSchedule(step, maxSteps, startVal, endVal) {
+      if (step <= 0) return startVal;
+      if (step >= maxSteps) return endVal;
+      const t = step / maxSteps;
+      return endVal + 0.5 * (startVal - endVal) * (1 + Math.cos(Math.PI * t));
+    }
+
+    function updateDvaeSchedule(rawStep) {
+      const step = Math.max(0, Math.min(3000000, Number(rawStep) || 0));
+      appState.dvaeStep = step;
+
+      const slider = document.getElementById('dvae-step-slider');
+      if (slider && Number(slider.value) !== step) slider.value = step;
+
+      const beta = cosineSchedule(step, 5000, 0, 6.6);
+      const tau = cosineSchedule(step, 150000, 1.0, 1 / 16);
+      const lr = cosineSchedule(step, 1200000, 1e-4, 1.25e-6);
+
+      const readout = document.getElementById('dvae-step-readout');
+      const betaEl = document.getElementById('dvae-val-beta');
+      const tauEl = document.getElementById('dvae-val-tau');
+      const lrEl = document.getElementById('dvae-val-lr');
+
+      if (readout) readout.textContent = `${step.toLocaleString('en-US')} 步`;
+      if (betaEl) betaEl.textContent = beta.toFixed(3);
+      if (tauEl) tauEl.textContent = tau.toFixed(4);
+      if (lrEl) lrEl.textContent = lr.toExponential(2);
+
+      // Update cursor X on SVG (x goes from 42 to 440 across 0..3,000,000, using piecewise visual mapping for clarity)
+      const cursor = document.getElementById('sched-cursor');
+      if (cursor) {
+        const x = mapStepToSvgX(step);
+        cursor.setAttribute('x1', x.toFixed(1));
+        cursor.setAttribute('x2', x.toFixed(1));
+      }
+      persistState();
+    }
+
+    function setDvaeMilestone(step) {
+      updateDvaeSchedule(step);
+    }
+
+    function mapStepToSvgX(step) {
+      // Piece-wise log-like visual axis: 0..150k -> [42..165], 150k..1.2M -> [165..295], 1.2M..3.0M -> [295..440]
+      if (step <= 150000) {
+        return 42 + (step / 150000) * (165 - 42);
+      } else if (step <= 1200000) {
+        return 165 + ((step - 150000) / (1200000 - 150000)) * (295 - 165);
+      }
+      return 295 + ((step - 1200000) / (3000000 - 1200000)) * (440 - 295);
+    }
+
+    function svgXToStep(x) {
+      if (x <= 165) return ((x - 42) / (165 - 42)) * 150000;
+      if (x <= 295) return 150000 + ((x - 165) / (295 - 165)) * (1200000 - 150000);
+      return 1200000 + ((x - 295) / (440 - 295)) * (3000000 - 1200000);
+    }
+
+    function renderDvaeScheduleCurves() {
+      let dBeta = '';
+      let dTau = '';
+      let dLr = '';
+      for (let i = 0; i <= 120; i++) {
+        const x = 42 + (i / 120) * (440 - 42);
+        const s = svgXToStep(x);
+        const yBeta = 150 - (cosineSchedule(s, 5000, 0, 6.6) / 6.6) * 120;
+        const yTau = 150 - ((cosineSchedule(s, 150000, 1.0, 1 / 16)) / 1.0) * 120;
+        const yLr = 150 - (cosineSchedule(s, 1200000, 1e-4, 1.25e-6) / 1e-4) * 120;
+        const cmd = i === 0 ? 'M' : 'L';
+        dBeta += `${cmd} ${x.toFixed(1)} ${yBeta.toFixed(1)} `;
+        dTau += `${cmd} ${x.toFixed(1)} ${yTau.toFixed(1)} `;
+        dLr += `${cmd} ${x.toFixed(1)} ${yLr.toFixed(1)} `;
+      }
+      const pB = document.getElementById('sched-path-beta');
+      const pT = document.getElementById('sched-path-tau');
+      const pL = document.getElementById('sched-path-lr');
+      if (pB) pB.setAttribute('d', dBeta.trim());
+      if (pT) pT.setAttribute('d', dTau.trim());
+      if (pL) pL.setAttribute('d', dLr.trim());
+    }
+
+    function sigmoid(z) {
+      return 1 / (1 + Math.exp(-z));
+    }
+
+    function updateLogitLaplace() {
+      const muEl = document.getElementById('ll-mu-slider');
+      const bEl = document.getElementById('ll-b-slider');
+      if (!muEl || !bEl) return;
+
+      const mu = Number(muEl.value);
+      const b = Number(bEl.value);
+      appState.llMu = mu;
+      appState.llB = b;
+
+      const sigMu = sigmoid(mu);
+      const eps = 0.1;
+      const xHat255 = Math.max(0, Math.min(255, ((sigMu - eps) / (1 - 2 * eps)) * 255));
+
+      const muReadout = document.getElementById('ll-mu-readout');
+      const bReadout = document.getElementById('ll-b-readout');
+      if (muReadout) muReadout.textContent = `μ = ${mu.toFixed(2)} (x̂ ≈ ${xHat255.toFixed(1)} / 255)`;
+      if (bReadout) bReadout.textContent = `b = ${b.toFixed(2)}`;
+
+      // Plot x from -0.2 to 1.2 -> SVG X from 30 to 430 (x=0 at 90, x=1 at 370)
+      const mapX = (val) => 30 + ((val + 0.2) / 1.4) * 400;
+      const maxDensity = 5.0;
+
+      // Standard Laplace centered at sigMu with scale b * 0.25 (visual comparison)
+      const lapScale = Math.max(0.06, b * 0.22);
+      let dStd = '';
+      for (let i = 0; i <= 140; i++) {
+        const xv = -0.2 + (i / 140) * 1.4;
+        const pdf = (1 / (2 * lapScale)) * Math.exp(-Math.abs(xv - sigMu) / lapScale);
+        const y = 170 - Math.min(1, pdf / maxDensity) * 140;
+        dStd += `${i === 0 ? 'M' : 'L'} ${mapX(xv).toFixed(1)} ${y.toFixed(1)} `;
+      }
+
+      // Logit-Laplace strictly on (0.015, 0.985)
+      let dLogit = '';
+      let started = false;
+      for (let i = 1; i < 160; i++) {
+        const xv = 0.01 + (i / 160) * 0.98;
+        const logitX = Math.log(xv / (1 - xv));
+        const pdf = (1 / (2 * b * xv * (1 - xv))) * Math.exp(-Math.abs(logitX - mu) / b);
+        const y = 170 - Math.min(1, pdf / maxDensity) * 140;
+        dLogit += `${!started ? 'M' : 'L'} ${mapX(xv).toFixed(1)} ${y.toFixed(1)} `;
+        started = true;
+      }
+
+      const pathStd = document.getElementById('ll-path-std');
+      const pathLogit = document.getElementById('ll-path-logit');
+      const dot = document.getElementById('ll-xhat-dot');
+      if (pathStd) pathStd.setAttribute('d', dStd.trim());
+      if (pathLogit) pathLogit.setAttribute('d', dLogit.trim());
+      if (dot) dot.setAttribute('cx', mapX(sigMu).toFixed(1));
+
+      persistState();
+    }
+
+    /* ==================== SECTION 3: SPARSE ATTENTION MASK EXPLORER ==================== */
+    const ATTN_SIZE = 12;
+
+    function getAttnLayerType(layer) {
+      if (layer === 64) return 'conv';
+      if ((layer - 2) % 4 === 0) return 'col';
+      return 'row';
+    }
+
+    function setAttnLayer(rawLayer) {
+      const layer = Math.max(1, Math.min(64, Number(rawLayer) || 1));
+      appState.attnLayer = layer;
+
+      const slider = document.getElementById('attn-layer-slider');
+      if (slider && Number(slider.value) !== layer) slider.value = layer;
+
+      const type = getAttnLayerType(layer);
+      const b1 = document.getElementById('attn-preset-1');
+      const b2 = document.getElementById('attn-preset-2');
+      const b64 = document.getElementById('attn-preset-64');
+      if (b1) b1.classList.toggle('is-active', type === 'row');
+      if (b2) b2.classList.toggle('is-active', type === 'col');
+      if (b64) b64.classList.toggle('is-active', type === 'conv');
+
+      const readout = document.getElementById('attn-layer-readout');
+      const modeNameEl = document.getElementById('attn-mode-name');
+      const modeDescEl = document.getElementById('attn-mode-desc');
+
+      const typeLabels = {
+        row: `Row Attention (行注意力)`,
+        col: `Column Attention (列注意力)`,
+        conv: `11×11 Causal Conv (因果卷积注意力)`
+      };
+      if (readout) readout.textContent = `Layer ${layer} / 64 — ${typeLabels[type]}`;
+
+      if (modeNameEl && modeDescEl) {
+        if (type === 'row') {
+          modeNameEl.textContent = `行注意力（Row Attention，第 ${layer} 层）`;
+          modeDescEl.textContent = `光栅序下，当前 Token 关注自身所在行（以及带跨度缓冲的邻近前序行）中的前序图像 Token，同时可关注全部 256 个文本 Token。第 1–63 层中不满足 (i−2) mod 4 == 0 的层均采用行注意力。`;
+        } else if (type === 'col') {
+          modeNameEl.textContent = `列注意力（Column Attention，第 ${layer} 层）`;
+          modeDescEl.textContent = `满足 (${layer} − 2) mod 4 == 0！模型先将图像特征的行列维度转置，使当前 Token 能够高效关注同一列上方的全部历史像素 Token，建立长程垂直结构关联。`;
+        } else {
+          modeNameEl.textContent = `因果卷积注意力（11×11 Conv，第 64 层）`;
+          modeDescEl.textContent = `最后一层（第 64 层）专门采用局部 11×11 因果卷积模式（在光栅序之前且处于局部感受野窗口内的 Token，带环绕边界行为），用来精修局部纹理连贯性。`;
+        }
+      }
+
+      renderAttnGrid();
+      persistState();
+    }
+
+    function setAttnQuery(r, c) {
+      appState.attnQueryR = r;
+      appState.attnQueryC = c;
+      renderAttnGrid();
+      persistState();
+    }
+
+    function renderAttnGrid() {
+      const container = document.getElementById('attn-grid-container');
+      if (!container) return;
+
+      const qr = appState.attnQueryR;
+      const qc = appState.attnQueryC;
+      const qIdx = qr * ATTN_SIZE + qc;
+      const type = getAttnLayerType(appState.attnLayer);
+
+      const posEl = document.getElementById('attn-query-pos');
+      if (posEl) posEl.textContent = `Row ${qr}, Col ${qc} (光栅索引 #${qIdx})`;
+
+      let html = '';
+      for (let r = 0; r < ATTN_SIZE; r++) {
+        for (let c = 0; c < ATTN_SIZE; c++) {
+          const idx = r * ATTN_SIZE + c;
+          let cls = 'attn-cell';
+          let label = '';
+          if (r === qr && c === qc) {
+            cls += ' is-query';
+            label = 'Q';
+          } else if (idx > qIdx) {
+            cls += ' is-future';
+          } else {
+            let attended = false;
+            if (type === 'row') {
+              // Raster previous row extent (same row + up to same col of previous row, matching Figure 11a)
+              attended = (idx >= qIdx - ATTN_SIZE && idx < qIdx);
+            } else if (type === 'col') {
+              // Same column above (and prior cols in column-major stride up to extent)
+              attended = (c === qc && r < qr) || (r === qr - 1 && c > qc);
+            } else {
+              // Causal local conv window (scaled 5x5 on 12x12 grid representing 11x11 on 32x32)
+              const dr = qr - r;
+              const dc = Math.abs(c - qc);
+              attended = (dr >= 0 && dr <= 3 && dc <= 2 && idx < qIdx);
+            }
+            if (attended) cls += ' is-attended';
+          }
+          html += `<button type="button" class="${cls}" onclick="setAttnQuery(${r},${c})" aria-label="第${r}行第${c}列">${label}</button>`;
+        }
+      }
+      container.innerHTML = html;
+    }
+
+    /* ==================== SECTION 4: POWERSGD CALCULATOR ==================== */
+    function setPowerSgdPreset(d, r, m) {
+      appState.psgdD = d;
+      appState.psgdR = r;
+      appState.psgdM = m;
+      const dSlider = document.getElementById('psgd-d-slider');
+      const dInput = document.getElementById('psgd-d-input');
+      const rSlider = document.getElementById('psgd-r-slider');
+      const rInput = document.getElementById('psgd-r-input');
+      const mSelect = document.getElementById('psgd-m-select');
+      if (dSlider) dSlider.value = d;
+      if (dInput) dInput.value = d;
+      if (rSlider) rSlider.value = r;
+      if (rInput) rInput.value = r;
+      if (mSelect) mSelect.value = String(m);
+      updatePowerSgd();
+    }
+
+    function syncPsgdDFromSlider(val) {
+      const num = Math.max(1024, Math.min(5120, Number(val) || 3968));
+      const dInput = document.getElementById('psgd-d-input');
+      if (dInput) dInput.value = num;
+      appState.psgdD = num;
+      updatePowerSgd();
+    }
+
+    function syncPsgdDFromNumber(val) {
+      const num = Math.max(1024, Math.min(5120, Number(val) || 3968));
+      const dSlider = document.getElementById('psgd-d-slider');
+      if (dSlider) dSlider.value = num;
+      appState.psgdD = num;
+      updatePowerSgd();
+    }
+
+    function syncPsgdRFromSlider(val) {
+      const num = Math.max(128, Math.min(1536, Number(val) || 896));
+      const rInput = document.getElementById('psgd-r-input');
+      if (rInput) rInput.value = num;
+      appState.psgdR = num;
+      updatePowerSgd();
+    }
+
+    function syncPsgdRFromNumber(val) {
+      const num = Math.max(128, Math.min(1536, Number(val) || 896));
+      const rSlider = document.getElementById('psgd-r-slider');
+      if (rSlider) rSlider.value = num;
+      appState.psgdR = num;
+      updatePowerSgd();
+    }
+
+    function updatePowerSgd() {
+      const mSelect = document.getElementById('psgd-m-select');
+      const d = appState.psgdD;
+      const r = appState.psgdR;
+      const m = mSelect ? Number(mSelect.value) : appState.psgdM;
+      appState.psgdM = m;
+
+      // Table 2 exact formula: ratio = r * (m + 2) / (2 * d * m)
+      const ratio = Math.min(1, (r * (m + 2)) / (2 * d * m));
+      const savePct = Math.max(0, (1 - ratio) * 100);
+      const ratioPct = ratio * 100;
+
+      const totalG = (12 * d * d) / m;
+      const totalPQ = ((6 * d * r * m + 12 * d * r) / (m * m));
+
+      const dRead = document.getElementById('psgd-d-readout');
+      const rRead = document.getElementById('psgd-r-readout');
+      const outSave = document.getElementById('psgd-out-save');
+      const outRatio = document.getElementById('psgd-out-ratio');
+      const outShapes = document.getElementById('psgd-out-shapes');
+      const barPct = document.getElementById('psgd-bar-pct');
+      const barFill = document.getElementById('psgd-bar-fill');
+
+      if (dRead) dRead.textContent = String(d);
+      if (rRead) rRead.textContent = `${r} (单卡分片 ${(r / m).toFixed(0)})`;
+      if (outSave) outSave.textContent = `${savePct.toFixed(2)}%`;
+      if (outRatio) outRatio.textContent = `${ratioPct.toFixed(2)}%`;
+      if (outShapes) outShapes.textContent = `G: ${(totalG / 1e6).toFixed(2)}M → P+Q: ${(totalPQ / 1e6).toFixed(2)}M 元素/单卡`;
+      if (barPct) barPct.textContent = `${ratioPct.toFixed(1)}%`;
+      if (barFill) barFill.style.width = `${Math.min(100, ratioPct).toFixed(1)}%`;
+
+      persistState();
+    }
+
+    /* ==================== SECTION 6: CHECKLIST & SELF-QUIZ ==================== */
+    function renderChecklist() {
+      const container = document.getElementById('checklist-container');
+      const progressText = document.getElementById('checklist-progress-text');
+      if (!container) return;
+
+      let html = '';
+      for (let i = 0; i < PRESENTATION_CHECKLIST.length; i++) {
+        const item = PRESENTATION_CHECKLIST[i];
+        const isDone = appState.checkedItems.includes(item.id);
+        html += `
+          <label class="check-card ${isDone ? 'is-done' : ''}" for="${item.id}">
+            <input class="check-box" type="checkbox" id="${item.id}" ${isDone ? 'checked' : ''} onchange="toggleChecklistItem('${item.id}', this.checked)">
+            <div style="display: grid; gap: 0.25rem;">
+              <strong style="font-size: 0.96875rem;">${item.q}</strong>
+              <span style="font-size: 0.9rem; color: var(--on-surface-variant); line-height: 1.55;">${item.a}</span>
+            </div>
+          </label>
+        `;
+      }
+      container.innerHTML = html;
+      if (progressText) {
+        progressText.textContent = `已掌握 ${appState.checkedItems.length} / ${PRESENTATION_CHECKLIST.length} 项核心要点`;
+      }
+    }
+
+    function toggleChecklistItem(id, checked) {
+      const idx = appState.checkedItems.indexOf(id);
+      if (checked && idx === -1) {
+        appState.checkedItems.push(id);
+      } else if (!checked && idx !== -1) {
+        appState.checkedItems.splice(idx, 1);
+      }
+      renderChecklist();
+      persistState();
+    }
+
+    function renderQuiz() {
+      const container = document.getElementById('quiz-container');
+      if (!container) return;
+
+      let html = '';
+      for (let i = 0; i < QUIZ_DATA.length; i++) {
+        const q = QUIZ_DATA[i];
+        const chosen = appState.quizAnswers[q.id];
+        const hasAnswered = typeof chosen === 'number';
+        const isCorrect = hasAnswered && chosen === q.answerIndex;
+
+        let optsHtml = '';
+        for (let j = 0; j < q.options.length; j++) {
+          let cls = 'btn quiz-opt-btn';
+          if (hasAnswered) {
+            if (j === q.answerIndex) cls += ' is-correct';
+            else if (j === chosen) cls += ' is-wrong';
+          }
+          optsHtml += `<button type="button" class="${cls}" onclick="answerQuiz('${q.id}', ${j})">${q.options[j]}</button>`;
+        }
+
+        const fbCls = hasAnswered ? (isCorrect ? 'quiz-feedback is-visible is-correct' : 'quiz-feedback is-visible is-wrong') : 'quiz-feedback';
+        const fbPrefix = isCorrect ? '回答正确 — ' : '解析提示 — ';
+
+        html += `
+          <div class="quiz-item">
+            <p class="quiz-q">${q.question}</p>
+            <div class="quiz-options">${optsHtml}</div>
+            <div class="${fbCls}">${hasAnswered ? fbPrefix + q.explanation : ''}</div>
+          </div>
+        `;
+      }
+      container.innerHTML = html;
+      updateQuizScoreBanner();
+    }
+
+    function answerQuiz(qId, optIdx) {
+      appState.quizAnswers[qId] = optIdx;
+      renderQuiz();
+      persistState();
+    }
+
+    function updateQuizScoreBanner() {
+      let correct = 0;
+      let answered = 0;
+      for (let i = 0; i < QUIZ_DATA.length; i++) {
+        const q = QUIZ_DATA[i];
+        const ans = appState.quizAnswers[q.id];
+        if (typeof ans === 'number') {
+          answered++;
+          if (ans === q.answerIndex) correct++;
+        }
+      }
+      const scoreEl = document.getElementById('quiz-score-readout');
+      const ansEl = document.getElementById('quiz-answered-readout');
+      const msgEl = document.getElementById('quiz-status-msg');
+      if (scoreEl) scoreEl.textContent = `${correct} / ${QUIZ_DATA.length} 题正确`;
+      if (ansEl) ansEl.textContent = `（已作答 ${answered} 题）`;
+      if (msgEl) {
+        if (answered === 0) msgEl.textContent = `点击选项即可查看论文原处解析`;
+        else if (answered < QUIZ_DATA.length) msgEl.textContent = `继续完成剩余 ${QUIZ_DATA.length - answered} 题`;
+        else if (correct === QUIZ_DATA.length) msgEl.textContent = `全部满分掌握！你已具备完整讲解 DALL·E 1 的细节深度`;
+        else msgEl.textContent = `已完成全部自测，可重点复习标红解析项`;
+      }
+    }
+
+    function handleResetProgress(btn) {
+      if (!btn) return;
+      if (btn.dataset.armed !== 'true') {
+        btn.dataset.armed = 'true';
+        btn.classList.add('btn-danger-armed');
+        btn.textContent = `再次点击确认清空进度`;
+        return;
+      }
+      btn.dataset.armed = 'false';
+      btn.classList.remove('btn-danger-armed');
+      btn.textContent = `重置全部进度`;
+      appState.checkedItems = [];
+      appState.quizAnswers = {};
+      renderChecklist();
+      renderQuiz();
+      persistState();
+    }
+
+    /* ==================== INITIALIZATION ==================== */
+    function renderMathFormulas() {
+      if (!window.katex) return;
+      const nodes = document.querySelectorAll('[data-tex]');
+      for (let i = 0; i < nodes.length; i++) {
+        const node = nodes[i];
+        const tex = node.getAttribute('data-tex');
+        if (tex) {
+          try {
+            window.katex.render(tex, node, { displayMode: true, throwOnError: false });
+          } catch (e) {
+            // Retain readable HTML fallback
+          }
+        }
+      }
+    }
+
+    async function initApp() {
+      if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === 'function') {
+        try {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved && typeof saved === 'object') {
+            if (typeof saved.pipelineStage === 'number') appState.pipelineStage = saved.pipelineStage;
+            if (typeof saved.dvaeStep === 'number') appState.dvaeStep = saved.dvaeStep;
+            if (typeof saved.llMu === 'number') appState.llMu = saved.llMu;
+            if (typeof saved.llB === 'number') appState.llB = saved.llB;
+            if (typeof saved.attnLayer === 'number') appState.attnLayer = saved.attnLayer;
+            if (typeof saved.attnQueryR === 'number') appState.attnQueryR = saved.attnQueryR;
+            if (typeof saved.attnQueryC === 'number') appState.attnQueryC = saved.attnQueryC;
+            if (typeof saved.psgdD === 'number') appState.psgdD = saved.psgdD;
+            if (typeof saved.psgdR === 'number') appState.psgdR = saved.psgdR;
+            if (typeof saved.psgdM === 'number') appState.psgdM = saved.psgdM;
+            if (Array.isArray(saved.checkedItems)) appState.checkedItems = saved.checkedItems;
+            if (saved.quizAnswers && typeof saved.quizAnswers === 'object') appState.quizAnswers = saved.quizAnswers;
+          }
+        } catch (err) {
+          // Proceed with defaults
+        }
+      }
+
+      // Sync UI inputs to restored state
+      const muEl = document.getElementById('ll-mu-slider');
+      const bEl = document.getElementById('ll-b-slider');
+      if (muEl) muEl.value = appState.llMu;
+      if (bEl) bEl.value = appState.llB;
+
+      selectPipelineStage(appState.pipelineStage);
+      renderDvaeScheduleCurves();
+      updateDvaeSchedule(appState.dvaeStep);
+      updateLogitLaplace();
+      setAttnLayer(appState.attnLayer);
+      setPowerSgdPreset(appState.psgdD, appState.psgdR, appState.psgdM);
+      renderChecklist();
+      renderQuiz();
+      renderMathFormulas();
+
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons();
+      }
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === 'function') {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', initApp);
+  </script>
+  <div id="pvPagerMount"></div>
+  <div id="pvFooterMount"></div>
+  <script src="../assets/papers.js"></script>
+  <script src="../assets/site.js"></script>
+  <script src="../assets/reader.js"></script>
+</body>
+</html>
