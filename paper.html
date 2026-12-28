@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>论文详情 · PushView 论文精读志</title>
+  <meta name="description" content="PushView 通用论文详情页：展示元数据、核心要点、多形态配套资料、Markdown 精读笔记、引用格式与相关论文推荐。">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./assets/site.css">
+  <style>
+    .detail-hero {
+      padding: 36px 0 38px;
+      border-bottom: 1.5px solid var(--pv-rule-strong);
+    }
+    .detail-crumb {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--pv-mono);
+      font-size: 11.5px;
+      color: var(--pv-ink-3);
+      margin-bottom: 20px;
+    }
+    .detail-crumb a:hover { color: var(--pv-ink); text-decoration: underline; }
+    .detail-hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(280px, 0.85fr);
+      gap: 36px;
+      align-items: start;
+    }
+    .detail-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-bottom: 12px;
+      align-items: center;
+    }
+    .detail-title {
+      font-family: var(--pv-serif);
+      font-size: clamp(26px, 3.4vw, 40px);
+      font-weight: 700;
+      line-height: 1.22;
+      letter-spacing: -0.02em;
+      margin: 0 0 8px;
+    }
+    .detail-en {
+      font-family: var(--pv-serif);
+      font-style: italic;
+      font-size: 15px;
+      color: var(--pv-ink-3);
+      margin: 0 0 16px;
+      line-height: 1.5;
+    }
+    .detail-meta-list {
+      display: grid;
+      gap: 6px;
+      font-size: 13.5px;
+      color: var(--pv-ink-2);
+      margin: 0 0 18px;
+      padding: 12px 15px;
+      background: var(--pv-muted);
+      border: 1px solid var(--pv-rule);
+      border-radius: var(--pv-r-sm);
+    }
+    .detail-meta-list strong { color: var(--pv-ink); font-weight: 600; }
+    .detail-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 20px;
+    }
+    .detail-tag {
+      font-family: var(--pv-mono);
+      font-size: 11px;
+      padding: 3px 8px;
+      background: var(--pv-surface);
+      border: 1px solid var(--pv-rule);
+      border-radius: 2px;
+      color: var(--pv-ink-2);
+    }
+    .detail-tag:hover { border-color: var(--pv-ink); color: var(--pv-ink); }
+    .detail-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 9px;
+      align-items: center;
+    }
+    .detail-cover-card {
+      background: var(--pv-surface);
+      border: 1px solid var(--pv-rule);
+      border-radius: var(--pv-r-md);
+      overflow: hidden;
+      box-shadow: var(--pv-shadow-sm);
+    }
+    .detail-cover-box {
+      aspect-ratio: 16 / 9;
+      background: var(--pv-muted);
+      border-bottom: 1px solid var(--pv-rule);
+    }
+    .detail-cover-box svg,
+    .detail-cover-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .detail-progress-box {
+      padding: 14px 16px;
+      display: grid;
+      gap: 6px;
+    }
+    .detail-progress-meta {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--pv-mono);
+      font-size: 11px;
+      color: var(--pv-ink-3);
+    }
+    .detail-progress-track {
+      height: 6px;
+      background: var(--pv-muted);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    .detail-progress-fill { height: 100%; border-radius: 99px; }
+
+    .detail-sec { padding: 42px 0; }
+    .detail-sec.is-muted {
+      background: var(--pv-muted);
+      border-top: 1px solid var(--pv-rule);
+      border-bottom: 1px solid var(--pv-rule);
+    }
+    .detail-sec h2 {
+      font-family: var(--pv-serif);
+      font-size: 24px;
+      margin: 0 0 16px;
+      letter-spacing: -0.015em;
+    }
+    .detail-summary {
+      font-size: 15.5px;
+      line-height: 1.82;
+      color: var(--pv-ink-2);
+      max-width: 72ch;
+      margin: 0 0 22px;
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    .kpi-card {
+      background: var(--pv-surface);
+      border: 1px solid var(--pv-rule);
+      border-radius: var(--pv-r-sm);
+      padding: 15px 18px;
+    }
+    .kpi-val { font-family: var(--pv-serif); font-size: 26px; font-weight: 700; line-height: 1.15; }
+    .kpi-lbl { font-family: var(--pv-mono); font-size: 11px; color: var(--pv-ink-3); margin-top: 4px; }
+
+    .highlights-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 10px;
+      max-width: 76ch;
+    }
+    .highlights-list li {
+      padding: 12px 16px;
+      background: var(--pv-surface);
+      border: 1px solid var(--pv-rule);
+      border-left: 3px solid var(--pv-slate);
+      border-radius: var(--pv-r-xs);
+      font-size: 14px;
+      line-height: 1.65;
+      color: var(--pv-ink-2);
+    }
+
+    .res-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 16px;
+    }
+    .res-card {
+      background: var(--pv-surface);
+      border: 1px solid var(--pv-rule);
+      border-radius: var(--pv-r-md);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: var(--pv-shadow-sm);
+    }
+    .res-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .res-card h3 { font-family: var(--pv-serif); font-size: 17.5px; margin: 0; }
+    .res-card p { font-size: 13px; color: var(--pv-ink-2); line-height: 1.6; margin: 0; flex: 1; }
+    .res-card-meta { font-family: var(--pv-mono); font-size: 11px; color: var(--pv-ink-3); }
+    .res-card-actions { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 10px; border-top: 1px solid var(--pv-rule); }
+
+    .notes-panel {
+      margin-top: 20px;
+      background: var(--pv-surface);
+      border: 1px solid var(--pv-rule);
+      border-radius: var(--pv-r-md);
+      padding: 22px 26px;
+    }
+    .notes-panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--pv-rule);
+      margin-bottom: 14px;
+      font-family: var(--pv-mono);
+      font-size: 11.5px;
+      color: var(--pv-ink-3);
+    }
+
+    .gloss-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .gloss-item {
+      background: var(--pv-surface);
+      border: 1px solid var(--pv-rule);
+      border-radius: var(--pv-r-sm);
+      padding: 14px 16px;
+    }
+    .gloss-item h3 { font-family: var(--pv-serif); font-size: 15.5px; margin: 0 0 6px; }
+    .gloss-item p { font-size: 13px; color: var(--pv-ink-2); line-height: 1.6; margin: 0; }
+
+    .related-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+    }
+    .rel-card {
+      background: var(--pv-surface);
+      border: 1px solid var(--pv-rule);
+      border-radius: var(--pv-r-md);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: all var(--pv-ease);
+    }
+    .rel-card:hover { border-color: var(--pv-ink); transform: translateY(-2px); box-shadow: var(--pv-shadow-md); }
+    .rel-cover { aspect-ratio: 16 / 9; border-bottom: 1px solid var(--pv-rule); background: var(--pv-muted); }
+    .rel-cover svg, .rel-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .rel-body { padding: 14px 16px; display: grid; gap: 6px; }
+    .rel-body h3 { font-family: var(--pv-serif); font-size: 16px; margin: 0; }
+    .rel-body p { font-size: 12.5px; color: var(--pv-ink-2); margin: 0; line-height: 1.5; }
+
+    @media (max-width: 960px) {
+      .detail-hero-grid { grid-template-columns: 1fr; }
+      .related-grid { grid-template-columns: 1fr; }
+      .gloss-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body class="pv-portal" data-root="./">
+
+  <div id="pvTopbarMount"></div>
+
+  <main id="detailMain">
+    <div class="pv-container" style="padding:64px 24px;text-align:center;color:var(--pv-ink-3);">正在加载论文详情…</div>
+  </main>
+
+  <div id="pvFooterMount"></div>
+
+  <script src="./assets/site.js"></script>
+  <script>
+    (function () {
+      const PV = window.PushView;
+      const esc = PV.escapeHtml;
+
+      PV.init({ activeNav: 'home' }).then((DATA) => {
+        const id = new URLSearchParams(location.search).get('id');
+        const main = document.getElementById('detailMain');
+        const paper = id ? PV.getPaper(id) : null;
+
+        if (!paper) {
+          main.innerHTML = `
+            <div class="pv-container" style="padding:68px 24px;">
+              <div class="pv-empty-state">
+                <h2 style="font-family:var(--pv-serif);color:var(--pv-ink);margin:0 0 10px;">未找到该论文</h2>
+                <p>请求的参数 <code>id=${esc(id || '')}</code> 在当前索引中不存在，可能尚未运行 <code>node scripts/build-index.mjs</code>。</p>
+                <a class="pv-btn pv-btn-primary" href="./index.html" style="margin-top:12px;">← 返回论文库</a>
+              </div>
+            </div>
+          `;
+          return;
+        }
+
+        document.title = `${paper.shortTitle} · ${paper.title} — PushView 论文精读志`;
+        const ac = PV.getAccent(paper.accent, paper.slug);
+        const pct = PV.state.getProgress(paper.id);
+        const isSaved = PV.state.isBookmarked(paper.id);
+        const cols = PV.getPaperCollections(paper);
+        const interRes = PV.getResource(paper, 'interactive');
+        const notesResList = PV.getResources(paper, 'notes');
+
+        const authorsStr = (paper.authors && paper.authors.length) ? paper.authors.join(', ') : (paper.authorsShort || '');
+        const related = DATA.papers
+          .filter((p) => p.id !== paper.id)
+          .map((p) => {
+            let score = 0;
+            if ((p.collections || []).some((c) => (paper.collections || []).includes(c))) score += 5;
+            if (p.domain === paper.domain) score += 3;
+            score += (p.tags || []).filter((t) => (paper.tags || []).includes(t)).length;
+            return { paper: p, score };
+          })
+          .sort((a, b) => b.score - a.score || String(b.paper.date).localeCompare(String(a.paper.date)))
+          .slice(0, 3)
+          .map((x) => x.paper);
+
+        main.innerHTML = `
+          <section class="detail-hero">
+            <div class="pv-container">
+              <div class="detail-crumb">
+                <a href="./index.html">← 论文库</a>
+                <span>/</span>
+                <a href="./index.html?domain=${encodeURIComponent(paper.domain)}">${esc(paper.domain)}</a>
+                <span>/</span>
+                <strong style="color:var(--pv-ink);">${esc(paper.shortTitle)}</strong>
+              </div>
+
+              <div class="detail-hero-grid">
+                <div>
+                  <div class="detail-badges">
+                    <span class="pv-badge ${ac.key}">${esc(paper.domain)}</span>
+                    <span class="pv-badge slate">${esc(paper.date)}</span>
+                    ${paper.difficulty ? `<span class="pv-badge amber">${esc(paper.difficulty)}</span>` : ''}
+                    ${cols.map((c) => `<a class="pv-badge pine" href="./collection.html?id=${encodeURIComponent(c.slug)}">合集：${esc(c.title)}</a>`).join('')}
+                  </div>
+                  <h1 class="detail-title">${esc(paper.shortTitle)}：${esc(paper.title)}</h1>
+                  ${paper.enTitle ? `<p class="detail-en">${esc(paper.enTitle)}</p>` : ''}
+
+                  <div class="detail-meta-list">
+                    ${authorsStr ? `<div><strong>作者：</strong>${esc(authorsStr)}</div>` : ''}
+                    ${paper.org || paper.venue ? `<div><strong>机构 / 发表：</strong>${esc([paper.org, paper.venue].filter(Boolean).join(' · '))}</div>` : ''}
+                    <div><strong>收录 / 阅读时长：</strong>${esc([paper.addedAt ? `收录于 ${paper.addedAt}` : '', paper.readTime].filter(Boolean).join(' · ') || '随时阅读')}</div>
+                  </div>
+
+                  ${(paper.tags || []).length ? `<div class="detail-tags">${paper.tags.map((t) => `<a class="detail-tag" href="./index.html?tag=${encodeURIComponent(t)}"># ${esc(t)}</a>`).join('')}</div>` : ''}
+
+                  <div class="detail-actions">
+                    ${interRes ? `<a class="pv-btn pv-btn-primary" href="${PV.resolveResourceHref(interRes)}">进入交互精讲 →</a>` : ''}
+                    ${paper.arxivUrl ? `<a class="pv-btn" href="${esc(paper.arxivUrl)}" target="_blank" rel="noopener">arXiv 原文 ↗</a>` : ''}
+                    ${paper.doi ? `<a class="pv-btn" href="${esc(paper.doi.startsWith('http') ? paper.doi : 'https://doi.org/' + paper.doi)}" target="_blank" rel="noopener">DOI ↗</a>` : ''}
+                    <button type="button" class="pv-btn" id="detailCiteBtn">引用 BibTeX</button>
+                    <button type="button" class="pv-btn" id="detailSaveBtn">${isSaved ? '★ 已收藏' : '☆ 收藏'}</button>
+                  </div>
+                </div>
+
+                <aside class="detail-cover-card">
+                  <div class="detail-cover-box">${PV.renderCover(paper)}</div>
+                  <div class="detail-progress-box">
+                    <div class="detail-progress-meta">
+                      <span>阅读进度</span>
+                      <span>${pct}%</span>
+                    </div>
+                    <div class="detail-progress-track">
+                      <div class="detail-progress-fill" style="width:${pct}%;background:${ac.hex};"></div>
+                    </div>
+                    <div class="detail-progress-meta" style="margin-top:2px;">
+                      <span>${paper.resources.length} 项配套资料</span>
+                      <span>${paper.sections.length ? `${paper.sections.length} 个精讲章节` : '基础档案'}</span>
+                    </div>
+                  </div>
+                </aside>
+              </div>
+            </div>
+          </section>
+
+          <section class="detail-sec">
+            <div class="pv-container">
+              <h2>核心简介与要点</h2>
+              <p class="detail-summary">${esc(paper.summary)}</p>
+              ${(paper.kpis || []).length ? `
+                <div class="kpi-grid">
+                  ${paper.kpis.map((k) => `<div class="kpi-card"><div class="kpi-val" style="color:${ac.hex};">${esc(k.value)}</div><div class="kpi-lbl">${esc(k.label)}</div></div>`).join('')}
+                </div>
+              ` : ''}
+              ${(paper.highlights || []).length ? `
+                <ul class="highlights-list">
+                  ${paper.highlights.map((h) => `<li style="border-left-color:${ac.hex};">${esc(h)}</li>`).join('')}
+                </ul>
+              ` : ''}
+            </div>
+          </section>
+
+          <section class="detail-sec is-muted" id="resources">
+            <div class="pv-container">
+              <h2>配套资料</h2>
+              ${paper.resources.length ? `
+                <div class="res-grid" id="resGrid"></div>
+                <div id="notesMount"></div>
+              ` : `
+                <div class="pv-empty-state">本篇目前为元数据与引用档案，暂无附加资料。可在 <code>papers/${esc(paper.slug)}/meta.json</code> 的 <code>resources</code> 中按需补充。</div>
+              `}
+            </div>
+          </section>
+
+          ${(paper.glossary || []).length ? `
+            <section class="detail-sec" id="glossary">
+              <div class="pv-container">
+                <h2>本篇核心术语</h2>
+                <div class="gloss-grid">
+                  ${paper.glossary.map((g) => `<div class="gloss-item"><h3>${esc(g.term)}</h3><p>${esc(g.desc)}</p></div>`).join('')}
+                </div>
+              </div>
+            </section>
+          ` : ''}
+
+          ${related.length ? `
+            <section class="detail-sec ${paper.glossary && paper.glossary.length ? 'is-muted' : ''}">
+              <div class="pv-container">
+                <h2>相关论文推荐</h2>
+                <div class="related-grid">
+                  ${related.map((rp) => `
+                    <a class="rel-card" href="./paper.html?id=${encodeURIComponent(rp.slug)}">
+                      <div class="rel-cover">${PV.renderCover(rp)}</div>
+                      <div class="rel-body">
+                        <span class="pv-badge ${PV.getAccent(rp.accent, rp.slug).key}" style="align-self:flex-start;">${esc(rp.domain)} · ${esc(rp.year)}</span>
+                        <h3>${esc(rp.shortTitle)}：${esc(rp.title.slice(0, 18))}${rp.title.length > 18 ? '…' : ''}</h3>
+                        <p>${esc(rp.summary.slice(0, 58))}…</p>
+                      </div>
+                    </a>
+                  `).join('')}
+                </div>
+              </div>
+            </section>
+          ` : ''}
+        `;
+
+        // Bind Hero Actions
+        document.getElementById('detailCiteBtn').addEventListener('click', () => PV.openCiteModal(paper.id));
+        const saveBtn = document.getElementById('detailSaveBtn');
+        const syncSave = () => {
+          const s = PV.state.isBookmarked(paper.id);
+          saveBtn.textContent = s ? '★ 已收藏' : '☆ 收藏';
+        };
+        saveBtn.addEventListener('click', () => {
+          const added = PV.state.toggleBookmark(paper.id);
+          syncSave();
+          PV.showToast(added ? `已收藏 ${paper.shortTitle}` : `已取消收藏 ${paper.shortTitle}`);
+        });
+        window.addEventListener('pv:bookmarks-changed', syncSave);
+
+        // Render Resource Cards
+        const resGrid = document.getElementById('resGrid');
+        if (resGrid) {
+          let mmIdx = 0;
+          let pdfIdx = 0;
+          resGrid.innerHTML = paper.resources.map((r, i) => {
+            const meta = PV.RESOURCE_META[r.type] || { label: r.type, short: r.type };
+            const href = PV.resolveResourceHref(r);
+            const ext = PV.isExternalResource(r);
+            const metaBits = [r.size, r.dimensions, r.remoteOnly ? '仅远端托管' : ''].filter(Boolean).join(' · ');
+            let actions = '';
+            if (r.type === 'interactive') {
+              actions = `<a class="pv-btn pv-btn-primary pv-btn-sm" href="${href}">进入交互精讲 →</a>`;
+            } else if (r.type === 'mindmap') {
+              const idx = mmIdx++;
+              actions = `<button type="button" class="pv-btn pv-btn-primary pv-btn-sm" data-open-mm="${idx}">缩放预览</button>
+                         <a class="pv-btn pv-btn-sm" href="./mindmaps.html?paper=${encodeURIComponent(paper.slug)}">导图馆打开</a>
+                         <a class="pv-btn pv-btn-sm" href="${href}" download>下载</a>`;
+            } else if (r.type === 'comic' || r.type === 'pdf') {
+              const idx = pdfIdx++;
+              actions = `<button type="button" class="pv-btn pv-btn-primary pv-btn-sm" data-open-pdf="${idx}">在线预览</button>
+                         <a class="pv-btn pv-btn-sm" href="${href}" download>下载 PDF ↓</a>`;
+            } else if (r.type === 'notes' && !ext) {
+              actions = `<button type="button" class="pv-btn pv-btn-primary pv-btn-sm" data-load-note="${i}">展开阅读笔记</button>
+                         <a class="pv-btn pv-btn-sm" href="${href}" target="_blank" rel="noopener">源文件 ↗</a>`;
+            } else {
+              actions = `<a class="pv-btn pv-btn-primary pv-btn-sm" href="${href}" ${ext ? 'target="_blank" rel="noopener"' : ''}>打开资源 ${ext ? '↗' : '→'}</a>`;
+            }
+
+            return `
+              <div class="res-card">
+                <div class="res-card-head">
+                  <span class="pv-badge ${ac.key}">${esc(meta.label)}</span>
+                  ${metaBits ? `<span class="res-card-meta">${esc(metaBits)}</span>` : ''}
+                </div>
+                <h3>${esc(r.label)}</h3>
+                <p>${esc(r.description || '点击下方按钮查看或下载该资源。')}</p>
+                <div class="res-card-actions">${actions}</div>
+              </div>
+            `;
+          }).join('');
+
+          resGrid.querySelectorAll('[data-open-mm]').forEach((b) => {
+            b.addEventListener('click', () => PV.openMindmapModal(paper.id, Number(b.dataset.openMm)));
+          });
+          resGrid.querySelectorAll('[data-open-pdf]').forEach((b) => {
+            b.addEventListener('click', () => PV.openPdfModal(paper.id, Number(b.dataset.openPdf)));
+          });
+          resGrid.querySelectorAll('[data-load-note]').forEach((b) => {
+            b.addEventListener('click', () => {
+              const r = paper.resources[Number(b.dataset.loadNote)];
+              if (!r) return;
+              const notesMount = document.getElementById('notesMount');
+              notesMount.innerHTML = `<div class="notes-panel"><div class="notes-panel-head"><span>${esc(r.label)}</span><span>加载中…</span></div></div>`;
+              fetch(PV.resolveResourceHref(r))
+                .then((resp) => { if (!resp.ok) throw new Error(`HTTP ${resp.status}`); return resp.text(); })
+                .then((md) => {
+                  notesMount.innerHTML = `
+                    <div class="notes-panel">
+                      <div class="notes-panel-head"><span>${esc(r.label)}</span><span>Markdown 渲染预览</span></div>
+                      <div class="pv-md">${PV.renderMarkdown(md)}</div>
+                    </div>
+                  `;
+                  notesMount.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                })
+                .catch((err) => {
+                  notesMount.innerHTML = `<div class="notes-panel"><p style="color:var(--pv-terra);margin:0;">笔记加载失败：${esc(err.message)}</p></div>`;
+                });
+            });
+          });
+        }
+      }).catch(() => {});
+    })();
+  </script>
+</body>
+</html>

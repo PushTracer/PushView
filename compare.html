@@ -3,297 +3,72 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>架构与基准横向对比 · PushView 论文精读志</title>
-  <meta name="description" content="横向对比 CLIP、DALL·E 1 与 DALL·E 2 (unCLIP) 的架构设计、训练目标、潜空间形态、MS-COCO 零样本 FID 与人类盲测表现。">
+  <title>横向对比工作台 · PushView 论文精读志</title>
+  <meta name="description" content="专题合集深度对比与自由选择 2–4 篇论文并排对比工作台。">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./assets/site.css">
   <style>
-    .page-head {
-      padding: 48px 0 32px;
-      border-bottom: 1.5px solid var(--pv-rule-strong);
-    }
-    .page-kicker {
-      font-family: var(--pv-mono);
-      font-size: 11px;
-      font-weight: 600;
-      letter-spacing: 0.11em;
-      text-transform: uppercase;
-      color: var(--pv-slate);
-      margin-bottom: 10px;
-    }
-    .page-title {
-      font-family: var(--pv-serif);
-      font-size: clamp(28px, 3.6vw, 42px);
-      font-weight: 700;
-      letter-spacing: -0.025em;
-      margin: 0 0 12px;
-      line-height: 1.2;
-    }
-    .page-lead {
-      font-size: 15px;
-      color: var(--pv-ink-2);
-      max-width: 66ch;
-      margin: 0;
-      line-height: 1.75;
-    }
+    .page-head { padding: 44px 0 28px; border-bottom: 1.5px solid var(--pv-rule-strong); }
+    .page-kicker { font-family: var(--pv-mono); font-size: 11px; font-weight: 600; letter-spacing: 0.11em; text-transform: uppercase; color: var(--pv-slate); margin-bottom: 8px; }
+    .page-title { font-family: var(--pv-serif); font-size: clamp(28px, 3.6vw, 42px); font-weight: 700; letter-spacing: -0.025em; margin: 0 0 10px; line-height: 1.2; }
+    .page-lead { font-size: 15px; color: var(--pv-ink-2); max-width: 68ch; margin: 0 0 20px; line-height: 1.75; }
 
-    .cmp-sec {
-      padding: 48px 0;
-    }
-    .cmp-sec.is-muted {
-      background: var(--pv-muted);
-      border-top: 1px solid var(--pv-rule);
-      border-bottom: 1px solid var(--pv-rule);
-    }
-    .sec-bar {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: flex-end;
-      gap: 14px;
-      margin-bottom: 22px;
-    }
-    .sec-bar h2 {
-      font-family: var(--pv-serif);
-      font-size: 24px;
-      margin: 0;
-      letter-spacing: -0.015em;
-    }
-    .sec-bar p {
-      font-size: 13.5px;
-      color: var(--pv-ink-3);
-      margin: 4px 0 0;
-    }
+    .mode-tabs { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .mode-tab { padding: 9px 16px; font-size: 13.5px; font-weight: 600; border: 1px solid var(--pv-rule-hover); background: var(--pv-surface); color: var(--pv-ink-2); border-radius: var(--pv-r-xs); cursor: pointer; transition: all var(--pv-ease); }
+    .mode-tab.active { background: var(--pv-ink); color: #faf9f5; border-color: var(--pv-ink); }
+    .col-select { height: 38px; padding: 0 12px; font-size: 13px; border: 1px solid var(--pv-rule-hover); background: var(--pv-surface); color: var(--pv-ink); border-radius: var(--pv-r-xs); }
 
-    /* Filter Pills */
-    .dim-pills {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
-    .dim-pill {
-      padding: 6px 12px;
-      font-size: 12.5px;
-      font-weight: 500;
-      border: 1px solid var(--pv-rule);
-      background: var(--pv-surface);
-      color: var(--pv-ink-2);
-      border-radius: var(--pv-r-xs);
-      cursor: pointer;
-    }
-    .dim-pill.active {
-      background: var(--pv-ink);
-      color: var(--pv-bg);
-      border-color: var(--pv-ink);
-    }
+    .cmp-sec { padding: 44px 0; }
+    .cmp-sec.is-muted { background: var(--pv-muted); border-top: 1px solid var(--pv-rule); border-bottom: 1px solid var(--pv-rule); }
+    .sec-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 14px; margin-bottom: 20px; }
+    .sec-bar h2 { font-family: var(--pv-serif); font-size: 24px; margin: 0; }
+    .sec-bar p { font-size: 13.5px; color: var(--pv-ink-3); margin: 4px 0 0; }
 
-    /* Matrix Table */
-    .matrix-wrap {
-      overflow-x: auto;
-      background: var(--pv-surface);
-      border: 1px solid var(--pv-rule);
-      border-radius: var(--pv-r-md);
-      box-shadow: var(--pv-shadow-sm);
-    }
-    .matrix {
-      width: 100%;
-      border-collapse: collapse;
-      min-width: 780px;
-      font-size: 13.5px;
-    }
-    .matrix thead th {
-      text-align: left;
-      padding: 15px 18px;
-      background: var(--pv-muted);
-      border-bottom: 1.5px solid var(--pv-rule-strong);
-      font-family: var(--pv-serif);
-      font-size: 15px;
-      font-weight: 700;
-      vertical-align: bottom;
-    }
-    .matrix thead th .sub {
-      display: block;
-      font-family: var(--pv-mono);
-      font-size: 10.5px;
-      font-weight: 500;
-      color: var(--pv-ink-3);
-      margin-top: 3px;
-    }
-    .matrix thead th.col-clip { border-top: 4px solid var(--pv-slate); }
-    .matrix thead th.col-dall1 { border-top: 4px solid var(--pv-amber); }
-    .matrix thead th.col-dall2 { border-top: 4px solid var(--pv-pine); }
-    .matrix tbody td {
-      padding: 14px 18px;
-      border-bottom: 1px solid var(--pv-rule);
-      vertical-align: top;
-      line-height: 1.62;
-      color: var(--pv-ink-2);
-    }
+    .dim-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+    .dim-pill { padding: 6px 12px; font-size: 12.5px; font-weight: 500; border: 1px solid var(--pv-rule); background: var(--pv-surface); color: var(--pv-ink-2); border-radius: var(--pv-r-xs); cursor: pointer; }
+    .dim-pill.active { background: var(--pv-ink); color: var(--pv-bg); border-color: var(--pv-ink); }
+
+    .matrix-wrap { overflow-x: auto; background: var(--pv-surface); border: 1px solid var(--pv-rule); border-radius: var(--pv-r-md); box-shadow: var(--pv-shadow-sm); }
+    .matrix { width: 100%; border-collapse: collapse; min-width: 720px; font-size: 13.5px; }
+    .matrix thead th { text-align: left; padding: 15px 18px; background: var(--pv-muted); border-bottom: 1.5px solid var(--pv-rule-strong); font-family: var(--pv-serif); font-size: 15px; vertical-align: bottom; }
+    .matrix thead th .sub { display: block; font-family: var(--pv-mono); font-size: 10.5px; font-weight: 500; color: var(--pv-ink-3); margin-top: 3px; }
+    .matrix tbody td { padding: 14px 18px; border-bottom: 1px solid var(--pv-rule); vertical-align: top; line-height: 1.62; color: var(--pv-ink-2); }
     .matrix tbody tr:last-child td { border-bottom: none; }
     .matrix tbody tr:hover td { background: rgba(241, 239, 232, 0.4); }
-    .dim-cell {
-      width: 148px;
-      font-weight: 600;
-      color: var(--pv-ink);
-    }
-    .dim-group-tag {
-      display: inline-block;
-      font-family: var(--pv-mono);
-      font-size: 9.5px;
-      color: var(--pv-ink-3);
-      margin-bottom: 3px;
-      letter-spacing: 0.04em;
-    }
+    .dim-cell { width: 148px; font-weight: 600; color: var(--pv-ink); }
+    .dim-group-tag { display: block; font-family: var(--pv-mono); font-size: 9.5px; color: var(--pv-ink-3); margin-bottom: 2px; }
 
-    /* Charts Grid */
-    .charts-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 20px;
-    }
-    .chart-card {
-      background: var(--pv-surface);
-      border: 1px solid var(--pv-rule);
-      border-radius: var(--pv-r-md);
-      padding: 20px 22px;
-      box-shadow: var(--pv-shadow-sm);
-    }
-    .chart-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: baseline;
-      gap: 10px;
-      margin-bottom: 16px;
-      padding-bottom: 10px;
-      border-bottom: 1px solid var(--pv-rule);
-    }
-    .chart-head h3 {
-      font-family: var(--pv-serif);
-      font-size: 17px;
-      margin: 0;
-    }
-    .chart-head span {
-      font-family: var(--pv-mono);
-      font-size: 10.5px;
-      color: var(--pv-ink-3);
-    }
-    .bar-list {
-      display: grid;
-      gap: 13px;
-    }
-    .bar-row {
-      display: grid;
-      gap: 5px;
-    }
-    .bar-meta {
-      display: flex;
-      justify-content: space-between;
-      align-items: baseline;
-      font-size: 12.5px;
-      gap: 8px;
-    }
-    .bar-name {
-      font-weight: 600;
-      color: var(--pv-ink);
-    }
-    .bar-val {
-      font-family: var(--pv-mono);
-      font-size: 11.5px;
-      color: var(--pv-ink-2);
-    }
-    .bar-track {
-      height: 12px;
-      background: var(--pv-muted);
-      border-radius: 3px;
-      overflow: hidden;
-      position: relative;
-    }
-    .bar-fill {
-      height: 100%;
-      border-radius: 3px;
-      transition: width 500ms cubic-bezier(0.2, 0.7, 0.2, 1);
-    }
-    .bar-midline {
-      position: absolute;
-      left: 50%;
-      top: 0;
-      bottom: 0;
-      width: 1.5px;
-      background: rgba(23, 24, 26, 0.35);
-    }
-    .chart-note {
-      margin: 14px 0 0;
-      padding-top: 10px;
-      border-top: 1px dashed var(--pv-rule);
-      font-size: 12px;
-      color: var(--pv-ink-3);
-      line-height: 1.55;
-    }
+    .charts-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 20px; }
+    .chart-card { background: var(--pv-surface); border: 1px solid var(--pv-rule); border-radius: var(--pv-r-md); padding: 20px 22px; box-shadow: var(--pv-shadow-sm); }
+    .chart-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--pv-rule); }
+    .chart-head h3 { font-family: var(--pv-serif); font-size: 17px; margin: 0; }
+    .chart-head span { font-family: var(--pv-mono); font-size: 10.5px; color: var(--pv-ink-3); }
+    .bar-list { display: grid; gap: 12px; }
+    .bar-meta { display: flex; justify-content: space-between; font-size: 12.5px; gap: 8px; margin-bottom: 4px; }
+    .bar-name { font-weight: 600; color: var(--pv-ink); }
+    .bar-val { font-family: var(--pv-mono); font-size: 11.5px; color: var(--pv-ink-2); }
+    .bar-track { height: 12px; background: var(--pv-muted); border-radius: 3px; overflow: hidden; position: relative; }
+    .bar-fill { height: 100%; border-radius: 3px; }
+    .bar-midline { position: absolute; left: 50%; top: 0; bottom: 0; width: 1.5px; background: rgba(23, 24, 26, 0.35); }
+    .chart-note { margin: 12px 0 0; padding-top: 10px; border-top: 1px dashed var(--pv-rule); font-size: 12px; color: var(--pv-ink-3); line-height: 1.55; }
 
-    /* Paradigm Flow Cards */
-    .flow-grid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 18px;
-    }
-    .flow-card {
-      background: var(--pv-surface);
-      border: 1px solid var(--pv-rule);
-      border-radius: var(--pv-r-md);
-      padding: 20px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-    .flow-card h3 {
-      font-family: var(--pv-serif);
-      font-size: 17px;
-      margin: 0;
-    }
-    .flow-chain {
-      display: grid;
-      gap: 8px;
-    }
-    .flow-step {
-      padding: 11px 12px;
-      border-radius: var(--pv-r-xs);
-      border: 1px solid var(--pv-rule);
-      background: var(--pv-bg);
-      font-family: var(--pv-mono);
-      font-size: 11px;
-      line-height: 1.45;
-      color: var(--pv-ink);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-    }
-    .flow-step span:last-child {
-      color: var(--pv-ink-3);
-      flex-shrink: 0;
-      font-size: 10px;
-    }
-    .flow-arrow {
-      text-align: center;
-      font-family: var(--pv-mono);
-      font-size: 11px;
-      color: var(--pv-ink-3);
-      line-height: 1;
-    }
-    .flow-foot {
-      margin-top: auto;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding-top: 12px;
-      border-top: 1px solid var(--pv-rule);
-    }
+    .flow-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 18px; }
+    .flow-card { background: var(--pv-surface); border: 1px solid var(--pv-rule); border-radius: var(--pv-r-md); padding: 20px; display: flex; flex-direction: column; gap: 12px; }
+    .flow-card h3 { font-family: var(--pv-serif); font-size: 17px; margin: 0; }
+    .flow-chain { display: grid; gap: 8px; }
+    .flow-step { padding: 11px 12px; border-radius: var(--pv-r-xs); border: 1px solid var(--pv-rule); background: var(--pv-bg); font-family: var(--pv-mono); font-size: 11px; line-height: 1.45; color: var(--pv-ink); display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .flow-step span:last-child { color: var(--pv-ink-3); flex-shrink: 0; font-size: 10px; }
+    .flow-arrow { text-align: center; font-family: var(--pv-mono); font-size: 11px; color: var(--pv-ink-3); line-height: 1; }
+    .flow-foot { margin-top: auto; display: flex; justify-content: space-between; gap: 8px; padding-top: 12px; border-top: 1px solid var(--pv-rule); }
 
-    @media (max-width: 960px) {
-      .charts-grid, .flow-grid { grid-template-columns: 1fr; }
-    }
+    /* Free Picker */
+    .pv-pick-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+    .pv-pick-item { display: inline-flex; align-items: center; gap: 7px; padding: 8px 12px; background: var(--pv-surface); border: 1px solid var(--pv-rule); border-radius: var(--pv-r-xs); font-size: 13px; cursor: pointer; user-select: none; transition: all var(--pv-ease); }
+    .pv-pick-item:hover { border-color: var(--pv-ink); }
+    .pv-pick-item.is-selected { background: var(--pv-slate-soft); border-color: var(--pv-slate); color: var(--pv-slate); font-weight: 600; }
+    .pv-pick-item input { margin: 0; accent-color: var(--pv-ink); }
   </style>
 </head>
 <body class="pv-portal" data-root="./">
@@ -304,214 +79,276 @@
     <section class="page-head">
       <div class="pv-container">
         <div class="page-kicker">Compare · Cross-Paper Synthesis</div>
-        <h1 class="page-title">架构与基准横向对比</h1>
+        <h1 class="page-title">横向对比工作台</h1>
         <p class="page-lead">
-          把 OpenAI 图文多模态三部曲放到同一张坐标纸上：从 CLIP 的对比表征空间，到 DALL·E 1 的离散自回归序列，再到 DALL·E 2 (unCLIP) 的先验映射与级联扩散——所有定量数据均直接整理自仓库内三篇精读报告与原论文表格。
+          支持两种视角：在<strong>专题深度对比</strong>中查看合集维护的定制维度、定量基准与计算链路；或在<strong>自由多篇对比</strong>中勾选任意 2–4 篇论文，即时生成通用字段对照表。
         </p>
-      </div>
-    </section>
-
-    <!-- Architecture Matrix -->
-    <section class="cmp-sec">
-      <div class="pv-container">
-        <div class="sec-bar">
-          <div>
-            <h2>12 维架构全景对照表</h2>
-            <p>点击右侧维度标签聚焦查看特定层面的演进差异。</p>
-          </div>
-          <div class="dim-pills" id="dimPills"></div>
-        </div>
-
-        <div class="matrix-wrap">
-          <table class="matrix">
-            <thead>
-              <tr>
-                <th style="width:155px;">对比维度<span class="sub">Dimension</span></th>
-                <th class="col-clip">01 · CLIP<span class="sub">2021.01 · 对比对齐</span></th>
-                <th class="col-dall1">02 · DALL·E 1<span class="sub">2021.02 · 自回归</span></th>
-                <th class="col-dall2">03 · DALL·E 2 (unCLIP)<span class="sub">2022.04 · 层次化扩散</span></th>
-              </tr>
-            </thead>
-            <tbody id="matrixBody"></tbody>
-          </table>
+        <div class="mode-tabs">
+          <button type="button" class="mode-tab active" id="modeColBtn">专题深度对比</button>
+          <button type="button" class="mode-tab" id="modeFreeBtn">自由多篇对比（2–4 篇）</button>
+          <select class="col-select" id="colSelect" aria-label="选择对比专题"></select>
         </div>
       </div>
     </section>
 
-    <!-- Quantitative Charts -->
-    <section class="cmp-sec is-muted">
-      <div class="pv-container">
-        <div class="sec-bar">
-          <div>
-            <h2>定量基准可视化</h2>
-            <p>MS-COCO 零样本生成质量（FID）与众包盲测偏好胜率对比。</p>
-          </div>
-        </div>
-
-        <div class="charts-grid">
-          <div class="chart-card">
-            <div class="chart-head">
-              <h3>零样本 MS-COCO 256×256 FID</h3>
-              <span>数值越低越好 ↓</span>
-            </div>
-            <div class="bar-list" id="fidChart"></div>
-            <p class="chart-note">
-              注：DALL·E 1 原始 FID 约为 ~28（在轻微高斯模糊半径=1 测试中反而反超基线 6 分）；DALL·E 2 (unCLIP) 使用扩散先验在 s=1.25 下达到 <strong>10.39</strong>，显著领先同主干 GLIDE (12.24)。
-            </p>
-          </div>
-
-          <div class="chart-card">
-            <div class="chart-head">
-              <h3>MS-COCO 1,000 条人类盲测胜率</h3>
-              <span>虚线 50% = 平手</span>
-            </div>
-            <div class="bar-list" id="humanChart"></div>
-            <p class="chart-note">
-              注：DALL·E 1 对比早期 GAN 模型（DF-GAN）取得压倒性胜利；DALL·E 2 对比同代强扩散模型 GLIDE 时，逼真度与贴合度接近平手，但在 <strong>4×4 网格多样性上以 70.5% 胜出</strong>。
-            </p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Paradigm Pipelines -->
-    <section class="cmp-sec">
-      <div class="pv-container">
-        <div class="sec-bar">
-          <div>
-            <h2>三代计算链路对比</h2>
-            <p>从“输入”到“输出”，三篇论文各自如何拆解多模态难题。</p>
-          </div>
-        </div>
-
-        <div class="flow-grid">
-          <div class="flow-card" style="border-top:4px solid var(--pv-slate);">
-            <h3>01 · CLIP（判别与对齐）</h3>
-            <div class="flow-chain">
-              <div class="flow-step"><span>Image + Prompt Text</span><span>原始输入</span></div>
-              <div class="flow-arrow">↓</div>
-              <div class="flow-step"><span>ResNet/ViT ‖ 12L Transformer</span><span>独立编码</span></div>
-              <div class="flow-arrow">↓</div>
-              <div class="flow-step"><span>L2 Norm → 512-d 超球面</span><span>投影归一化</span></div>
-              <div class="flow-arrow">↓</div>
-              <div class="flow-step" style="background:var(--pv-slate-soft);border-color:var(--pv-slate);"><span>余弦相似度矩阵 · InfoNCE</span><span>零样本/检索</span></div>
-            </div>
-            <div class="flow-foot">
-              <a class="pv-btn pv-btn-sm" href="./clip/index.html">阅读交互精讲 →</a>
-              <button type="button" class="pv-btn pv-btn-sm" data-cite="clip">引用</button>
-            </div>
-          </div>
-
-          <div class="flow-card" style="border-top:4px solid var(--pv-amber);">
-            <h3>02 · DALL·E 1（离散自回归）</h3>
-            <div class="flow-chain">
-              <div class="flow-step"><span>Text (≤256 BPE)</span><span>条件前缀</span></div>
-              <div class="flow-arrow">↓</div>
-              <div class="flow-step"><span>dVAE 视觉码本 (8192)</span><span>32×32=1024 Token</span></div>
-              <div class="flow-arrow">↓</div>
-              <div class="flow-step"><span>12B Sparse Transformer</span><span>逐 Token 预测</span></div>
-              <div class="flow-arrow">↓</div>
-              <div class="flow-step" style="background:var(--pv-amber-soft);border-color:var(--pv-amber-ink);"><span>N=512 候选 → CLIP 重排</span><span>256×256</span></div>
-            </div>
-            <div class="flow-foot">
-              <a class="pv-btn pv-btn-sm" href="./dall1/index.html">阅读交互精讲 →</a>
-              <button type="button" class="pv-btn pv-btn-sm" data-cite="dall1">引用</button>
-            </div>
-          </div>
-
-          <div class="flow-card" style="border-top:4px solid var(--pv-pine);">
-            <h3>03 · DALL·E 2（潜空间逆扩散）</h3>
-            <div class="flow-chain">
-              <div class="flow-step"><span>Text y → 冻结 CLIP zₜ</span><span>语义编码</span></div>
-              <div class="flow-arrow">↓</div>
-              <div class="flow-step"><span>1B Diffusion Prior (17.2×)</span><span>P(zᵢ | y)</span></div>
-              <div class="flow-arrow">↓</div>
-              <div class="flow-step"><span>3.5B GLIDE U-Net 解码</span><span>64×64 去噪</span></div>
-              <div class="flow-arrow">↓</div>
-              <div class="flow-step" style="background:var(--pv-pine-soft);border-color:var(--pv-pine);"><span>两级超分 700M + 300M</span><span>1024×1024</span></div>
-            </div>
-            <div class="flow-foot">
-              <a class="pv-btn pv-btn-sm" href="./dall2/index.html">阅读交互精讲 →</a>
-              <button type="button" class="pv-btn pv-btn-sm" data-cite="dall2">引用</button>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
+    <div id="compareContent">
+      <div class="pv-container" style="padding:56px 24px;text-align:center;color:var(--pv-ink-3);">正在加载对比数据…</div>
+    </div>
   </main>
 
   <div id="pvFooterMount"></div>
 
-  <script src="./assets/papers.js"></script>
   <script src="./assets/site.js"></script>
   <script>
     (function () {
       const PV = window.PushView;
-      const DATA = PV.data;
-      PV.init({ activeNav: 'compare' });
+      const esc = PV.escapeHtml;
 
-      // Dimension filter + Matrix
-      const groups = ['全部', ...Array.from(new Set(DATA.compareRows.map((r) => r.group)))];
-      const pillsEl = document.getElementById('dimPills');
-      const bodyEl = document.getElementById('matrixBody');
+      PV.init({ activeNav: 'compare' }).then((DATA) => {
+        const contentEl = document.getElementById('compareContent');
+        const modeColBtn = document.getElementById('modeColBtn');
+        const modeFreeBtn = document.getElementById('modeFreeBtn');
+        const colSelect = document.getElementById('colSelect');
 
-      function renderMatrix(group) {
-        const rows = group === '全部' ? DATA.compareRows : DATA.compareRows.filter((r) => r.group === group);
-        bodyEl.innerHTML = rows.map((r) => `
-          <tr>
-            <td class="dim-cell"><span class="dim-group-tag">${r.group}</span><br>${r.dim}</td>
-            <td>${r.clip}</td>
-            <td>${r.dall1}</td>
-            <td>${r.dall2}</td>
-          </tr>
-        `).join('');
-      }
+        const comparableCols = DATA.collections.filter((c) => c.compareRows && c.compareRows.length);
+        const urlCol = new URLSearchParams(location.search).get('collection');
+        let activeColSlug = (urlCol && comparableCols.some((c) => c.slug === urlCol))
+          ? urlCol
+          : (comparableCols[0] ? comparableCols[0].slug : '');
+        let mode = comparableCols.length ? 'collection' : 'free';
+        let selectedIds = DATA.papers.slice(0, Math.min(3, DATA.papers.length)).map((p) => p.id);
 
-      pillsEl.innerHTML = groups.map((g, i) => `<button type="button" class="dim-pill ${i === 0 ? 'active' : ''}" data-g="${g}">${g}</button>`).join('');
-      pillsEl.querySelectorAll('.dim-pill').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          pillsEl.querySelectorAll('.dim-pill').forEach((b) => b.classList.remove('active'));
-          btn.classList.add('active');
-          renderMatrix(btn.dataset.g);
-        });
-      });
-      renderMatrix('全部');
+        if (comparableCols.length) {
+          colSelect.innerHTML = comparableCols.map((c) => `<option value="${esc(c.slug)}" ${c.slug === activeColSlug ? 'selected' : ''}>专题：${esc(c.title)}</option>`).join('');
+        } else {
+          colSelect.style.display = 'none';
+          modeColBtn.disabled = true;
+        }
 
-      // FID Chart (lower is better, show bar relative to max=30)
-      const fidEl = document.getElementById('fidChart');
-      fidEl.innerHTML = DATA.benchmarks.cocoFid.map((item) => {
-        const w = Math.min(100, (item.fid / 30) * 100);
-        return `
-          <div class="bar-row">
-            <div class="bar-meta">
-              <span class="bar-name">${item.winner ? '★ ' : ''}${item.model}</span>
-              <span class="bar-val">${item.note}</span>
-            </div>
-            <div class="bar-track">
-              <div class="bar-fill" style="width:${w.toFixed(1)}%;background:${item.color};"></div>
-            </div>
-          </div>
-        `;
-      }).join('');
+        function renderCollectionMode() {
+          colSelect.style.display = comparableCols.length ? 'inline-block' : 'none';
+          const col = PV.getCollection(activeColSlug);
+          if (!col) {
+            contentEl.innerHTML = '<div class="pv-container" style="padding:48px 24px;"><div class="pv-empty-state">暂无配置对比矩阵的专题合集，请切换到「自由多篇对比」。</div></div>';
+            return;
+          }
+          const colPapers = (col.paperIds || []).map((pid) => PV.getPaper(pid)).filter(Boolean);
+          const charts = col.benchmarks ? Object.values(col.benchmarks) : [];
 
-      // Human Eval Chart (0-100%, midline at 50%)
-      const humanEl = document.getElementById('humanChart');
-      humanEl.innerHTML = DATA.benchmarks.humanEval.map((item) => `
-        <div class="bar-row">
-          <div class="bar-meta">
-            <span class="bar-name">${item.pair} · ${item.metric}</span>
-            <span class="bar-val">${item.score.toFixed(1)}%</span>
-          </div>
-          <div class="bar-track">
-            <div class="bar-fill" style="width:${item.score}%;background:${item.color};"></div>
-            <div class="bar-midline" title="50% 平手线"></div>
-          </div>
-        </div>
-      `).join('');
+          contentEl.innerHTML = `
+            <section class="cmp-sec">
+              <div class="pv-container">
+                <div class="sec-bar">
+                  <div>
+                    <h2>${esc(col.title)} · ${col.compareRows.length} 维对照表</h2>
+                    <p>${esc(col.subtitle || col.description)}</p>
+                  </div>
+                  <div class="dim-pills" id="dimPills"></div>
+                </div>
+                <div class="matrix-wrap">
+                  <table class="matrix">
+                    <thead>
+                      <tr>
+                        <th style="width:155px;">对比维度<span class="sub">Dimension</span></th>
+                        ${colPapers.map((p) => {
+                          const ac = PV.getAccent(p.accent, p.slug);
+                          return `<th style="border-top:4px solid ${ac.bar};">${esc(p.shortTitle)}<span class="sub">${esc(p.date)} · ${esc(p.domain)}</span></th>`;
+                        }).join('')}
+                      </tr>
+                    </thead>
+                    <tbody id="matrixBody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </section>
 
-      document.querySelectorAll('[data-cite]').forEach((b) => {
-        b.addEventListener('click', () => PV.openCiteModal(b.dataset.cite));
-      });
+            ${charts.length ? `
+              <section class="cmp-sec is-muted">
+                <div class="pv-container">
+                  <div class="sec-bar"><div><h2>定量基准可视化</h2><p>整理自合集原论文实验数据。</p></div></div>
+                  <div class="charts-grid">
+                    ${charts.map((ch) => `
+                      <div class="chart-card">
+                        <div class="chart-head"><h3>${esc(ch.title)}</h3><span>${esc(ch.subtitle || '')}</span></div>
+                        <div class="bar-list">
+                          ${(ch.items || []).map((it) => {
+                            const w = Math.min(100, (it.value / (ch.max || 100)) * 100);
+                            return `
+                              <div>
+                                <div class="bar-meta"><span class="bar-name">${it.winner ? '★ ' : ''}${esc(it.model)}</span><span class="bar-val">${esc(it.note)}</span></div>
+                                <div class="bar-track">
+                                  <div class="bar-fill" style="width:${w.toFixed(1)}%;background:${esc(it.color || '#1f4e5f')};"></div>
+                                  ${ch.midline ? `<div class="bar-midline" style="left:${(ch.midline / (ch.max || 100)) * 100}%;"></div>` : ''}
+                                </div>
+                              </div>
+                            `;
+                          }).join('')}
+                        </div>
+                        ${ch.note ? `<p class="chart-note">${esc(ch.note)}</p>` : ''}
+                      </div>
+                    `).join('')}
+                  </div>
+                </div>
+              </section>
+            ` : ''}
+
+            ${col.pipelines && col.pipelines.length ? `
+              <section class="cmp-sec">
+                <div class="pv-container">
+                  <div class="sec-bar"><div><h2>计算链路对比</h2><p>从输入到输出，对比合集内各论文的核心阶段拆解。</p></div></div>
+                  <div class="flow-grid">
+                    ${col.pipelines.map((pl) => {
+                      const p = PV.getPaper(pl.paperId);
+                      const ac = PV.getAccent(pl.accent || (p && p.accent), pl.paperId);
+                      const inter = p ? PV.getResource(p, 'interactive') : null;
+                      return `
+                        <div class="flow-card" style="border-top:4px solid ${ac.bar};">
+                          <h3>${esc(pl.title)}</h3>
+                          <div class="flow-chain">
+                            ${(pl.steps || []).map((st, idx) => `
+                              ${idx > 0 ? '<div class="flow-arrow">↓</div>' : ''}
+                              <div class="flow-step" style="${st.highlight ? `background:${ac.soft};border-color:${ac.hex};` : ''}">
+                                <span>${esc(st.label)}</span>
+                                <span>${esc(st.tag || '')}</span>
+                              </div>
+                            `).join('')}
+                          </div>
+                          ${p ? `
+                            <div class="flow-foot">
+                              <a class="pv-btn pv-btn-sm" href="${inter ? PV.resolveResourceHref(inter) : `./paper.html?id=${encodeURIComponent(p.slug)}`}">${inter ? '交互精讲 →' : '论文详情 →'}</a>
+                              <button type="button" class="pv-btn pv-btn-sm" data-cite="${esc(p.id)}">引用</button>
+                            </div>
+                          ` : ''}
+                        </div>
+                      `;
+                    }).join('')}
+                  </div>
+                </div>
+              </section>
+            ` : ''}
+          `;
+
+          const groups = ['全部', ...Array.from(new Set(col.compareRows.map((r) => r.group)))];
+          const pillsEl = document.getElementById('dimPills');
+          const bodyEl = document.getElementById('matrixBody');
+          const renderRows = (grp) => {
+            const rows = grp === '全部' ? col.compareRows : col.compareRows.filter((r) => r.group === grp);
+            bodyEl.innerHTML = rows.map((r) => `
+              <tr>
+                <td class="dim-cell"><span class="dim-group-tag">${esc(r.group)}</span>${esc(r.dim)}</td>
+                ${colPapers.map((p) => `<td>${esc((r.values && r.values[p.id]) || '—')}</td>`).join('')}
+              </tr>
+            `).join('');
+          };
+          pillsEl.innerHTML = groups.map((g, i) => `<button type="button" class="dim-pill ${i === 0 ? 'active' : ''}" data-g="${esc(g)}">${esc(g)}</button>`).join('');
+          pillsEl.querySelectorAll('.dim-pill').forEach((b) => {
+            b.addEventListener('click', () => {
+              pillsEl.querySelectorAll('.dim-pill').forEach((x) => x.classList.remove('active'));
+              b.classList.add('active');
+              renderRows(b.dataset.g);
+            });
+          });
+          renderRows('全部');
+          contentEl.querySelectorAll('[data-cite]').forEach((b) => b.addEventListener('click', () => PV.openCiteModal(b.dataset.cite)));
+        }
+
+        function renderFreeMode() {
+          colSelect.style.display = 'none';
+          const picked = selectedIds.map((id) => PV.getPaper(id)).filter(Boolean);
+
+          const universalFields = [
+            { label: '研究领域', render: (p) => esc(p.domain) },
+            { label: '发表时间 / 会议', render: (p) => esc([p.date, p.venue].filter(Boolean).join(' · ') || '—') },
+            { label: '作者 / 机构', render: (p) => esc([p.authorsShort, p.org].filter(Boolean).join(' · ') || '—') },
+            { label: '标签关键词', render: (p) => (p.tags || []).length ? p.tags.map((t) => `<span class="pv-badge slate" style="margin:2px 4px 2px 0;">${esc(t)}</span>`).join('') : '—' },
+            { label: '阅读时长 / 难度', render: (p) => esc([p.readTime, p.difficulty].filter(Boolean).join(' · ') || '—') },
+            { label: '核心指标 (KPI)', render: (p) => (p.kpis || []).length ? p.kpis.map((k) => `<div><strong>${esc(k.value)}</strong> · ${esc(k.label)}</div>`).join('') : '—' },
+            { label: '核心要点', render: (p) => (p.highlights || []).length ? `<ul style="margin:0;padding-left:16px;">${p.highlights.slice(0, 3).map((h) => `<li>${esc(h)}</li>`).join('')}</ul>` : esc(p.summary) },
+            { label: '配套资料', render: (p) => (p.resources || []).length ? p.resources.map((r) => `<span class="pv-badge amber" style="margin:2px 4px 2px 0;">${esc((PV.RESOURCE_META[r.type] || { short: r.type }).short)}</span>`).join('') : '仅元数据' },
+            { label: '原文 / 详情', render: (p) => `<a href="./paper.html?id=${encodeURIComponent(p.slug)}" style="color:var(--pv-slate);font-weight:600;text-decoration:underline;">详情页 →</a>${p.arxivUrl ? ` · <a href="${esc(p.arxivUrl)}" target="_blank" rel="noopener" style="text-decoration:underline;">arXiv ↗</a>` : ''}` }
+          ];
+
+          contentEl.innerHTML = `
+            <section class="cmp-sec">
+              <div class="pv-container">
+                <div class="sec-bar">
+                  <div>
+                    <h2>选择要对比的论文（已选 ${picked.length} / 4）</h2>
+                    <p>勾选 2 至 4 篇任意领域论文，即时按通用元数据字段并排比较。</p>
+                  </div>
+                </div>
+
+                <div class="pv-pick-grid" id="pickGrid">
+                  ${DATA.papers.map((p) => {
+                    const checked = selectedIds.includes(p.id);
+                    return `
+                      <label class="pv-pick-item ${checked ? 'is-selected' : ''}">
+                        <input type="checkbox" value="${esc(p.id)}" ${checked ? 'checked' : ''}>
+                        <span>${esc(p.shortTitle)} <span style="opacity:.65;font-size:11.5px;">(${esc(p.year)})</span></span>
+                      </label>
+                    `;
+                  }).join('')}
+                </div>
+
+                ${picked.length < 2 ? `
+                  <div class="pv-empty-state">请至少勾选 2 篇论文以生成横向对比表。</div>
+                ` : `
+                  <div class="matrix-wrap">
+                    <table class="matrix">
+                      <thead>
+                        <tr>
+                          <th style="width:150px;">对比字段<span class="sub">Field</span></th>
+                          ${picked.map((p) => {
+                            const ac = PV.getAccent(p.accent, p.slug);
+                            return `<th style="border-top:4px solid ${ac.bar};">${esc(p.shortTitle)}<span class="sub">${esc(p.title.slice(0, 20))}${p.title.length > 20 ? '…' : ''}</span></th>`;
+                          }).join('')}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        ${universalFields.map((f) => `
+                          <tr>
+                            <td class="dim-cell">${f.label}</td>
+                            ${picked.map((p) => `<td>${f.render(p)}</td>`).join('')}
+                          </tr>
+                        `).join('')}
+                      </tbody>
+                    </table>
+                  </div>
+                `}
+              </div>
+            </section>
+          `;
+
+          contentEl.querySelectorAll('#pickGrid input[type="checkbox"]').forEach((cb) => {
+            cb.addEventListener('change', () => {
+              if (cb.checked) {
+                if (selectedIds.length >= 4) {
+                  cb.checked = false;
+                  PV.showToast('自由对比最多同时选择 4 篇论文');
+                  return;
+                }
+                if (!selectedIds.includes(cb.value)) selectedIds.push(cb.value);
+              } else {
+                selectedIds = selectedIds.filter((x) => x !== cb.value);
+              }
+              renderFreeMode();
+            });
+          });
+        }
+
+        function syncMode() {
+          modeColBtn.classList.toggle('active', mode === 'collection');
+          modeFreeBtn.classList.toggle('active', mode === 'free');
+          if (mode === 'collection') renderCollectionMode();
+          else renderFreeMode();
+        }
+
+        modeColBtn.addEventListener('click', () => { mode = 'collection'; syncMode(); });
+        modeFreeBtn.addEventListener('click', () => { mode = 'free'; syncMode(); });
+        colSelect.addEventListener('change', () => { activeColSlug = colSelect.value; renderCollectionMode(); });
+
+        syncMode();
+      }).catch(() => {});
     })();
   </script>
 </body>

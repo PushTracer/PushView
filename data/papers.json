@@ -1,0 +1,639 @@
+{
+  "site": {
+    "name": "PushView",
+    "title": "论文精读志",
+    "subtitle": "Paper Sharing Archive",
+    "description": "持续收录多领域经典与前沿论文，按“统一元数据 + 可选多形态资料”组织，支持筛选检索、通用详情页、专题对比、思维导图与 PDF 阅读。",
+    "repoUrl": "https://github.com/PushTracer/PushView",
+    "siteUrl": "https://pushtracer.github.io/PushView/"
+  },
+  "stats": {
+    "totalPapers": 3,
+    "totalCollections": 1,
+    "totalDomains": 3,
+    "totalResources": 9,
+    "domains": {
+      "多模态对齐": 1,
+      "扩散模型": 1,
+      "自回归生成": 1
+    },
+    "years": {
+      "2021": 2,
+      "2022": 1
+    },
+    "tags": {
+      "12B Transformer": 1,
+      "双编码器": 1,
+      "DDIM 反演": 1,
+      "Diffusion Prior": 1,
+      "dVAE": 1,
+      "InfoNCE": 1,
+      "Logit-Laplace": 1,
+      "PowerSGD": 1,
+      "Prompt 集成": 1,
+      "SLERP 插值": 1,
+      "unCLIP Decoder": 1,
+      "Zero-Shot": 1
+    },
+    "resourceCounts": {
+      "comic": 3,
+      "interactive": 3,
+      "mindmap": 3
+    }
+  },
+  "papers": [
+    {
+      "id": "dall2",
+      "slug": "dall2",
+      "title": "从 CLIP 语义潜空间“逆向画图” (unCLIP)",
+      "shortTitle": "DALL·E 2",
+      "enTitle": "Hierarchical Text-Conditional Image Generation with CLIP Latents",
+      "authors": [
+        "Aditya Ramesh",
+        "Prafulla Dhariwal",
+        "Alex Nichol",
+        "Casey Chu",
+        "Mark Chen"
+      ],
+      "authorsShort": "Ramesh et al.",
+      "org": "OpenAI",
+      "date": "2022-04",
+      "dateFull": "2022-04-13 (arXiv)",
+      "year": 2022,
+      "addedAt": "2026-12-27",
+      "venue": "OpenAI Technical Report · arXiv:2204.06125",
+      "arxiv": "2204.06125",
+      "arxivUrl": "https://arxiv.org/abs/2204.06125",
+      "doi": "",
+      "domain": "扩散模型",
+      "tags": [
+        "Diffusion Prior",
+        "unCLIP Decoder",
+        "SLERP 插值",
+        "DDIM 反演"
+      ],
+      "collections": [
+        "openai-multimodal-trilogy"
+      ],
+      "accent": "pine",
+      "featured": true,
+      "readTime": "约 22 分钟",
+      "difficulty": "进阶 · 含 Canvas 交互实验",
+      "cover": "papers/dall2/cover.svg",
+      "summary": "冻结 CLIP 编码器作为语义蓝图：先由 Diffusion Prior 将文本嵌入映射为图像嵌入，再通过级联扩散解码器（64→256→1024）逆向还原像素，同时破解了强 CFG 引导下的构图坍缩难题，并解锁变体、球面插值与文本差分编辑。",
+      "kpis": [
+        {
+          "value": "1,024 D",
+          "label": "CLIP 潜空间维度"
+        },
+        {
+          "value": "5.5B",
+          "label": "级联总参数量"
+        },
+        {
+          "value": "10.39",
+          "label": "MS-COCO 零样本 FID"
+        },
+        {
+          "value": "70.5%",
+          "label": "多样性盲测胜率"
+        }
+      ],
+      "highlights": [
+        "联合分布链式拆解 P(x|y) = P(x|z_i,y) · P(z_i|y)，先定语义再绘像素",
+        "1B Diffusion Prior 将嵌入放大 17.2× 以优化信噪比，配合 64 步 Analytic-DPM 采样",
+        "3.5B GLIDE 主干解码器 + 700M/300M 两级超分辨率，将画面升至 1024×1024",
+        "零样本 MS-COCO FID 10.39 优于 GLIDE (12.24)，16 宫格多样性胜率 70.5% ± 2.8%"
+      ],
+      "resources": [
+        {
+          "type": "interactive",
+          "label": "交互式全链路解析",
+          "description": "含五级推理管线动画、模态鸿沟演示、CFG 多样性模拟与 SLERP 编辑实验",
+          "size": "106 KB",
+          "path": "papers/dall2/interactive.html"
+        },
+        {
+          "type": "mindmap",
+          "label": "高清思维导图",
+          "description": "完整拆解 unCLIP 先验、级联超分、编辑能力与局限性",
+          "size": "2.01 MB",
+          "dimensions": "4152 × 8738 px",
+          "path": "dall2/DALL-2 Mind Map.png"
+        },
+        {
+          "type": "comic",
+          "label": "漫画精读 PDF",
+          "description": "通俗故事化图解导读，适合入门建立扩散潜空间直觉",
+          "size": "26.0 MB",
+          "remoteOnly": true,
+          "path": "dall2/DALL_E_2漫画.pdf"
+        }
+      ],
+      "sections": [
+        {
+          "id": "sec-clip",
+          "num": "01",
+          "title": "CLIP 语义瓶：保留什么，丢弃什么"
+        },
+        {
+          "id": "sec-pipeline",
+          "num": "02",
+          "title": "五级串联全链路动效管线"
+        },
+        {
+          "id": "sec-prior",
+          "num": "03",
+          "title": "扩散先验：模态鸿沟与 17.2× 缩放"
+        },
+        {
+          "id": "sec-guidance",
+          "num": "04",
+          "title": "为何强引导下 unCLIP 仍保持多样性"
+        },
+        {
+          "id": "sec-manipulations",
+          "num": "05",
+          "title": "双分潜变量：变体、SLERP 与文本差分"
+        },
+        {
+          "id": "sec-eval",
+          "num": "06",
+          "title": "探针实验、基准评测与三大局限"
+        }
+      ],
+      "mindmapOutline": [
+        {
+          "branch": "unCLIP 整体架构",
+          "items": [
+            "两阶段生成：Prior P(z_i|y) + Decoder P(x|z_i,y)",
+            "相比初代：摒弃离散 dVAE，复用 CLIP 语义并显著提升多样性"
+          ]
+        },
+        {
+          "branch": "CLIP 联合嵌入空间",
+          "items": [
+            "ViT-H/16 图像编码器 + 因果 Transformer 文本编码器",
+            "约 6.5 亿图文对训练，搭配 SAM 锐度感知最小化优化器"
+          ]
+        },
+        {
+          "branch": "扩散先验模型 (Prior)",
+          "items": [
+            "24 层 Transformer（1B 参数），直接预测无噪图像嵌入 z_i",
+            "关键技巧：嵌入放大 17.2×、64 步 Analytic-DPM、Two-sample selection"
+          ]
+        },
+        {
+          "branch": "扩散解码器与超分",
+          "items": [
+            "主干基于 GLIDE 3.5B U-Net，融合时间步、文本与 CLIP 图像嵌入",
+            "级联超分：64→256 (700M)、256→1024 (300M)；CFG 引导保持多样性"
+          ]
+        },
+        {
+          "branch": "图像编辑与局限",
+          "items": [
+            "变体生成：DDIM 反演提取残差 x_T，参数 η 控制随机性",
+            "SLERP 球面插值与文本差分编辑；局限为属性绑定失效、文字拼写错误、细节丢失"
+          ]
+        }
+      ],
+      "glossary": [
+        {
+          "term": "Diffusion Prior 扩散先验",
+          "desc": "一个 24 层 1B 参数的 Transformer 扩散模型，在 CLIP 语义潜空间中学习 P(z_i | y)，把文本嵌入转化为可能对应的图像嵌入，弥合跨模态鸿沟。"
+        },
+        {
+          "term": "模态鸿沟 (Modality Gap)",
+          "desc": "即便经过对比预训练，CLIP 的图像嵌入与文本嵌入仍聚集在单位超球面的不同锥形区域内，因此不能直接跳过 Prior 把文本向量硬喂给解码器。"
+        },
+        {
+          "term": "SLERP 球面线性插值",
+          "desc": "沿着单位超球面的大圆弧对两个 CLIP 图像嵌入进行平滑插值，避免普通线性插值导致的向量模长塌缩，实现自然的语义渐变融合。"
+        },
+        {
+          "term": "DDIM 反演 (Inversion)",
+          "desc": "反向运行确定性扩散采样以从原图提取近似噪声残差 x_T；配合控制随机性的参数 η，可在保持原图语义的同时生成丰富变体。"
+        },
+        {
+          "term": "Classifier-Free Guidance (CFG)",
+          "desc": "无分类器引导通过线性外推有条件与无条件预测来增强图文贴合度；在 unCLIP 中语义已由 Prior 锁定，强引导时依然保持构图多样性。"
+        }
+      ],
+      "bibtex": "@article{ramesh2022hierarchical,\n  title={Hierarchical Text-Conditional Image Generation with CLIP Latents},\n  author={Ramesh, Aditya and Dhariwal, Prafulla and Nichol, Alex and Chu, Casey and Chen, Mark},\n  journal={arXiv preprint arXiv:2204.06125},\n  year={2022}\n}",
+      "apa": "Ramesh, A., Dhariwal, P., Nichol, A., Chu, C., & Chen, M. (2022). Hierarchical text-conditional image generation with CLIP latents. arXiv preprint arXiv:2204.06125.",
+      "keywords": [
+        "dall-e 2",
+        "dalle2",
+        "unclip",
+        "扩散模型",
+        "diffusion prior",
+        "glide",
+        "潜空间",
+        "逆向画图",
+        "slerp",
+        "ddim",
+        "cfg",
+        "analytic-dpm",
+        "17.2",
+        "模态鸿沟",
+        "2022",
+        "文生图",
+        "属性绑定"
+      ]
+    },
+    {
+      "id": "dall1",
+      "slug": "dall1",
+      "title": "把文本与图像压进同一条自回归序列",
+      "shortTitle": "DALL·E 1",
+      "enTitle": "Zero-Shot Text-to-Image Generation",
+      "authors": [
+        "Aditya Ramesh",
+        "Mikhail Pavlov",
+        "Gabriel Goh",
+        "Scott Gray",
+        "Chelsea Voss",
+        "Alec Radford",
+        "Mark Chen",
+        "Ilya Sutskever"
+      ],
+      "authorsShort": "Ramesh et al.",
+      "org": "OpenAI",
+      "date": "2021-02",
+      "dateFull": "2021-02-24 (arXiv)",
+      "year": 2021,
+      "addedAt": "2026-12-27",
+      "venue": "ICML 2021 · PMLR 139:8821–8831 · arXiv:2102.12092v2",
+      "arxiv": "2102.12092v2",
+      "arxivUrl": "https://arxiv.org/abs/2102.12092",
+      "doi": "",
+      "domain": "自回归生成",
+      "tags": [
+        "dVAE",
+        "Logit-Laplace",
+        "12B Transformer",
+        "PowerSGD"
+      ],
+      "collections": [
+        "openai-multimodal-trilogy"
+      ],
+      "accent": "amber",
+      "featured": true,
+      "readTime": "约 24 分钟",
+      "difficulty": "进阶 · 含工程与公式",
+      "cover": "papers/dall1/cover.svg",
+      "summary": "开创性地采用两阶段框架：先通过 dVAE 将 256×256 图像压缩为 32×32 离散视觉 Token（词表 8192），再用 120 亿参数 64 层稀疏注意力 Transformer 统一建模文本与图像联合分布，并在推理期用 CLIP 重排序筛选。",
+      "kpis": [
+        {
+          "value": "12B",
+          "label": "Transformer 参数量"
+        },
+        {
+          "value": "192×",
+          "label": "上下文压缩倍率"
+        },
+        {
+          "value": "250M",
+          "label": "图文训练对"
+        },
+        {
+          "value": "90.0%",
+          "label": "MS-COCO 盲测胜率"
+        }
+      ],
+      "highlights": [
+        "dVAE 将 256×256×3 像素网格压缩 192× 至 32×32=1024 个离散视觉 Token",
+        "64 层 Decoder-only 稀疏注意力（d_model=3968，62 头）交替使用行、列与卷积掩码",
+        "借助逐残差块梯度缩放、ZeRO 参数分片与 PowerSGD 通信压缩稳定训练 12B 模型",
+        "推理期采样 N=512 候选图并由 CLIP 重排，MS-COCO 人工盲测逼真度 90.0% 胜过 DF-GAN"
+      ],
+      "resources": [
+        {
+          "type": "interactive",
+          "label": "交互式架构解析",
+          "description": "含 dVAE 模拟器、64 层稀疏注意力掩码浏览器、PowerSGD 计算器与 6 题自测",
+          "size": "112 KB",
+          "path": "papers/dall1/interactive.html"
+        },
+        {
+          "type": "mindmap",
+          "label": "高清思维导图",
+          "description": "串联两阶段解耦架构、dVAE 细节、分布式工程与重排序流程",
+          "size": "1.73 MB",
+          "dimensions": "4141 × 7938 px",
+          "path": "dall1/DALL-1 Mind Map.png"
+        },
+        {
+          "type": "comic",
+          "label": "漫画精读 PDF",
+          "description": "通俗故事化图解导读，适合快速掌握整体框架",
+          "size": "25.6 MB",
+          "remoteOnly": true,
+          "path": "dall1/DALL_E_1漫画.pdf"
+        }
+      ],
+      "sections": [
+        {
+          "id": "sec-1",
+          "num": "01",
+          "title": "两阶段分解与 ELB 目标函数"
+        },
+        {
+          "id": "sec-2",
+          "num": "02",
+          "title": "Stage 1：dVAE、Gumbel-Softmax 与 Logit-Laplace"
+        },
+        {
+          "id": "sec-3",
+          "num": "03",
+          "title": "Stage 2：1280-Token 单流序列与稀疏注意力"
+        },
+        {
+          "id": "sec-4",
+          "num": "04",
+          "title": "千卡工程：逐块梯度缩放与 PowerSGD"
+        },
+        {
+          "id": "sec-5",
+          "num": "05",
+          "title": "CLIP 重排序、模糊实验与零样本涌现"
+        },
+        {
+          "id": "sec-6",
+          "num": "06",
+          "title": "核心要点与细节自测"
+        }
+      ],
+      "mindmapOutline": [
+        {
+          "branch": "两阶段解耦架构",
+          "items": [
+            "阶段 1 视觉码本：dVAE 将图像降维至 32×32 网格（1024 Token），词表 8192，空间压缩 8×",
+            "阶段 2 先验分布：120 亿参数自回归 Transformer，拼接最多 256 文本 Token 与视觉 Token"
+          ]
+        },
+        {
+          "branch": "第一阶段：dVAE 细节",
+          "items": [
+            "网络：卷积 ResNet 结构，编码器最大池化下采样，解码器最近邻插值上采样",
+            "优化：Gumbel-Softmax 松弛（τ 退火至 1/16）、Logit-Laplace 分布、KL 权重 β = 6.6"
+          ]
+        },
+        {
+          "branch": "第二阶段：Transformer 细节",
+          "items": [
+            "注意力：64 层、62 头，文本标准因果掩码，图像采用行/列/卷积掩码交替",
+            "分布式工程：FP16/FP32 混合精度、逐残差块梯度缩放、PowerSGD 压缩、ZeRO 分片"
+          ]
+        },
+        {
+          "branch": "采样与 CLIP 重排序",
+          "items": [
+            "自回归采样生成候选集 N = 512 张图像",
+            "使用 CLIP 图文匹配度评分筛选最优结果"
+          ]
+        },
+        {
+          "branch": "模型能力与泛化",
+          "items": [
+            "零样本生成：MS-COCO 评估、跨概念组合与拟人化、图像内文字渲染",
+            "图生图转换：零样本风格迁移与编辑"
+          ]
+        }
+      ],
+      "glossary": [
+        {
+          "term": "dVAE 离散变分自编码器",
+          "desc": "将 256×256×3 连续图像压缩为 32×32 = 1024 个来自 8192 大小词表的离散视觉 Token，使 Transformer 能以序列建模方式生成图像。"
+        },
+        {
+          "term": "Logit-Laplace 分布",
+          "desc": "DALL·E 1 在 Stage 1 用来替代传统 L1/L2 像素重构损失的有界概率分布，更贴合 [0, 1] 区间内的 RGB 像素取值特性。"
+        },
+        {
+          "term": "PowerSGD 梯度压缩",
+          "desc": "利用低秩矩阵近似压缩分布式训练中的跨节点梯度同步通信，帮助 120 亿参数自回归模型突破千卡集群带宽瓶颈。"
+        }
+      ],
+      "bibtex": "@inproceedings{ramesh2021zero,\n  title={Zero-Shot Text-to-Image Generation},\n  author={Ramesh, Aditya and Pavlov, Mikhail and Goh, Gabriel and Gray, Scott and Voss, Chelsea and Radford, Alec and Chen, Mark and Sutskever, Ilya},\n  booktitle={International Conference on Machine Learning (ICML)},\n  pages={8821--8831},\n  year={2021},\n  organization={PMLR},\n  eprint={2102.12092},\n  archivePrefix={arXiv}\n}",
+      "apa": "Ramesh, A., Pavlov, M., Goh, G., Gray, S., Voss, C., Radford, A., Chen, M., & Sutskever, I. (2021). Zero-shot text-to-image generation. In Proceedings of the 38th International Conference on Machine Learning (ICML, PMLR 139:8821–8831). arXiv:2102.12092v2.",
+      "keywords": [
+        "dall-e 1",
+        "dalle1",
+        "dvae",
+        "vq-vae",
+        "离散vae",
+        "自回归",
+        "transformer",
+        "logit-laplace",
+        "gumbel-softmax",
+        "powersgd",
+        "zero",
+        "稀疏注意力",
+        "clip重排序",
+        "ms-coco",
+        "2021",
+        "文生图"
+      ]
+    },
+    {
+      "id": "clip",
+      "slug": "clip",
+      "title": "用自然语言监督学习可迁移视觉表征",
+      "shortTitle": "CLIP",
+      "enTitle": "Learning Transferable Visual Models From Natural Language Supervision",
+      "authors": [
+        "Alec Radford",
+        "Jong Wook Kim",
+        "Chris Hallacy",
+        "Aditya Ramesh",
+        "Gabriel Goh",
+        "Sandhini Agarwal",
+        "Girish Sastry",
+        "Amanda Askell",
+        "Pamela Mishkin",
+        "Jack Clark",
+        "Gretchen Krueger",
+        "Ilya Sutskever"
+      ],
+      "authorsShort": "Radford et al.",
+      "org": "OpenAI",
+      "date": "2021-01",
+      "dateFull": "2021-02-26 (arXiv)",
+      "year": 2021,
+      "addedAt": "2026-12-27",
+      "venue": "ICML 2021 · arXiv:2103.00020",
+      "arxiv": "2103.00020",
+      "arxivUrl": "https://arxiv.org/abs/2103.00020",
+      "doi": "",
+      "domain": "多模态对齐",
+      "tags": [
+        "双编码器",
+        "InfoNCE",
+        "Prompt 集成",
+        "Zero-Shot"
+      ],
+      "collections": [
+        "openai-multimodal-trilogy"
+      ],
+      "accent": "slate",
+      "featured": true,
+      "readTime": "约 18 分钟",
+      "difficulty": "入门友好 · 必修基石",
+      "cover": "papers/clip/cover.svg",
+      "summary": "抛弃固定类别标签与逐字标题生成，在 4 亿互联网图文对上以对称对比损失（InfoNCE）联合训练双编码器，将图像与文本对齐至共享单位超球面，解锁强大的 Zero-Shot 泛化与 Prompt 工程范式。",
+      "kpis": [
+        {
+          "value": "400M",
+          "label": "图文预训练对"
+        },
+        {
+          "value": "32,768",
+          "label": "对比批次大小"
+        },
+        {
+          "value": "76.2%",
+          "label": "ImageNet 零样本"
+        },
+        {
+          "value": "512-d",
+          "label": "共享潜空间维度"
+        }
+      ],
+      "highlights": [
+        "对比目标相比逐字生成标题（Caption）带来 4× 至 12× 的训练效率跃升",
+        "单批 32,768 图文对构造超 10 亿个负样本配对，驱动高区分度语义对齐",
+        "零样本 Top-1 76.2% 追平使用 128 万张标注图全监督训练的 ResNet-50",
+        "用文本编码器“即时合成”线性分类头权重，成为文生图与 VLM 的通用底座"
+      ],
+      "resources": [
+        {
+          "type": "interactive",
+          "label": "交互式原理图解",
+          "description": "含双编码器动效管线、N×N 对比矩阵剧场与零样本 Prompt 实验台",
+          "size": "111 KB",
+          "path": "papers/clip/interactive.html"
+        },
+        {
+          "type": "mindmap",
+          "label": "高清思维导图",
+          "description": "覆盖模型概述、架构组件、对比机制、应用与局限的完整知识图谱",
+          "size": "1.74 MB",
+          "dimensions": "3587 × 8338 px",
+          "path": "clip/CLIP Mind Map.png"
+        },
+        {
+          "type": "comic",
+          "label": "漫画精读 PDF",
+          "description": "通俗故事化图解导读，适合快速建立核心直觉",
+          "size": "22.0 MB",
+          "remoteOnly": true,
+          "path": "clip/CLIP漫画.pdf"
+        }
+      ],
+      "sections": [
+        {
+          "id": "sec-motivation",
+          "num": "01",
+          "title": "动机与 12× 训练效率"
+        },
+        {
+          "id": "sec-architecture",
+          "num": "02",
+          "title": "双编码器动效管线"
+        },
+        {
+          "id": "sec-contrastive",
+          "num": "03",
+          "title": "对称对比矩阵剧场"
+        },
+        {
+          "id": "sec-zeroshot",
+          "num": "04",
+          "title": "零样本与 Prompt 实验"
+        },
+        {
+          "id": "sec-ecosystem",
+          "num": "05",
+          "title": "生态应用与方法对比"
+        },
+        {
+          "id": "sec-limitations",
+          "num": "06",
+          "title": "局限性与核心总结"
+        }
+      ],
+      "mindmapOutline": [
+        {
+          "branch": "CLIP 模型概述",
+          "items": [
+            "核心概念：对比式语言-图像预训练、OpenAI (2021)、双编码器",
+            "设计动机：突破固定类别限制、利用海量互联网图文对、零样本迁移"
+          ]
+        },
+        {
+          "branch": "核心架构与组件",
+          "items": [
+            "图像编码器：ResNet 或 ViT，提取特征并线性投影",
+            "文本编码器：12 层 Transformer，最大 77 tokens，基础版 6300 万参数",
+            "共享嵌入空间：降维与 L2 归一化、计算余弦相似度矩阵"
+          ]
+        },
+        {
+          "branch": "对比预训练机制",
+          "items": [
+            "训练数据：4 亿组图文对，批次大小 32,768",
+            "损失函数：对称 InfoNCE 交叉熵损失 + 可学习温度参数 logit_scale",
+            "优化目标：最大化正确图文对相似度、最小化错误对相似度"
+          ]
+        },
+        {
+          "branch": "零样本分类与应用",
+          "items": [
+            "提示工程：A photo of a {label} 模板，选取最高余弦相似度标签",
+            "下游应用：语义搜索、文生图条件控制、开放词汇检测、VLM 编码器、数据筛选"
+          ]
+        },
+        {
+          "branch": "局限性与相关方法",
+          "items": [
+            "局限：细粒度/计数抽象任务较弱、受网络图文偏差影响",
+            "对比方法：SigLIP (sigmoid 替代 softmax)、SimCLR、生成式 VLM"
+          ]
+        }
+      ],
+      "glossary": [
+        {
+          "term": "InfoNCE 对称对比损失",
+          "desc": "在一个 N×N 图文余弦相似度矩阵中，沿“图像→文本”和“文本→图像”两个方向分别计算交叉熵损失并取平均，同时拉近 N 个正样本、推远 N²−N 个负样本。"
+        },
+        {
+          "term": "Zero-Shot 零样本迁移",
+          "desc": "无需在目标数据集上微调或使用任何标注样本，直接把类别名填入提示词模板（如 “A photo of a {label}”），用余弦相似度完成分类或匹配。"
+        }
+      ],
+      "bibtex": "@inproceedings{radford2021learning,\n  title={Learning Transferable Visual Models From Natural Language Supervision},\n  author={Radford, Alec and Kim, Jong Wook and Hallacy, Chris and Ramesh, Aditya and Goh, Gabriel and Agarwal, Sandhini and Sastry, Girish and Askell, Amanda and Mishkin, Pamela and Clark, Jack and Krueger, Gretchen and Sutskever, Ilya},\n  booktitle={International Conference on Machine Learning (ICML)},\n  pages={8748--8763},\n  year={2021},\n  organization={PMLR},\n  eprint={2103.00020},\n  archivePrefix={arXiv}\n}",
+      "apa": "Radford, A., Kim, J. W., Hallacy, C., Ramesh, A., Goh, G., Agarwal, S., Sastry, G., Askell, A., Mishkin, P., Clark, J., Krueger, G., & Sutskever, I. (2021). Learning transferable visual models from natural language supervision. In Proceedings of the 38th International Conference on Machine Learning (ICML, PMLR 139:8748–8763). arXiv:2103.00020.",
+      "keywords": [
+        "clip",
+        "对比学习",
+        "零样本",
+        "zero-shot",
+        "vit",
+        "resnet",
+        "语义对齐",
+        "infonce",
+        "prompt",
+        "openai",
+        "2021",
+        "多模态",
+        "bpe",
+        "余弦相似度",
+        "laion",
+        "llava"
+      ]
+    }
+  ]
+}

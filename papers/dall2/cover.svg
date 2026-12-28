@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 270" fill="none" role="img" aria-label="DALL·E 2 unCLIP Diffusion Prior 与级联扩散解码器示意图">
+  <rect width="480" height="270" fill="#f1f7f4"/>
+  <pattern id="g-d2" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M 20 0 L 0 0 0 20" fill="none" stroke="#d4e4dc" stroke-width="0.7"/></pattern>
+  <rect width="480" height="270" fill="url(#g-d2)"/>
+  <rect x="24" y="96" width="76" height="60" rx="6" fill="#ffffff" stroke="#1f4e5f" stroke-width="1.5"/>
+  <text x="62" y="121" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9" font-weight="600" fill="#1f4e5f">TEXT y</text>
+  <text x="62" y="140" text-anchor="middle" font-family="Noto Sans SC, sans-serif" font-size="12" font-weight="700" fill="#17181a">CLIP zₜ</text>
+  <rect x="128" y="84" width="114" height="84" rx="6" fill="#e6f2ec" stroke="#2b6e52" stroke-width="1.6"/>
+  <text x="185" y="108" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9" font-weight="600" fill="#2b6e52">PRIOR · 1B</text>
+  <text x="185" y="128" text-anchor="middle" font-family="Noto Serif SC, serif" font-size="14" font-weight="700" fill="#17181a">Diffusion</text>
+  <text x="185" y="146" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9" fill="#43464b">P(zᵢ | y) · 17.2×</text>
+  <path d="M100 126 L124 126" stroke="#2b6e52" stroke-width="1.6"/>
+  <polygon points="124,122 130,126 124,130" fill="#2b6e52"/>
+  <circle cx="272" cy="126" r="18" fill="#17181a"/>
+  <text x="272" y="130" text-anchor="middle" font-family="Geist Mono, monospace" font-size="11" font-weight="600" fill="#faf9f5">zᵢ</text>
+  <path d="M242 126 L250 126" stroke="#2b6e52" stroke-width="1.6"/>
+  <g transform="translate(310, 56)">
+    <rect x="0" y="0" width="144" height="40" rx="5" fill="#ffffff" stroke="#2b6e52" stroke-width="1.5"/>
+    <text x="12" y="18" font-family="Geist Mono, monospace" font-size="8.5" font-weight="600" fill="#2b6e52">DECODER · 3.5B GLIDE</text>
+    <text x="12" y="33" font-family="Geist Mono, monospace" font-size="10.5" font-weight="700" fill="#17181a">64 × 64 px</text>
+    <rect x="0" y="50" width="144" height="40" rx="5" fill="#ffffff" stroke="#2b6e52" stroke-width="1.5"/>
+    <text x="12" y="68" font-family="Geist Mono, monospace" font-size="8.5" font-weight="600" fill="#2b6e52">SUPER-RES 1 · 700M</text>
+    <text x="12" y="83" font-family="Geist Mono, monospace" font-size="10.5" font-weight="700" fill="#17181a">256 × 256 px</text>
+    <rect x="0" y="100" width="144" height="40" rx="5" fill="#2b6e52"/>
+    <text x="12" y="118" font-family="Geist Mono, monospace" font-size="8.5" font-weight="600" fill="#d9efe4">SUPER-RES 2 · 300M</text>
+    <text x="12" y="133" font-family="Geist Mono, monospace" font-size="10.5" font-weight="700" fill="#ffffff">1024 × 1024 px</text>
+  </g>
+  <path d="M290 126 L306 76" stroke="#2b6e52" stroke-width="1.4"/>
+  <path d="M382 96 L382 106" stroke="#2b6e52" stroke-width="1.4"/>
+  <path d="M382 146 L382 156" stroke="#2b6e52" stroke-width="1.4"/>
+  <rect x="24" y="228" width="198" height="22" rx="3" fill="#2b6e52"/>
+  <text x="123" y="243" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9.5" fill="#faf9f5">SLERP · DDIM Inversion · FID 10.39</text>
+</svg>

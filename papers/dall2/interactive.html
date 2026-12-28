@@ -1,0 +1,2842 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="artifact-type" content="narrative">
+<meta name="design-style" content="briefing">
+<title>DALL·E 2 (unCLIP) 全链路解析 · PushView</title>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&family=Noto+Serif+SC:wght@500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  color-scheme: light;
+
+  /* 1. Briefing palette: warm stone-white paper */
+  --background: #faf9f5;
+  --surface-container-low: #ffffff;
+  --surface-container: #f1efe8;
+  --surface-container-high: #e6e2d6;
+
+  /* Ink */
+  --on-surface: #17181a;
+  --on-surface-variant: #56585c;
+
+  /* Rules */
+  --outline: #17181a;
+  --outline-variant: #dedad0;
+  --outline-control: #c8c4b8;
+
+  /* Accents */
+  --primary: #17181a;
+  --on-primary: #faf9f5;
+  --primary-container: #f2b705;
+  --on-primary-container: #17181a;
+  --secondary: #1f4e5f;
+  --secondary-soft: #e7f0f3;
+  --tertiary: #785008;
+  --tertiary-soft: #f5e6c4;
+  --error: #b42318;
+  --on-error: #ffffff;
+
+  /* Data series */
+  --data-1: #1f4e5f;
+  --data-2: #d99000;
+  --data-3: #2b6e52;
+  --data-4: #b84a39;
+  --data-context: #c4bfb2;
+
+  /* Fonts (Non-Latin paired with Briefing voices) */
+  --font-headline: 'Noto Serif SC', 'Source Serif 4', serif;
+  --font-body: 'Noto Sans SC', 'Plus Jakarta Sans', sans-serif;
+  --font-label: 'Geist Mono', 'Noto Sans SC', monospace;
+
+  /* Shape */
+  --rounded: 0.25rem;
+  --rounded-lg: 0.375rem;
+  --rounded-full: 0.25rem;
+  --badge-radius: 2px;
+
+  /* Effects */
+  --section-rule: 1.5px solid var(--outline);
+  --card-border: 1px solid var(--outline-variant);
+  --control-border: 1px solid var(--outline-control);
+  --heading-tracking: -0.015em;
+  --label-tracking: 0.04em;
+
+  /* 3. Shared tokens */
+  --positive: #2b6e52;
+  --warning: #785008;
+  --focus: #1f4e5f;
+
+  /* Type scale (Narrative) */
+  --display-size: clamp(2rem, 1.35rem + 2.4vw, 3.1rem);
+  --headline-size: clamp(1.5rem, 1.15rem + 1.3vw, 2.05rem);
+  --subhead-size: clamp(1.125rem, 1.02rem + 0.45vw, 1.325rem);
+  --body-size: clamp(1rem, 0.96rem + 0.2vw, 1.075rem);
+  --label-size: 0.78rem;
+
+  /* Spacing scale */
+  --space-xs: 0.25rem;
+  --space-sm: 0.5rem;
+  --space-md: 1rem;
+  --space-lg: 1.5rem;
+  --space-xl: 2.5rem;
+  --space-2xl: 4rem;
+  --space-3xl: 5.5rem;
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-micro: 120ms;
+  --dur-short: 220ms;
+  --dur-long: 420ms;
+}
+
+/* Base reset */
+*, *::before, *::after { box-sizing: border-box; }
+html, body {
+  overflow-x: clip;
+  margin: 0;
+  padding: 0;
+  background: var(--background);
+  color: var(--on-surface);
+  font-family: var(--font-body);
+  font-size: var(--body-size);
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+  scroll-behavior: smooth;
+}
+header { position: static !important; }
+button, input, select, textarea { font-family: inherit; }
+
+:focus-visible {
+  outline: 2.5px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.page-shell {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: var(--space-xl) var(--space-lg) var(--space-3xl);
+  display: grid;
+  gap: var(--space-2xl);
+}
+.page-shell * { min-width: 0; }
+
+/* Dossier section bar */
+.dossier-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  border-bottom: var(--section-rule);
+  padding-bottom: var(--space-sm);
+  margin-bottom: var(--space-md);
+}
+.dossier-left {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+}
+.dossier-pill {
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  font-family: var(--font-label);
+  font-weight: 600;
+  font-size: 0.72rem;
+  letter-spacing: var(--label-tracking);
+  padding: var(--space-xs) var(--space-sm);
+  border-radius: var(--badge-radius);
+  display: inline-block;
+}
+.dossier-meta {
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  color: var(--on-surface-variant);
+}
+
+/* Typography */
+.hero-title {
+  font-family: var(--font-headline);
+  font-size: var(--display-size);
+  font-weight: 700;
+  letter-spacing: var(--heading-tracking);
+  line-height: 1.15;
+  margin: 0;
+  color: var(--on-surface);
+}
+.standfirst {
+  font-family: var(--font-body);
+  font-size: var(--subhead-size);
+  font-weight: 600;
+  color: var(--secondary);
+  margin: var(--space-md) 0 var(--space-lg);
+  max-width: 62ch;
+  line-height: 1.5;
+}
+.section-title {
+  font-family: var(--font-headline);
+  font-size: var(--headline-size);
+  font-weight: 600;
+  letter-spacing: var(--heading-tracking);
+  line-height: 1.22;
+  margin: 0 0 var(--space-sm);
+  color: var(--on-surface);
+}
+.section-lead {
+  color: var(--secondary);
+  font-weight: 600;
+  margin: 0 0 var(--space-lg);
+  max-width: 65ch;
+}
+.subhead {
+  font-family: var(--font-headline);
+  font-size: var(--subhead-size);
+  font-weight: 600;
+  margin: var(--space-lg) 0 var(--space-sm);
+  color: var(--on-surface);
+}
+.prose {
+  max-width: 66ch;
+  margin: 0 0 var(--space-md);
+}
+.prose strong {
+  color: var(--on-surface);
+  font-weight: 600;
+}
+.mono-inline {
+  font-family: var(--font-label);
+  font-size: 0.9em;
+  background: var(--surface-container);
+  padding: 0.1em 0.35em;
+  border-radius: var(--rounded);
+}
+.tag-slate {
+  display: inline-block;
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  background: var(--secondary-soft);
+  color: var(--secondary);
+  padding: 0.12rem 0.45rem;
+  border-radius: var(--rounded);
+  font-weight: 500;
+}
+.tag-gold {
+  display: inline-block;
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  background: var(--tertiary-soft);
+  color: var(--tertiary);
+  padding: 0.12rem 0.45rem;
+  border-radius: var(--rounded);
+  font-weight: 500;
+}
+
+/* TOC Index Grid */
+.toc-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: var(--space-sm);
+  margin-top: var(--space-lg);
+}
+.toc-item {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-sm);
+  background: var(--surface-container-low);
+  border: var(--card-border);
+  border-radius: var(--rounded-lg);
+  padding: var(--space-sm) var(--space-md);
+  text-decoration: none;
+  color: var(--on-surface);
+  transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+}
+.toc-item:hover {
+  background: var(--surface-container);
+  border-color: var(--secondary);
+}
+.index-num {
+  font-family: var(--font-label);
+  font-weight: 600;
+  font-size: var(--label-size);
+  color: var(--secondary);
+  flex-shrink: 0;
+}
+.toc-text {
+  font-size: 0.92rem;
+  font-weight: 500;
+}
+
+/* Stat Strip & Figure Cards */
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+  gap: var(--space-md);
+  margin: var(--space-lg) 0;
+}
+.figure-card {
+  background: var(--surface-container-low);
+  border: var(--card-border);
+  border-radius: var(--rounded-lg);
+  padding: var(--space-md) var(--space-lg);
+}
+.stat-label {
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  color: var(--on-surface-variant);
+  margin-bottom: var(--space-xs);
+}
+.stat-value {
+  font-family: var(--font-headline);
+  font-size: clamp(1.5rem, 1.2rem + 0.9vw, 2rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--on-surface);
+  line-height: 1.2;
+}
+.stat-sub {
+  font-size: 0.85rem;
+  color: var(--secondary);
+  margin-top: var(--space-xs);
+  font-weight: 500;
+}
+
+/* Math / Equation Blocks */
+.math-card {
+  background: var(--surface-container-low);
+  border: var(--card-border);
+  border-left: 3px solid var(--secondary);
+  border-radius: var(--rounded-lg);
+  padding: var(--space-md) var(--space-lg);
+  margin: var(--space-md) 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+}
+.math-expr {
+  font-family: 'Source Serif 4', 'Noto Serif SC', serif;
+  font-size: clamp(1.05rem, 0.98rem + 0.35vw, 1.25rem);
+  line-height: 1.6;
+  color: var(--on-surface);
+}
+.math-expr var {
+  font-style: italic;
+}
+.math-num {
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  color: var(--on-surface-variant);
+}
+.frac {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  vertical-align: middle;
+  margin: 0 0.2em;
+  font-size: 0.9em;
+}
+.frac-num {
+  border-bottom: 1px solid var(--on-surface);
+  padding: 0 0.25em 0.08em;
+}
+.frac-den {
+  padding: 0.08em 0.25em 0;
+}
+
+/* Interactive Workbench Panels */
+.interactive-card {
+  background: var(--surface-container-low);
+  border: var(--card-border);
+  border-radius: var(--rounded-lg);
+  padding: var(--space-lg);
+  margin: var(--space-lg) 0;
+  display: grid;
+  gap: var(--space-md);
+}
+.viz-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-md);
+  border-bottom: var(--card-border);
+  padding-bottom: var(--space-md);
+}
+.viz-title {
+  font-family: var(--font-headline);
+  font-size: 1.15rem;
+  font-weight: 600;
+  margin: 0;
+  color: var(--on-surface);
+}
+.viz-subtitle {
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  color: var(--on-surface-variant);
+  margin-top: var(--space-xs);
+}
+
+/* Buttons & Controls */
+.btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+}
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-xs);
+  min-height: 40px;
+  padding: 0.45rem 0.9rem;
+  border-radius: var(--rounded);
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  border: var(--control-border);
+  background: var(--surface-container-low);
+  color: var(--on-surface);
+  transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+}
+.btn:hover:not(:disabled) {
+  background: var(--surface-container);
+  border-color: var(--on-surface);
+}
+.btn:active:not(:disabled) {
+  background: var(--surface-container-high);
+}
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.btn-primary {
+  background: var(--primary);
+  color: var(--on-primary);
+  border-color: var(--primary);
+}
+.btn-primary:hover:not(:disabled) {
+  background: var(--secondary);
+  border-color: var(--secondary);
+}
+.btn-active {
+  background: var(--secondary);
+  color: var(--on-primary);
+  border-color: var(--secondary);
+}
+.btn-active:hover:not(:disabled) {
+  background: var(--secondary);
+  color: var(--on-primary);
+}
+
+.controls-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  gap: var(--space-md);
+  align-items: end;
+  background: var(--surface-container);
+  padding: var(--space-md);
+  border-radius: var(--rounded);
+}
+.control-field {
+  display: grid;
+  gap: var(--space-xs);
+}
+.control-label-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-sm);
+}
+.control-label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--on-surface);
+}
+.control-readout {
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  color: var(--secondary);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+input[type="range"] {
+  width: 100%;
+  accent-color: var(--secondary);
+  cursor: pointer;
+  min-height: 32px;
+}
+
+/* Two-column / Asymmetric layouts */
+.split-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: var(--space-lg);
+  align-items: start;
+}
+.equal-split {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-lg);
+}
+.three-col {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr));
+  gap: var(--space-md);
+}
+
+/* Canvas Wrappers */
+.canvas-box {
+  position: relative;
+  width: 100%;
+  min-height: 300px;
+  background: var(--background);
+  border: var(--card-border);
+  border-radius: var(--rounded);
+  overflow: hidden;
+}
+.canvas-box.tall { min-height: 340px; }
+.canvas-box.short { min-height: 240px; }
+.canvas-box canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Aside / Methodology Callouts */
+.aside-box {
+  background: var(--surface-container);
+  border-top: var(--section-rule);
+  padding: var(--space-md) var(--space-lg);
+  border-radius: 0 0 var(--rounded) var(--rounded);
+  margin: var(--space-md) 0;
+}
+.aside-title {
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  font-weight: 600;
+  color: var(--secondary);
+  margin: 0 0 var(--space-xs);
+}
+
+/* Pipeline Interactive Diagram */
+.pipeline-track {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-sm);
+  align-items: stretch;
+  position: relative;
+}
+.pipe-node {
+  background: var(--surface-container-low);
+  border: var(--card-border);
+  border-radius: var(--rounded-lg);
+  padding: var(--space-md) var(--space-sm);
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-xs);
+  position: relative;
+  transition: background-color var(--dur-short) var(--ease-out), border-color var(--dur-short) var(--ease-out), transform var(--dur-short) var(--ease-out);
+}
+.pipe-node:hover {
+  border-color: var(--secondary);
+}
+.pipe-node.is-frozen {
+  border-style: dashed;
+  background: var(--surface-container);
+}
+.pipe-node.is-selected {
+  background: var(--secondary-soft);
+  border-color: var(--secondary);
+  box-shadow: 0 0 0 2px var(--secondary);
+}
+.pipe-node.is-running {
+  background: var(--tertiary-soft);
+  border-color: var(--data-2);
+}
+.pipe-step-tag {
+  font-family: var(--font-label);
+  font-size: 0.72rem;
+  color: var(--on-surface-variant);
+}
+.pipe-name {
+  font-family: var(--font-headline);
+  font-size: 0.96rem;
+  font-weight: 600;
+  color: var(--on-surface);
+  line-height: 1.3;
+}
+.pipe-shape {
+  font-family: var(--font-label);
+  font-size: 0.72rem;
+  color: var(--secondary);
+}
+.pipe-detail-box {
+  background: var(--surface-container);
+  border-top: var(--section-rule);
+  padding: var(--space-md) var(--space-lg);
+  border-radius: 0 0 var(--rounded) var(--rounded);
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: var(--space-lg);
+}
+.pipe-kv-list {
+  display: grid;
+  gap: var(--space-xs);
+  align-content: start;
+}
+.pipe-kv {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  border-bottom: 1px solid var(--outline-variant);
+  padding-bottom: var(--space-xs);
+  font-size: 0.88rem;
+}
+.pipe-kv span:first-child { color: var(--on-surface-variant); }
+.pipe-kv span:last-child {
+  font-family: var(--font-label);
+  font-weight: 600;
+  color: var(--on-surface);
+  text-align: right;
+}
+
+/* CLIP Matrix Interactive */
+.clip-matrix {
+  display: grid;
+  grid-template-columns: 96px repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  font-family: var(--font-label);
+  font-size: 0.75rem;
+}
+.clip-cell {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--rounded);
+  padding: var(--space-xs);
+  text-align: center;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: transform var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+}
+.clip-cell.header-cell {
+  background: transparent;
+  color: var(--on-surface-variant);
+  font-weight: 600;
+  cursor: default;
+  font-family: var(--font-body);
+  font-size: 0.78rem;
+}
+.clip-cell.match-high {
+  background: var(--secondary);
+  color: var(--on-primary);
+  font-weight: 600;
+}
+.clip-cell.match-low {
+  background: var(--surface-container);
+  color: var(--on-surface-variant);
+}
+.clip-cell.selected-cell {
+  border-color: var(--primary-container);
+  box-shadow: 0 0 0 2px var(--primary-container);
+}
+
+/* Tables */
+.table-wrap {
+  overflow-x: auto;
+  background: var(--surface-container-low);
+  border: var(--card-border);
+  border-radius: var(--rounded-lg);
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+}
+th, td {
+  padding: 0.65rem 0.9rem;
+  text-align: left;
+  border-bottom: 1px solid var(--outline-variant);
+}
+th {
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  font-weight: 600;
+  color: var(--on-surface-variant);
+  border-bottom: var(--section-rule);
+  background: var(--surface-container);
+}
+td.num, th.num {
+  text-align: right;
+  font-family: var(--font-label);
+  font-variant-numeric: tabular-nums;
+}
+tr.row-highlight {
+  background: var(--secondary-soft);
+  font-weight: 600;
+}
+
+/* Code Block */
+.code-panel {
+  background: var(--surface-container);
+  border: var(--card-border);
+  border-left: 3px solid var(--primary);
+  border-radius: var(--rounded-lg);
+  padding: var(--space-md) var(--space-lg);
+  overflow-x: auto;
+  font-family: var(--font-label);
+  font-size: 0.82rem;
+  line-height: 1.55;
+  color: var(--on-surface);
+  white-space: pre;
+}
+
+/* Readout Pills */
+.readout-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-md);
+  font-family: var(--font-label);
+  font-size: 0.82rem;
+  color: var(--on-surface-variant);
+}
+.readout-item strong {
+  color: var(--on-surface);
+  font-variant-numeric: tabular-nums;
+}
+
+/* PCA Stepper Cards */
+.pca-stages {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-sm);
+}
+.pca-stage-btn {
+  padding: var(--space-sm);
+  border: var(--card-border);
+  border-radius: var(--rounded);
+  background: var(--surface-container-low);
+  text-align: left;
+  cursor: pointer;
+}
+.pca-stage-btn.active {
+  background: var(--secondary-soft);
+  border-color: var(--secondary);
+}
+
+/* Collapsible details */
+details.dossier-details {
+  background: var(--surface-container-low);
+  border: var(--card-border);
+  border-radius: var(--rounded-lg);
+  padding: var(--space-md) var(--space-lg);
+}
+details.dossier-details summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--secondary);
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+details.dossier-details[open] summary {
+  margin-bottom: var(--space-md);
+  border-bottom: 1px solid var(--outline-variant);
+  padding-bottom: var(--space-sm);
+}
+
+/* Reveal animation */
+.reveal {
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity var(--dur-long) var(--ease-out), transform var(--dur-long) var(--ease-out);
+}
+.reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Responsive */
+@media (max-width: 820px) {
+  .split-layout,
+  .equal-split,
+  .pipe-detail-box {
+    grid-template-columns: 1fr;
+  }
+  .pipeline-track {
+    grid-template-columns: 1fr;
+  }
+  .pca-stages {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 640px) {
+  .page-shell {
+    padding: var(--space-lg) var(--space-md) var(--space-2xl);
+    gap: var(--space-xl);
+  }
+  .clip-matrix {
+    grid-template-columns: 72px repeat(4, minmax(0, 1fr));
+    font-size: 0.7rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+  <link rel="stylesheet" href="../../assets/site.css">
+  <style>html{scroll-padding-top:84px;} .page-grid,.page-shell{max-width:1160px !important;margin-left:auto !important;margin-right:auto !important;}</style>
+</head>
+<body data-root="../../" data-paper-id="dall2">
+  <div id="pvTopbarMount"></div>
+  <div id="pvReaderBarMount"></div>
+<main class="page-shell">
+
+  <!-- 00 MASTHEAD & CORE THESIS -->
+  <header class="section-block">
+    <div class="dossier-bar">
+      <div class="dossier-left">
+        <span class="dossier-pill">论文深度解析 · ARXIV:2204.06125</span>
+        <span class="dossier-meta">OPENAI · RAMESH, DHARIWAL, NICHOL, CHU, CHEN (2022)</span>
+      </div>
+      <span class="dossier-meta">双阶段文生图架构 · UNCLIP / DALL-E 2</span>
+    </div>
+
+    <h1 class="hero-title">DALL-E 2 (unCLIP)：<br>如何从 CLIP 语义潜空间“逆向画图”？</h1>
+    <p class="standfirst">
+      先将文字描述转化为 1,024 维的 CLIP 图像语义嵌入，再通过扩散解码器把这串向量“逆向绘制”为高分辨率像素——这一两阶段拆解，既保住了写实度，又破解了强引导下的构图趋同难题。
+    </p>
+
+    <p class="prose">
+      早期的单阶段扩散模型（如 2021 年底的 <strong>GLIDE</strong>）直接从文字去噪生成 64×64 像素，面临一个尖锐的权衡：不加引导时图像丰富但模糊跑题；调高无分类器引导（CFG）尺度让画面锐利贴题时，所有采样结果的视角、光影和形状会迅速坍缩成几乎一模一样的模板。
+    </p>
+    <p class="prose">
+      unCLIP 在“文本 <var>y</var>”与“图像 <var>x</var>”之间插入了一个紧凑的中间语义表示——由冻结的 CLIP 图像编码器提取的 1,024 维单位向量 <var>z<sub>i</sub></var>。由于 CLIP 编码器是确定性函数，知道图像 <var>x</var> 就必然唯一确定 <var>z<sub>i</sub></var>，因此联合概率满足精确的链式拆解：
+    </p>
+
+    <div class="math-card">
+      <div class="math-expr">
+        <var>P</var>(<var>x</var> ∣ <var>y</var>) = <var>P</var>(<var>x</var>, <var>z<sub>i</sub></var> ∣ <var>y</var>) =
+        <span class="tag-slate">解码器 <var>P</var>(<var>x</var> ∣ <var>z<sub>i</sub></var>, <var>y</var>)</span>
+        ·
+        <span class="tag-gold">先验 <var>P</var>(<var>z<sub>i</sub></var> ∣ <var>y</var>)</span>
+      </div>
+      <span class="math-num">公式 (1) · 双阶段概率拆解</span>
+    </div>
+
+    <p class="prose">
+      <strong>先验模型（Prior）</strong>先在“无像素”的抽象语义层决定画面有哪些物体、构图与艺术风格；<strong>解码器（Decoder）</strong>再“逆转”CLIP 图像编码过程（故名 <strong>unCLIP</strong>），将同一语义向量渲染出各具细节的像素画作。
+    </p>
+
+    <div class="stat-grid">
+      <div class="figure-card">
+        <div class="stat-label">CLIP 潜空间维度</div>
+        <div class="stat-value">1,024 D</div>
+        <div class="stat-sub">将 196,608 像素值压缩为单位超球面向量</div>
+      </div>
+      <div class="figure-card">
+        <div class="stat-label">级联总训练参数</div>
+        <div class="stat-value">55 亿</div>
+        <div class="stat-sub">1B 先验 + 3.5B 解码器 + 700M/300M 超分</div>
+      </div>
+      <div class="figure-card">
+        <div class="stat-label">全流程前向评估次数</div>
+        <div class="stat-value">670 次</div>
+        <div class="stat-sub">先验 128 + 引导解码 500 + 两级超分 42</div>
+      </div>
+      <div class="figure-card">
+        <div class="stat-label">MS-COCO 零样本 FID</div>
+        <div class="stat-value">10.39</div>
+        <div class="stat-sub">超越 GLIDE (12.24)，多样性胜率 70.5%</div>
+      </div>
+    </div>
+
+    <nav class="toc-grid" aria-label="章节快速索引">
+      <a class="toc-item" href="#sec-clip"><span class="index-num">01</span><span class="toc-text">CLIP 语义瓶：保留什么，丢弃什么</span></a>
+      <a class="toc-item" href="#sec-pipeline"><span class="index-num">02</span><span class="toc-text">五级串联全链路动效管线</span></a>
+      <a class="toc-item" href="#sec-prior"><span class="index-num">03</span><span class="toc-text">扩散先验：模态鸿沟与 17.2× 缩放</span></a>
+      <a class="toc-item" href="#sec-guidance"><span class="index-num">04</span><span class="toc-text">为何强引导下 unCLIP 仍保持多样性</span></a>
+      <a class="toc-item" href="#sec-manipulations"><span class="index-num">05</span><span class="toc-text">双分潜变量：变体、SLERP 与文本差分</span></a>
+      <a class="toc-item" href="#sec-eval"><span class="index-num">06</span><span class="toc-text">探针实验、基准评测与三大局限</span></a>
+    </nav>
+  </header>
+
+  <!-- SECTION 01: CLIP EMBEDDING -->
+  <section id="sec-clip" class="reveal">
+    <div class="dossier-bar">
+      <div class="dossier-left">
+        <span class="dossier-pill">01 · 语义表征</span>
+        <span class="dossier-meta">VIT-H/16 + 因果文本 TRANSFORMER · SAM 优化器</span>
+      </div>
+      <span class="dossier-meta">6.5 亿图文对训练后冻结</span>
+    </div>
+
+    <h2 class="section-title">CLIP 向量里装了什么：196,608 个像素如何浓缩成 1,024 个数？</h2>
+    <p class="section-lead">
+      unCLIP 并没有直接复用公开版 CLIP 权重，而是重头训练了一套更大容量的专用 CLIP，随后彻底冻结其参数作为整套系统的“语义锚点”。
+    </p>
+
+    <div class="split-layout">
+      <div>
+        <p class="prose">
+          专用 CLIP 的图像编码器采用 <strong>ViT-H/16</strong>：把 256×256 RGB 图像（共 <strong>196,608</strong> 个通道数值）切成 16×16 的图像块，送入 32 层、宽度 1,280 的 Transformer；文本编码器则是 24 层、宽度 1,024 的因果注意力 Transformer。二者最终都输出 L2 归一化后的 <strong>1,024 维单位向量</strong> <var>z<sub>i</sub></var> 与 <var>z<sub>t</sub></var>。
+        </p>
+        <p class="prose">
+          整套 CLIP 在约 <strong>6.5 亿张图片</strong>（CLIP 与 DALL-E 数据集各占一半）上训练，学习率 <span class="mono-inline">3×10⁻⁴</span>，并引入 <strong>SAM（锐度感知最小化）</strong>：在每个 64 样本副本上于半径 <span class="mono-inline">ρ = 0.1</span> 处扰动评估梯度，使模型落入更平坦的损失谷底。
+        </p>
+        <p class="prose">
+          对比学习只要求把成千上万个错误配对推开、把正确图文拉近。这一目标迫使编码器极其“挑剔”：它必须记住<strong>主体是谁、在做什么、是照片还是油画</strong>；却无需耗费维度去记录“小狗朝左还是朝右、阴影落在哪边、背景杂物怎么摆”。于是许多构图迥异的图像会落入相近的 <var>z<sub>i</sub></var>，把光影与几何留给解码器自由发挥。
+        </p>
+      </div>
+
+      <div class="aside-box">
+        <div class="aside-title">SAM 训练的意外红利：低秩坍缩</div>
+        <p style="margin: 0; font-size: 0.92rem;">
+          使用 SAM 优化器不仅略微提升了指标，还让 CLIP 图像表征空间产生了显著的<strong>有效秩坍缩</strong>——对 1,024 维向量做 PCA 主成分分析后，仅保留前 <strong>319 个主成分</strong>即可重构出原向量（平均 MSE 低于 1%），直接为后续的自回归先验带来了 <strong>3.2×</strong> 的序列长度压缩。
+        </p>
+      </div>
+    </div>
+
+    <!-- Interactive Demo 1: Contrastive Matrix + Semantic Invariance -->
+    <div class="interactive-card">
+      <div class="viz-header">
+        <div>
+          <h3 class="viz-title">交互演示 1 · CLIP 对比学习矩阵与“同向量多解”语义瓶</h3>
+          <div class="viz-subtitle">点击矩阵格子观察正负样本拉近/推远动态；点击“用解码器采样 4 次”观察同一 z_i 如何长出不同构图</div>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-primary" onclick="resampleClipBottle()">用解码器采样 4 次</button>
+        </div>
+      </div>
+
+      <div class="split-layout">
+        <div>
+          <div class="stat-label" style="margin-bottom: var(--space-sm);">批次内 N×N 余弦相似度矩阵（点击格子检查配对）</div>
+          <div id="clip-matrix" class="clip-matrix" role="grid" aria-label="CLIP 对比学习相似度矩阵"></div>
+          <div id="clip-pair-readout" class="aside-box" style="margin-top: var(--space-md); margin-bottom: 0;">
+            点击上方矩阵任意单元格，查看该图文对的余弦点积与对比损失梯度方向。
+          </div>
+        </div>
+
+        <div>
+          <div class="stat-label" style="margin-bottom: var(--space-sm);">语义不变性：固定同一个 z_i 的 4 次随机解码</div>
+          <div class="canvas-box short" style="min-height: 250px;">
+            <canvas id="clip-bottle-canvas"></canvas>
+          </div>
+          <div class="viz-subtitle" style="margin-top: var(--space-xs);">
+            主题与画风（戴派对帽的柯基 / 扁平插画）锁定在 z_i 中；朝向、帽饰角度与背景光斑随解码器初始噪声变化。
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 02: FULL 5-STAGE PIPELINE -->
+  <section id="sec-pipeline" class="reveal">
+    <div class="dossier-bar">
+      <div class="dossier-left">
+        <span class="dossier-pill">02 · 端到端架构</span>
+        <span class="dossier-meta">五级串联推理链 · TABLE 3 与 APPENDIX C 参数</span>
+      </div>
+      <span class="dossier-meta">训练集：2.5 亿 DALL-E 数据集</span>
+    </div>
+
+    <h2 class="section-title">五级神经网络串联：一个 Prompt 如何长成 1024×1024 图像？</h2>
+    <p class="section-lead">
+      “分层（Hierarchical）”指代三层分辨率与语义递进：1B 先验先定 1,024 维语义，3.5B 解码器画出 64×64 粗糙草图，两级纯卷积超分网络逐级补全高频纹理至 1024×1024。
+    </p>
+
+    <div class="interactive-card">
+      <div class="viz-header">
+        <div>
+          <h3 class="viz-title">交互演示 2 · unCLIP 推理栈动态数据流（可单步播放或点击节点剖面）</h3>
+          <div class="viz-subtitle">虚线边框表示权重冻结；琥珀色旁路表示文本 Prompt 同时直接进入 64×64 解码器</div>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-primary" id="pipe-play-btn" onclick="togglePipelinePlay()">播放推理动画</button>
+          <button type="button" class="btn" onclick="stepPipeline()">单步推进</button>
+          <button type="button" class="btn" onclick="resetPipeline()">重置</button>
+        </div>
+      </div>
+
+      <!-- Flow indicator canvas -->
+      <div class="canvas-box short" style="min-height: 110px;">
+        <canvas id="pipeline-flow-canvas"></canvas>
+      </div>
+
+      <!-- 5 Interactive Stage Cards -->
+      <div class="pipeline-track" id="pipeline-track">
+        <button type="button" class="pipe-node is-frozen is-selected" data-stage="0" onclick="selectPipelineStage(0)">
+          <span class="pipe-step-tag">STAGE 01 · 冻结</span>
+          <span class="pipe-name">CLIP 文本编码器</span>
+          <span class="pipe-shape">y → z_t [1024]</span>
+        </button>
+        <button type="button" class="pipe-node" data-stage="1" onclick="selectPipelineStage(1)">
+          <span class="pipe-step-tag">STAGE 02 · 1B 参数</span>
+          <span class="pipe-name">扩散先验 Prior</span>
+          <span class="pipe-shape">z_t → z_i [1024]</span>
+        </button>
+        <button type="button" class="pipe-node" data-stage="2" onclick="selectPipelineStage(2)">
+          <span class="pipe-step-tag">STAGE 03 · 3.5B 参数</span>
+          <span class="pipe-name">64×64 扩散解码器</span>
+          <span class="pipe-shape">z_i + y → 64×64×3</span>
+        </button>
+        <button type="button" class="pipe-node" data-stage="3" onclick="selectPipelineStage(3)">
+          <span class="pipe-step-tag">STAGE 04 · 700M 参数</span>
+          <span class="pipe-name">一级超分 ADMNet</span>
+          <span class="pipe-shape">64 → 256×256×3</span>
+        </button>
+        <button type="button" class="pipe-node" data-stage="4" onclick="selectPipelineStage(4)">
+          <span class="pipe-step-tag">STAGE 05 · 300M 参数</span>
+          <span class="pipe-name">二级超分 ADMNet</span>
+          <span class="pipe-shape">256 → 1024×1024×3</span>
+        </button>
+      </div>
+
+      <!-- Inspector Detail Panel -->
+      <div class="pipe-detail-box" id="pipe-detail-box">
+        <div>
+          <div class="stat-label" id="pipe-detail-kicker">STAGE 01 · 冻结编码器</div>
+          <h4 class="subhead" id="pipe-detail-title" style="margin-top: 0;">CLIP 文本编码器（24 层因果 Transformer）</h4>
+          <p id="pipe-detail-desc" style="margin: 0; font-size: 0.94rem;"></p>
+        </div>
+        <div class="pipe-kv-list" id="pipe-detail-kv"></div>
+      </div>
+    </div>
+
+    <div class="aside-box">
+      <div class="aside-title">解码器如何同时注入 z_i 与 GLIDE 文本？</div>
+      <p style="margin: 0; font-size: 0.93rem;">
+        64×64 解码器直接复用 GLIDE 的 3.5B 主干（2.3B 参数 512 通道 U-Net + 1.2B 参数 24 层文本 Transformer），并在两处改造以注入 <var>z<sub>i</sub></var>：
+        <strong>(1)</strong> 用线性层将 <var>z<sub>i</sub></var> 投影并加到进入每个 U-Net 残差块的时间步嵌入（timestep embedding）上；
+        <strong>(2)</strong> 用第二个线性层把 <var>z<sub>i</sub></var> 映射为 <strong>4 个额外上下文 Token</strong>，拼接到 GLIDE 文本编码器原有的 256 个 Token 之后，使注意力层在 <strong>260 个条目</strong>上计算。训练时独立地以 <strong>10%</strong> 概率置零 <var>z<sub>i</sub></var>、以 <strong>50%</strong> 概率丢弃文本（即 45% 双条件、45% 仅 <var>z<sub>i</sub></var>、5% 仅文本、5% 无条件）。注意：训练解码器、先验与超分器时仅使用较干净的 <strong>2.5 亿 DALL-E 数据集</strong>，混入噪声更大的 CLIP 数据集反而会拉低生成质量。
+      </p>
+    </div>
+  </section>
+
+  <!-- SECTION 03: DIFFUSION PRIOR & 17.2x SCALING -->
+  <section id="sec-prior" class="reveal">
+    <div class="dossier-bar">
+      <div class="dossier-left">
+        <span class="dossier-pill">03 · 扩散先验</span>
+        <span class="dossier-meta">模态鸿沟 · BEST-OF-TWO · 17.2× 缩放法则</span>
+      </div>
+      <span class="dossier-meta">EQ. (3)–(4) · APPENDIX C</span>
+    </div>
+
+    <h2 class="section-title">为什么不能跳过先验直接把文本向量喂给解码器？</h2>
+    <p class="section-lead">
+      即便 CLIP 已经把图文对齐，仍有两道几何鸿沟挡在中间：一对多映射与“模态鸿沟（Modality Gap）”。此外，给 1,024 维单位向量加噪前还必须先放大 17.2 倍。
+    </p>
+
+    <p class="prose">
+      <strong>障碍一（一对多）：</strong>同一句“戴派对帽的柯基”对应无数种构图与画风（特写、远景、照片、油画），但文本编码器只能算出唯一确定性的 <var>z<sub>t</sub></var>。<br>
+      <strong>障碍二（模态鸿沟）：</strong>对比学习模型存在显著的几何分离——图像向量聚在单位超球面的某一块“球冠区域”，而文本向量聚在另一块区域。如果把 <var>z<sub>t</sub></var> 零样本直接送入仅在 <var>z<sub>i</sub></var> 上训练的解码器，小模型实验的 FID 会恶化至 <strong>16.55</strong>；即便从头直接用 <var>z<sub>t</sub></var> 训练解码器也只降到 <strong>9.16</strong>；加上扩散先验后，FID 进一步降至 <strong>7.99</strong>，人类盲测在写实度（57.0% ± 3.1%）和贴题度（53.1% ± 3.1%）上均胜出。
+    </p>
+
+    <!-- Interactive Demo 3A: 3D Sphere Modality Gap & Best-of-Two -->
+    <div class="interactive-card">
+      <div class="viz-header">
+        <div>
+          <h3 class="viz-title">交互演示 3A · CLIP 球面“模态鸿沟”与先验“二选一（Best-of-Two）”采样</h3>
+          <div class="viz-subtitle">琥珀色球冠为文本向量 z_t 分布区，青绿色球冠为图像向量 z_i 分布区；点击采样看先验如何跨越鸿沟</div>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-primary" onclick="samplePriorPoint()">采样先验 (Sample Prior)</button>
+          <button type="button" class="btn btn-active" id="best-of-two-btn" onclick="toggleBestOfTwo()">二选一筛选: 开启</button>
+          <button type="button" class="btn" onclick="resetPriorSamples()">清空轨迹</button>
+        </div>
+      </div>
+
+      <div class="controls-grid">
+        <div class="control-field">
+          <span class="control-label">选择测试文本提示词 <var>y</var></span>
+          <div class="btn-row" id="prior-prompt-btns">
+            <button type="button" class="btn btn-active" data-prompt="0" onclick="selectPriorPrompt(0)">戴派对帽的柯基</button>
+            <button type="button" class="btn" data-prompt="1" onclick="selectPriorPrompt(1)">一碗热汤</button>
+            <button type="button" class="btn" data-prompt="2" onclick="selectPriorPrompt(2)">夜晚的灯塔</button>
+          </div>
+        </div>
+        <div class="control-field">
+          <span class="control-label">采样统计读数</span>
+          <div class="readout-bar" id="prior-readout">
+            <span class="readout-item">已采样本: <strong id="prior-count">0</strong></span>
+            <span class="readout-item">最近点积 z_i·z_t: <strong id="prior-dot">—</strong></span>
+            <span class="readout-item">平均增益: <strong>+0.56σ (开启二选一时)</strong></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="canvas-box tall">
+        <canvas id="prior-sphere-canvas"></canvas>
+      </div>
+    </div>
+
+    <!-- Formula 3 & 4 -->
+    <div class="equal-split">
+      <div class="math-card" style="margin: 0;">
+        <div class="math-expr">
+          <var>z<sub>i</sub></var><sup>(t)</sup> = √<span style="text-decoration: overline;"><var>α</var></span><sub><var>t</var></sub> · <var>c</var><var>z<sub>i</sub></var> + √(1 − <span style="text-decoration: overline;"><var>α</var></span><sub><var>t</var></sub>) · <var>ϵ</var>
+        </div>
+        <span class="math-num">公式 (3) · 缩放后余弦加噪</span>
+      </div>
+      <div class="math-card" style="margin: 0;">
+        <div class="math-expr">
+          <var>L</var><sub>prior</sub> = 𝔼 [ ‖ <var>f<sub>θ</sub></var>(<var>z<sub>i</sub></var><sup>(t)</sup>, <var>t</var>, <var>y</var>) − <var>z<sub>i</sub></var> ‖² ]
+        </div>
+        <span class="math-num">公式 (4) · 直接预测干净向量 z_i</span>
+      </div>
+    </div>
+
+    <p class="prose" style="margin-top: var(--space-md);">
+      <strong>为什么公式 (4) 预测干净的 <var>z<sub>i</sub></var> 而非噪声 <var>ϵ</var>？</strong> 论文指出尽管代数上二者等价，但均方误差损失对不同噪声步的加权不同，经验上直接预测 <var>z<sub>i</sub></var> 效果显著更好。训练序列共 <strong>260 个 Token</strong>（256 编码文本 + 1 投影 <var>z<sub>t</sub></var> + 1 时间步嵌入 + 1 加噪 <var>z<sub>i</sub><sup>(t)</sup></var> + 1 最终输出预测槽），以 Batch Size 4,096 训练 60 万步（lr <span class="mono-inline">1.1×10⁻⁴</span>，wd <span class="mono-inline">6.0×10⁻²</span>，10% 丢弃文本）。推理时用 <strong>64 步 Analytic-DPM</strong> 跑两次，挑出 <var>z<sub>i</sub> · z<sub>t</sub></var> 更大者。论文对比了<strong>自回归先验（AR Prior）</strong>（PCA 319 维量化成 1,024 桶 + 前缀点积 Token 取前 50% 分位数，训练 100 万步），在同为 1B 参数下扩散先验不仅算力更省且画质全面胜出。
+    </p>
+
+    <!-- Interactive Demo 3B: 17.2x Embedding Scaling & SNR -->
+    <div class="interactive-card">
+      <div class="viz-header">
+        <div>
+          <h3 class="viz-title">交互演示 3B · 为什么 CLIP 向量必须乘以 17.2× 再加噪？</h3>
+          <div class="viz-subtitle">1,024 维单位向量每维均方根仅 1/√1024 ≈ 0.031（方差 0.00098），不缩放会在 t=14 时就被噪声彻底淹没</div>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-primary" id="snr-play-btn" onclick="toggleSnrSweep()">自动扫描步数 t</button>
+          <button type="button" class="btn" id="btn-scale-1" onclick="setScalePreset(1)">未缩放 (1×)</button>
+          <button type="button" class="btn btn-active" id="btn-scale-17" onclick="setScalePreset(17.2)">论文设定 (17.2×)</button>
+        </div>
+      </div>
+
+      <div class="controls-grid">
+        <div class="control-field">
+          <div class="control-label-row">
+            <label class="control-label" for="slider-scale">嵌入缩放因子 c</label>
+            <span class="control-readout" id="readout-scale">17.2× (单维方差 0.289)</span>
+          </div>
+          <input type="range" id="slider-scale" min="1" max="25" step="0.2" value="17.2" oninput="onScaleSlider(this.value)">
+        </div>
+        <div class="control-field">
+          <div class="control-label-row">
+            <label class="control-label" for="slider-step">扩散时间步 t (0–1000)</label>
+            <span class="control-readout" id="readout-step">t = 150</span>
+          </div>
+          <input type="range" id="slider-step" min="1" max="999" step="1" value="150" oninput="onStepSlider(this.value)">
+        </div>
+      </div>
+
+      <div class="readout-bar">
+        <span class="readout-item">当前信噪比 SNR: <strong id="snr-db-val">+6.6 dB</strong></span>
+        <span class="readout-item">信号方差占比: <strong id="snr-sig-pct">82.0%</strong></span>
+        <span class="readout-item">0 dB 临界步数: <strong id="snr-cross-t">t = 309</strong></span>
+      </div>
+
+      <div class="equal-split">
+        <div class="canvas-box">
+          <canvas id="snr-curve-canvas"></canvas>
+        </div>
+        <div class="canvas-box">
+          <canvas id="snr-bars-canvas"></canvas>
+        </div>
+      </div>
+      <div class="viz-subtitle">
+        左图：余弦噪声调度下的 SNR 曲线（虚线为 1×，实线为当前缩放倍数）；右图：1,024 维向量的前 24 维切片对比（琥珀色为纯信号成分，青绿色为叠加高斯噪声后的输入）。
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 04: WHY GUIDANCE KEEPS DIVERSITY -->
+  <section id="sec-guidance" class="reveal">
+    <div class="dossier-bar">
+      <div class="dossier-left">
+        <span class="dossier-pill">04 · 多样性守恒原理</span>
+        <span class="dossier-meta">无分类器引导 (CFG) · 倾斜分布与模式坍缩</span>
+      </div>
+      <span class="dossier-meta">EQ. (2), (5), (6)</span>
+    </div>
+
+    <h2 class="section-title">为什么调高引导尺度 s 时，GLIDE 趋同坍缩而 unCLIP 依然千姿百态？</h2>
+    <p class="section-lead">
+      当先验先从分布中抽定了一个具体构图 <var>z<sub>i</sub></var>，解码器的引导就只负责把“这一幅画”修锐利，而不会去抢夺其他构图模式的概率质量。
+    </p>
+
+    <div class="math-card">
+      <div class="math-expr">
+        <var>ϵ̂</var>(<var>x<sub>t</sub></var> ∣ <var>c</var>) = <var>ϵ<sub>θ</sub></var>(<var>x<sub>t</sub></var> ∣ ∅) + <var>s</var>(<var>ϵ<sub>θ</sub></var>(<var>x<sub>t</sub></var> ∣ <var>c</var>) − <var>ϵ<sub>θ</sub></var>(<var>x<sub>t</sub></var> ∣ ∅))
+        &nbsp;&nbsp;⇒&nbsp;&nbsp;
+        <var>p<sub>s</sub></var>(<var>x</var> ∣ <var>c</var>) ∝ <var>p</var>(<var>x</var> ∣ <var>c</var>)<sup><var>s</var></sup> <var>p</var>(<var>x</var>)<sup>1−<var>s</var></sup>
+      </div>
+      <span class="math-num">公式 (2) &amp; (5) · 引导外推等价于幂次倾斜分布</span>
+    </div>
+
+    <p class="prose">
+      假设匹配某句提示词的图像分为 4 种语义构图（正面 45%、侧面 28%、俯视 17%、特写 10%）。在引导尺度 <var>s</var> 下，各模式概率重归一为 <var>π<sub>k</sub><sup>(s)</sup> = π<sub>k</sub><sup>s</sup> / ∑<sub>j</sub> π<sub>j</sub><sup>s</sup></var>（公式 6）。因为是指数级放大，<strong><var>s</var> = 3</strong> 时最大模式正面视角会暴涨至 <strong>77%</strong>，到 <strong><var>s</var> = 10</strong> 时直接吞并 <strong>99%</strong> 的概率。GLIDE 直接引导文本条件 <var>p</var>(<var>x</var> ∣ <var>y</var>)，等于让 4 种构图在同一个盒子里互相厮杀；而 unCLIP 的先验保持<strong>无引导采样</strong>（实验证实引导先验反而伤画质），锁定单一 <var>z<sub>i</sub></var> 后仅对解码器 <var>p</var>(<var>x</var> ∣ <var>z<sub>i</sub></var>) 施加引导，因此每种构图都能各自锐化而不跨模式坍缩。
+    </p>
+
+    <!-- Interactive Demo 4: GLIDE vs unCLIP Diversity -->
+    <div class="interactive-card">
+      <div class="viz-header">
+        <div>
+          <h3 class="viz-title">交互演示 4 · 引导尺度 s 对“语义模式多样性”的实时影响</h3>
+          <div class="viz-subtitle">拖动引导尺度 s (1.0 → 10.0)，对比四个初始模式（45% / 28% / 17% / 10%）的概率份额与有效模式数 eᴴ</div>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn" onclick="setGuidancePreset(1)">s = 1.0 (无引导)</button>
+          <button type="button" class="btn btn-active" onclick="setGuidancePreset(3)">s = 3.0 (常用)</button>
+          <button type="button" class="btn" onclick="setGuidancePreset(10)">s = 10.0 (极端)</button>
+        </div>
+      </div>
+
+      <div class="controls-grid">
+        <div class="control-field">
+          <div class="control-label-row">
+            <label class="control-label" for="slider-guidance">无分类器引导尺度 s</label>
+            <span class="control-readout" id="readout-guidance">s = 3.00</span>
+          </div>
+          <input type="range" id="slider-guidance" min="1" max="10" step="0.1" value="3.0" oninput="onGuidanceSlider(this.value)">
+        </div>
+        <div class="control-field">
+          <span class="control-label">有效模式数 eᴴ（4 表示完全均匀，1 表示完全坍缩）</span>
+          <div class="readout-bar">
+            <span class="readout-item">GLIDE eᴴ: <strong id="glide-eff-modes" style="color: var(--data-4);">1.99</strong></span>
+            <span class="readout-item">unCLIP eᴴ: <strong id="unclip-eff-modes" style="color: var(--data-1);">3.49</strong></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="canvas-box tall">
+        <canvas id="guidance-canvas"></canvas>
+      </div>
+      <div class="viz-subtitle">
+        论文 Section 5.5 的 AVA 美学研究也验证了这一机制（512 条 GPT-3 艺术提示词，共 2,048 张图）：提高引导尺度能同时提升 GLIDE 与 unCLIP 的美学评分，但唯有 unCLIP 的分布覆盖率（Recall）几乎毫不下降。
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 05: VARIATIONS, SLERP & TEXT DIFFS -->
+  <section id="sec-manipulations" class="reveal">
+    <div class="dossier-bar">
+      <div class="dossier-left">
+        <span class="dossier-pill">05 · 零样本图像编辑</span>
+        <span class="dossier-meta">双分潜变量 (z_i, x_T) · DDIM 反演 · 球面线性插值 SLERP</span>
+      </div>
+      <span class="dossier-meta">EQ. (7)–(10)</span>
+    </div>
+
+    <h2 class="section-title">图像变体、渐变融合与文本差分编辑：双分潜变量的魔法</h2>
+    <p class="section-lead">
+      任意一张真实照片 x 都可以被拆解为“语义身份 z_i”与“像素级残差布局 x_T”，分别调控它们就能实现无需微调的零样本图像操控。
+    </p>
+
+    <p class="prose">
+      通过将确定性 DDIM 采样器从 <var>t = 0</var> 逆向运行到 <var>t = T</var>（DDIM Inversion，以 <var>z<sub>i</sub></var> 为条件），我们可以反推出能近乎还原原图布局的 64×64×3 初始噪声图 <var>x<sub>T</sub></var>（注：由于离散步长近似，实为接近重建而非完美无损还原）。配合 DDIM 的随机性旋钮 <var>η ∈ [0, 1]</var>：
+    </p>
+
+    <div class="math-card">
+      <div class="math-expr">
+        <var>x<sub>t−1</sub></var> = √<span style="text-decoration: overline;"><var>α</var></span><sub><var>t−1</var></sub> <var>x̂</var><sub>0</sub> + √(1 − <span style="text-decoration: overline;"><var>α</var></span><sub><var>t−1</var></sub> − <var>σ<sub>t</sub></var>²) <var>ϵ̂</var> + <var>σ<sub>t</sub></var> <var>ξ</var>,
+        &nbsp;&nbsp;
+        <var>σ<sub>t</sub></var> = <var>η</var> · √((1 − <span style="text-decoration: overline;"><var>α</var></span><sub><var>t−1</var></sub>)/(1 − <span style="text-decoration: overline;"><var>α</var></span><sub><var>t</var></sub>)) · √(1 − <span style="text-decoration: overline;"><var>α</var></span><sub><var>t</var></sub>/<span style="text-decoration: overline;"><var>α</var></span><sub><var>t−1</var></sub>)
+      </div>
+      <span class="math-num">公式 (7)–(8) · η 控制的随机变体采样</span>
+    </div>
+
+    <!-- Interactive Demo 5A: DDIM Inversion & Variations -->
+    <div class="interactive-card">
+      <div class="viz-header">
+        <div>
+          <h3 class="viz-title">交互演示 5A · DDIM 反演轨迹与随机性 η 对变体发散度的影响</h3>
+          <div class="viz-subtitle">琥珀色虚线为反演路径 (t=0→250)，14 条青绿色曲线为反向解码轨迹；把 x₀ 拖入空白间隙可观察反演误差骤增</div>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-primary" onclick="rerollVariations()">重新注入随机噪声 ξ</button>
+        </div>
+      </div>
+
+      <div class="controls-grid">
+        <div class="control-field">
+          <div class="control-label-row">
+            <label class="control-label" for="slider-eta">随机性旋钮 η (0=确定性还原, 1=完全随机变体)</label>
+            <span class="control-readout" id="readout-eta">η = 0.30</span>
+          </div>
+          <input type="range" id="slider-eta" min="0" max="1" step="0.02" value="0.30" oninput="onEtaSlider(this.value)">
+        </div>
+        <div class="control-field">
+          <div class="control-label-row">
+            <label class="control-label" for="slider-x0">输入图像特征位置 x₀（四个高频模式中心：-1.5, -0.5, +0.56, +1.5）</label>
+            <span class="control-readout" id="readout-x0">x₀ = 0.56</span>
+          </div>
+          <input type="range" id="slider-x0" min="-1.8" max="1.8" step="0.02" value="0.56" oninput="onX0Slider(this.value)">
+        </div>
+      </div>
+
+      <div class="readout-bar">
+        <span class="readout-item">η = 0 反演重建误差: <strong id="inv-error-val">0.0058</strong></span>
+        <span class="readout-item">留在原模式的解码路径占比: <strong id="inv-stay-pct">93%</strong></span>
+      </div>
+
+      <div class="canvas-box">
+        <canvas id="variation-canvas"></canvas>
+      </div>
+    </div>
+
+    <!-- Interactive Demo 5B: SLERP vs Lerp & Text Diffs -->
+    <div class="interactive-card">
+      <div class="viz-header">
+        <div>
+          <h3 class="viz-title">交互演示 5B · 球面线性插值 (SLERP) 与文本差分编辑 (Text Diffs)</h3>
+          <div class="viz-subtitle">CLIP 嵌入位于单位球面上，直接线性插值会导致向量模长塌缩进入“分布外”区域（90°中点处模长仅 0.707）</div>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-active" id="btn-mode-textdiff" onclick="setSlerpMode('textdiff')">文本差分: z_i → z_d</button>
+          <button type="button" class="btn" id="btn-mode-blend" onclick="setSlerpMode('blend')">双图融合: z_i1 → z_i2</button>
+        </div>
+      </div>
+
+      <div class="math-card" style="margin: 0;">
+        <div class="math-expr">
+          slerp(<var>a</var>, <var>b</var>, <var>θ</var>) =
+          <span class="frac"><span class="frac-num">sin((1−<var>θ</var>)<var>Ω</var>)</span><span class="frac-den">sin <var>Ω</var></span></span> <var>a</var> +
+          <span class="frac"><span class="frac-num">sin(<var>θΩ</var>)</span><span class="frac-den">sin <var>Ω</var></span></span> <var>b</var>,
+          &nbsp;&nbsp;
+          <var>z<sub>d</sub></var> = norm(<var>z<sub>t</sub></var> − <var>z</var><sub><var>t</var>0</sub>)
+        </div>
+        <span class="math-num">公式 (9)–(10) · 恒定模长球面旋转</span>
+      </div>
+
+      <div class="controls-grid">
+        <div class="control-field">
+          <div class="control-label-row">
+            <label class="control-label" for="slider-theta">插值进度 θ (Text Diff 常用 0.25–0.50)</label>
+            <span class="control-readout" id="readout-theta">θ = 0.40</span>
+          </div>
+          <input type="range" id="slider-theta" min="0" max="1" step="0.01" value="0.40" oninput="onThetaSlider(this.value)">
+        </div>
+        <div class="control-field">
+          <div class="control-label-row">
+            <label class="control-label" for="slider-omega">两向量夹角 Ω</label>
+            <span class="control-readout" id="readout-omega">90°</span>
+          </div>
+          <input type="range" id="slider-omega" min="15" max="150" step="1" value="90" oninput="onOmegaSlider(this.value)">
+        </div>
+      </div>
+
+      <div class="split-layout">
+        <div class="canvas-box">
+          <canvas id="slerp-canvas"></canvas>
+        </div>
+        <div class="aside-box" style="margin: 0;">
+          <div class="aside-title">实时几何对比读数</div>
+          <div class="pipe-kv-list">
+            <div class="pipe-kv"><span>SLERP 模长 ‖z_θ‖</span><span id="slerp-norm" style="color: var(--data-3);">1.000</span></div>
+            <div class="pipe-kv"><span>线性插值 (Lerp) 模长</span><span id="lerp-norm" style="color: var(--data-4);">0.721</span></div>
+            <div class="pipe-kv"><span>与起始向量余弦 cos</span><span id="slerp-cos-a">0.809</span></div>
+            <div class="pipe-kv"><span>与目标向量余弦 cos</span><span id="slerp-cos-b">0.588</span></div>
+          </div>
+          <p style="font-size: 0.88rem; margin: var(--space-md) 0 0; color: var(--on-surface-variant);" id="slerp-note">
+            在文本差分模式中，固定原图反演出的 x_T（η=0）即可锚定构图，仅让 θ 在 0.25–0.50（琥珀色扇区）内旋转，把“普通猫照片”无缝改为“赛亚人动漫猫”。超过 0.50 会把差分向量推离真实图像分布。
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 06: PROBING, RESULTS, LIMITATIONS & PROVENANCE -->
+  <section id="sec-eval" class="reveal">
+    <div class="dossier-bar">
+      <div class="dossier-left">
+        <span class="dossier-pill">06 · 探针、评测与边界</span>
+        <span class="dossier-meta">CLIP 可解释性探针 · TABLE 1 &amp; 2 · 三大缺陷与纠偏</span>
+      </div>
+      <span class="dossier-meta">SECTION 4, 5, 7</span>
+    </div>
+
+    <h2 class="section-title">用解码器反窥 CLIP、全面基准对比与三大局限性</h2>
+    <p class="section-lead">
+      把解码器当作“可视化显微镜”，能直观看到 CLIP 在抗文字攻击与主成分分层上的真实特性；同时论文也坦诚记录了单一向量瓶颈带来的三大失败模式。
+    </p>
+
+    <!-- Interactive PCA Coarse-to-Fine & Typographic Attack -->
+    <div class="interactive-card">
+      <div class="viz-header">
+        <div>
+          <h3 class="viz-title">交互演示 6 · 用解码器剖析 CLIP：PCA 粗到细重建 &amp; 排版攻击实验</h3>
+          <div class="viz-subtitle">切换下方 PCA 主成分截断数目，观察自回归先验按特征值降序生成画面时，各阶成分分别编码了什么</div>
+        </div>
+      </div>
+
+      <div class="pca-stages" id="pca-stages">
+        <button type="button" class="pca-stage-btn active" onclick="selectPcaStage(0)">
+          <span class="index-num">K = 20–40</span>
+          <div style="font-weight: 600; font-size: 0.9rem;">宏观场景与容器</div>
+        </button>
+        <button type="button" class="pca-stage-btn" onclick="selectPcaStage(1)">
+          <span class="index-num">K = 80–120</span>
+          <div style="font-weight: 600; font-size: 0.9rem;">色彩布局与主体雏形</div>
+        </button>
+        <button type="button" class="pca-stage-btn" onclick="selectPcaStage(2)">
+          <span class="index-num">K = 160–200</span>
+          <div style="font-weight: 600; font-size: 0.9rem;">明确物体类别（番茄/瓶子）</div>
+        </button>
+        <button type="button" class="pca-stage-btn" onclick="selectPcaStage(3)">
+          <span class="index-num">K = 320 / 1024</span>
+          <div style="font-weight: 600; font-size: 0.9rem;">精确几何与完整语义</div>
+        </button>
+      </div>
+
+      <div class="split-layout">
+        <div class="aside-box" style="margin: 0;" id="pca-detail-panel">
+          <div class="aside-title">PCA 主成分 K = 20–40 解码表现</div>
+          <p style="margin: 0; font-size: 0.93rem;">
+            固定同一个 DDIM 随机噪声种子，仅将 <var>z<sub>i</sub></var> 投影到前 20–40 个主成分上再解码：此时画面已经确定了“桌上的食物与容器”这类最宽泛的场景语义，相当于 AR 先验最初生成的几十个高方差 Token。
+          </p>
+        </div>
+
+        <div class="aside-box" style="margin: 0; border-top-color: var(--data-4);">
+          <div class="aside-title" style="color: var(--data-4);">排版攻击（Typographic Attack）真相</div>
+          <p style="margin: 0; font-size: 0.9rem;">
+            在青苹果上贴一张写着“iPod”的纸条，CLIP 分类概率会错判为 <strong>99.98% iPod</strong>（0.02% 青苹果）；但把同一个 <var>z<sub>i</sub></var> 交给解码器重绘，几乎每次画出的依然是<strong>苹果而非 iPod</strong>（在“Pizza”攻击上 SAM 训练版 CLIP 本身就更抗干扰：94.33% 苹果 vs 5.66% 披萨）。文字并没有抹除苹果语义，只是劫持了分类点积。
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tables 1 & 2 -->
+    <div class="equal-split">
+      <div>
+        <h3 class="subhead" style="margin-top: 0;">Table 1 · 1,000 条 MS-COCO 人类盲测对比 (unCLIP vs GLIDE)</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>unCLIP 先验类型</th>
+                <th class="num">写实度胜率</th>
+                <th class="num">图文贴合度</th>
+                <th class="num">4×4 网格多样性</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>自回归先验 (AR)</td>
+                <td class="num">47.1% ± 3.1%</td>
+                <td class="num">41.1% ± 3.0%</td>
+                <td class="num">62.6% ± 3.0%</td>
+              </tr>
+              <tr class="row-highlight">
+                <td>扩散先验 (Diffusion)</td>
+                <td class="num">48.9% ± 3.1%</td>
+                <td class="num">45.3% ± 3.0%</td>
+                <td class="num">70.5% ± 2.8%</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p style="font-size: 0.85rem; color: var(--on-surface-variant); margin-top: var(--space-xs);">
+          注：50% 代表平手。即便把 GLIDE 引导尺度调低到 s=2.0 追近写实度，其 16 宫格多样性仍明显逊于 unCLIP。
+        </p>
+      </div>
+
+      <div>
+        <h3 class="subhead" style="margin-top: 0;">Table 2 · 零样本 MS-COCO 256×256 FID（越低越好）</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>模型</th>
+                <th class="num">Zero-shot FID</th>
+                <th class="num">去重过滤版 FID</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>DALL-E (初代 VQ-VAE)</td>
+                <td class="num">~28</td>
+                <td class="num">—</td>
+              </tr>
+              <tr>
+                <td>LAFITE (零样本)</td>
+                <td class="num">26.94</td>
+                <td class="num">—</td>
+              </tr>
+              <tr>
+                <td>GLIDE (同款 3.5B 主干)</td>
+                <td class="num">12.24</td>
+                <td class="num">12.89</td>
+              </tr>
+              <tr>
+                <td>Make-A-Scene (零样本)</td>
+                <td class="num">—</td>
+                <td class="num">11.84</td>
+              </tr>
+              <tr>
+                <td>unCLIP (AR 先验)</td>
+                <td class="num">10.63</td>
+                <td class="num">11.08</td>
+              </tr>
+              <tr class="row-highlight">
+                <td>unCLIP (扩散先验, s=1.25)</td>
+                <td class="num">10.39</td>
+                <td class="num">10.87</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Three Failure Modes -->
+    <h3 class="subhead">三大核心局限性（Section 7）与 Latent Diffusion 对比</h3>
+    <div class="three-col">
+      <div class="figure-card">
+        <div class="index-num">LIMITATION 01</div>
+        <h4 style="margin: var(--space-xs) 0;">属性绑定失效（Attribute Binding）</h4>
+        <p style="margin: 0; font-size: 0.9rem; color: var(--on-surface-variant);">
+          面对“红立方体在蓝立方体之上”时，unCLIP 比 GLIDE 更常把颜色或大小弄混。单一 1,024 维 CLIP 向量并未将颜色显式绑定到各自对象，且解码器保留的 GLIDE 文本旁路也未能挽救这一瓶颈。
+        </p>
+      </div>
+      <div class="figure-card">
+        <div class="index-num">LIMITATION 02</div>
+        <h4 style="margin: var(--space-xs) 0;">文字渲染拼写错乱</h4>
+        <p style="margin: 0; font-size: 0.9rem; color: var(--on-surface-variant);">
+          生成“写着 deep learning 的牌子”常出现乱码。CLIP 嵌入不擅长精确编码逐字母拼写，叠加 BPE 子词分词器会把单词切块，迫使模型只能死记训练集中出现过的整块词形。
+        </p>
+      </div>
+      <div class="figure-card">
+        <div class="index-num">LIMITATION 03</div>
+        <h4 style="margin: var(--space-xs) 0;">拥挤复杂场景细节模糊</h4>
+        <p style="margin: 0; font-size: 0.9rem; color: var(--on-surface-variant);">
+          如“高画质时代广场照片”中的微小牌匾和人群容易糊成一团，根源在于基础解码器先在 64×64 低分辨率下成图，之后仅靠无文本条件的纯卷积超分网络放大。
+        </p>
+      </div>
+    </div>
+
+    <div class="aside-box">
+      <div class="aside-title">与 Latent Diffusion（Stable Diffusion 基础）的本质差异 · 安全性与版本说明</div>
+      <p style="margin: 0; font-size: 0.92rem;">
+        比 unCLIP 早四个月发表的 <strong>Latent Diffusion</strong> 在像素自编码器压缩出的 <strong>2D 空间网格潜空间</strong>上做扩散，天然保留局部几何与排版位置；而 unCLIP 使用的是<strong>非空间化的单条 1,024 维 CLIP 向量</strong>，以牺牲空间绑定精度换取了强语义可控性、零样本文本差分编辑与引导下的高多样性。同时论文警示更高的写实度降低了造假门槛（完整风险见 Mishkin et al., 2022 DALL-E 2 Preview 系统卡）。
+      </p>
+    </div>
+
+    <!-- Collapsible Pseudocode & Provenance Corrections -->
+    <details class="dossier-details">
+      <summary>
+        <span>展开查看：推理 / 变体 / 文本差分伪代码，以及论文细节勘误与来源考据</span>
+        <span class="dossier-meta">PSEUDOCODE &amp; PROVENANCE</span>
+      </summary>
+      <div class="code-panel"># 1. 文生图 1024×1024 推理链 (Paper Models, App. C)
+z_t   = clip_text(y)                                # [1024] 冻结 CLIP 文本向量
+cands = [diffusion_prior.sample(y, z_t, steps=64)   # [1024] 64 步 Analytic-DPM
+         for _ in range(2)]
+z_i   = max(cands, key=lambda z: dot(z, z_t))       # Best-of-two 挑选最大点积
+x64   = decoder.sample(z_i, y, steps=250, guidance=s) # [3, 64, 64] 3.5B U-Net (500 passes)
+x256  = up1.sample(x64, steps=27)                   # [3, 256, 256] 700M ADMNet (DDIM)
+x1024 = up2.sample(x256, steps=15)                  # [3, 1024, 1024] 300M ADMNet (DDIM)
+
+# 2. 真实图像变体生成 (Sec. 3.1)
+z_i   = clip_image(x)                               # [1024] 冻结 CLIP 图像向量
+x_T   = ddim_invert(decoder, x, cond=z_i)           # [3, 64, 64] 近似反演 (249/250 steps)
+x_var = decoder.sample(z_i, x_T=x_T, eta=0.5)       # Eq. (7)-(8); eta=0 近似还原原图
+
+# 3. 零样本 Text Diff 编辑 (Sec. 3.3)
+z_d   = normalize(clip_text(y_new) - clip_text(y_now)) # Eq. (10)
+for th in linspace(0, 0.5, 6):
+    z_th = slerp(z_i, z_d, th)                      # Eq. (9) 保持单位模长 1.0
+    out  = decoder.sample(z_th, x_T=x_T, eta=0)     # 固定 x_T 锚定布局</div>
+
+      <div style="margin-top: var(--space-md); font-size: 0.9rem; color: var(--on-surface-variant);">
+        <p style="margin: 0 0 var(--space-xs);"><strong>原论文两处细节勘误与版本区分：</strong></p>
+        <p style="margin: 0 0 var(--space-xs);">
+          (1) 论文图 5 题注称 DDIM 反演可“完美重建（perfectly reconstruct）”输入图像，但实际引用来源 Dhariwal &amp; Nichol (2021) 附录 F 明确指出离散步长反演只是近似，只能得到“合理重建（reasonable reconstructions）”。
+        </p>
+        <p style="margin: 0 0 var(--space-xs);">
+          (2) 第 5.1 节写 CLIP 图像嵌入训练时丢弃率为 5%，而第 2.1 节写图像嵌入丢弃 10%、文本丢弃 50%——若两者独立，10% × 50% = 5% 正好对应“保留文本但丢失图像嵌入”的条件分支，两处一致。
+        </p>
+        <p style="margin: 0;">
+          (3) <strong>论文模型 vs 生产版 DALL-E 2：</strong>文中所有 Table 1–3 与 FID 数据均来自 5.5B 论文实验模型；生产版 DALL-E 2（论文图 1 展示图）采用了美感与安全过滤后的更大数据集、局部架构修改及内绘（Inpainting）防记忆机制。
+        </p>
+      </div>
+    </details>
+  </section>
+
+  <!-- FOOTER / SOURCES -->
+  <footer style="border-top: var(--section-rule); padding-top: var(--space-md); font-size: 0.85rem; color: var(--on-surface-variant);">
+    <div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-sm);">
+      <span>参考来源：Ramesh 等人《Hierarchical Text-Conditional Image Generation with CLIP Latents》(arXiv:2204.06125, OpenAI 2022)、IntuitivePapers.ai unCLIP 技术解析、AssemblyAI DALL-E 2 架构指南、CREATIS MYRIAD 综述，以及 Nichol 等人 (GLIDE)、Radford 等人 (CLIP)、Liang 等人 (Modality Gap)、Song 等人 (DDIM)、Dhariwal &amp; Nichol (ADM / DDIM Inversion)、Ho &amp; Salimans (CFG)。</span>
+    </div>
+  </footer>
+
+</main>
+
+<script>
+// Resolve CSS variables cleanly for Canvas 2D rendering (zero hardcoded hex in JS)
+function cssVar(name) {
+  const val = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  return val || `#17181a`;
+}
+
+const PAL = {};
+function refreshPalette() {
+  PAL.bg = cssVar(`--background`);
+  PAL.card = cssVar(`--surface-container-low`);
+  PAL.panel = cssVar(`--surface-container`);
+  PAL.ink = cssVar(`--on-surface`);
+  PAL.muted = cssVar(`--on-surface-variant`);
+  PAL.grid = cssVar(`--outline-variant`);
+  PAL.primary = cssVar(`--primary`);
+  PAL.secondary = cssVar(`--secondary`);
+  PAL.tertiary = cssVar(`--tertiary`);
+  PAL.goldFill = cssVar(`--primary-container`);
+  PAL.data1 = cssVar(`--data-1`);
+  PAL.data2 = cssVar(`--data-2`);
+  PAL.data3 = cssVar(`--data-3`);
+  PAL.data4 = cssVar(`--data-4`);
+  PAL.context = cssVar(`--data-context`);
+}
+
+function setupCanvas(id) {
+  const canvas = document.getElementById(id);
+  if (!canvas) return null;
+  const rect = canvas.parentElement ? canvas.parentElement.getBoundingClientRect() : canvas.getBoundingClientRect();
+  const w = Math.max(240, Math.floor(rect.width));
+  const h = Math.max(110, Math.floor(rect.height));
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+    canvas.width = w * dpr;
+    canvas.height = h * dpr;
+  }
+  const ctx = canvas.getContext(`2d`);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { canvas, ctx, w, h };
+}
+
+// ============================================================
+// DEMO 1: CLIP Matrix & 4-Sample Semantic Bottle
+// ============================================================
+const clipLabels = [`戴帽柯基`, `热气浓汤`, `夜色灯塔`, `霓虹街景`];
+const clipScores = [
+  [0.89, 0.14, 0.08, 0.11],
+  [0.12, 0.91, 0.09, 0.07],
+  [0.06, 0.10, 0.87, 0.18],
+  [0.11, 0.08, 0.16, 0.90]
+];
+let selectedClipCell = [0, 0];
+let bottleSeed = 1;
+
+function initClipMatrix() {
+  const grid = document.getElementById(`clip-matrix`);
+  if (!grid) return;
+  grid.innerHTML = ``;
+  // Corner header
+  const corner = document.createElement(`div`);
+  corner.className = `clip-cell header-cell`;
+  corner.textContent = `图 \\ 文`;
+  grid.appendChild(corner);
+
+  clipLabels.forEach((lbl) => {
+    const h = document.createElement(`div`);
+    h.className = `clip-cell header-cell`;
+    h.textContent = lbl;
+    grid.appendChild(h);
+  });
+
+  clipLabels.forEach((rowLbl, r) => {
+    const rh = document.createElement(`div`);
+    rh.className = `clip-cell header-cell`;
+    rh.textContent = rowLbl;
+    grid.appendChild(rh);
+
+    clipLabels.forEach((_, c) => {
+      const btn = document.createElement(`button`);
+      btn.type = `button`;
+      const isMatch = r === c;
+      const isSel = selectedClipCell[0] === r && selectedClipCell[1] === c;
+      btn.className = `clip-cell ${isMatch ? `match-high` : `match-low`} ${isSel ? `selected-cell` : ``}`;
+      btn.textContent = clipScores[r][c].toFixed(2);
+      btn.onclick = function() { selectClipCell(r, c); };
+      grid.appendChild(btn);
+    });
+  });
+  updateClipPairReadout();
+}
+
+function selectClipCell(r, c) {
+  selectedClipCell = [r, c];
+  initClipMatrix();
+}
+
+function updateClipPairReadout() {
+  const box = document.getElementById(`clip-pair-readout`);
+  if (!box) return;
+  const [r, c] = selectedClipCell;
+  const score = clipScores[r][c].toFixed(2);
+  if (r === c) {
+    box.innerHTML = `<strong>正样本对（图像「${clipLabels[r]}」× 文本「${clipLabels[c]}」）：</strong> 余弦相似度 <strong>${score}</strong>。对比损失将其作为对角线正例，梯度在单位超球面上拉近两者夹角。`;
+  } else {
+    box.innerHTML = `<strong>负样本对（图像「${clipLabels[r]}」× 文本「${clipLabels[c]}」）：</strong> 余弦相似度 <strong>${score}</strong>。对比损失将其作为批内干扰项（N²−N 对），梯度把两向量向球面反方向推远。`;
+  }
+}
+
+function resampleClipBottle() {
+  bottleSeed = (bottleSeed + 1) % 1000;
+  drawClipBottle();
+}
+
+function drawClipBottle() {
+  const setup = setupCanvas(`clip-bottle-canvas`);
+  if (!setup) return;
+  const { ctx, w, h } = setup;
+  ctx.clearRect(0, 0, w, h);
+
+  const cols = 4;
+  const pad = 12;
+  const boxW = (w - pad * (cols + 1)) / cols;
+  const boxH = h - 42;
+
+  for (let i = 0; i < cols; i++) {
+    const x = pad + i * (boxW + pad);
+    const y = 14;
+    const rng = Math.sin((bottleSeed * 17 + i * 31) * 12.9898) * 43758.5453;
+    const frac = rng - Math.floor(rng);
+
+    // Card frame
+    ctx.fillStyle = PAL.card;
+    ctx.strokeStyle = PAL.grid;
+    ctx.lineWidth = 1;
+    ctx.fillRect(x, y, boxW, boxH);
+    ctx.strokeRect(x, y, boxW, boxH);
+
+    // Varying background tint (lighting/background clutter NOT in z_i)
+    ctx.fillStyle = i % 2 === 0 ? PAL.panel : PAL.bg;
+    ctx.fillRect(x + 4, y + 4, boxW - 8, boxH - 8);
+
+    // Varying pose (left/right facing & height offset)
+    const dir = frac > 0.5 ? 1 : -1;
+    const cx = x + boxW / 2 + (frac - 0.5) * 10;
+    const cy = y + boxH * 0.58;
+    const r = Math.min(boxW, boxH) * 0.22;
+
+    // Shadow direction varies
+    ctx.fillStyle = PAL.context;
+    ctx.beginPath();
+    ctx.ellipse(cx + dir * 6, cy + r * 0.95, r * 0.9, r * 0.25, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Corgi head (semantic content preserved in z_i)
+    ctx.fillStyle = PAL.data2;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Ears
+    ctx.beginPath();
+    ctx.moveTo(cx - r * 0.7, cy - r * 0.4);
+    ctx.lineTo(cx - r * 0.95, cy - r * 1.25);
+    ctx.lineTo(cx - r * 0.2, cy - r * 0.8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(cx + r * 0.7, cy - r * 0.4);
+    ctx.lineTo(cx + r * 0.95, cy - r * 1.25);
+    ctx.lineTo(cx + r * 0.2, cy - r * 0.8);
+    ctx.closePath();
+    ctx.fill();
+
+    // Party hat (semantic attribute preserved, tilt varies)
+    ctx.fillStyle = PAL.data1;
+    const tilt = (frac - 0.5) * 8;
+    ctx.beginPath();
+    ctx.moveTo(cx - r * 0.45, cy - r * 0.8);
+    ctx.lineTo(cx + tilt, cy - r * 1.85);
+    ctx.lineTo(cx + r * 0.45, cy - r * 0.8);
+    ctx.closePath();
+    ctx.fill();
+
+    // Eyes oriented left or right (pose NOT stored in z_i)
+    ctx.fillStyle = PAL.ink;
+    ctx.beginPath();
+    ctx.arc(cx + dir * r * 0.25 - r * 0.2, cy - r * 0.1, 2.2, 0, Math.PI * 2);
+    ctx.arc(cx + dir * r * 0.25 + r * 0.2, cy - r * 0.1, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Caption below box
+    ctx.fillStyle = PAL.muted;
+    ctx.font = `11px "Geist Mono", monospace`;
+    ctx.textAlign = `center`;
+    ctx.fillText(`Draw #${i + 1}`, x + boxW / 2, h - 8);
+  }
+}
+
+// ============================================================
+// DEMO 2: 5-Stage Pipeline Explorer & Data Flow Animation
+// ============================================================
+const pipelineStages = [
+  {
+    kicker: `STAGE 01 · 冻结编码器`,
+    title: `CLIP 文本编码器（24 层因果 Transformer）`,
+    desc: `将输入提示词 y 分词为最长 256 个 BPE Token，通过宽度 1,024 的 24 层因果 Transformer 计算，输出 L2 归一化的 1,024 维文本嵌入 z_t。整个 unCLIP 训练期间 CLIP 权重完全冻结，不接收任何梯度更新。`,
+    kvs: [
+      [`输出张量形状`, `[1, 1024] (单位向量)`],
+      [`网络结构`, `24 层因果 Transformer · 宽度 1024`],
+      [`预训练规模`, `6.5 亿图文对 (SAM ρ=0.1)`],
+      [`推理前向次数`, `1 次 (冻结查表)`]
+    ]
+  },
+  {
+    kicker: `STAGE 02 · 1B 扩散先验`,
+    title: `Diffusion Prior（10 亿参数 Decoder-only Transformer）`,
+    desc: `读取 260 位输入序列（256 编码文本 + z_t + 时间步 t + 17.2× 缩放后加噪的 z_i^(t) + 查询槽），直接以均方误差预测干净的 z_i（公式 4）。推理时运行 64 步 Analytic-DPM 两次，保留与 z_t 点积更大的候选向量。`,
+    kvs: [
+      [`参数量 / 宽度`, `1B · 24 层 · 宽度 2048 · 32 头`],
+      [`训练超参`, `60 万步 · Batch 4096 · lr 1.1e-4`],
+      [`条件丢弃`, `10% 概率丢弃文本条件`],
+      [`推理计算`, `64 步 × 2 候选 = 128 次前向`]
+    ]
+  },
+  {
+    kicker: `STAGE 03 · 3.5B 扩散解码器`,
+    title: `64×64 改进型 GLIDE 扩散解码器`,
+    desc: `主干为 2.3B U-Net（512 基础通道，在 32×32/16×16/8×8 层含自注意力）配 1.2B 文本编码器。z_i 通过两路注入：加到时间步嵌入上，并映射为 4 个额外上下文 Token 拼到 256 文本 Token 之后（共 260 条目）。仅此处启用无分类器引导 CFG。`,
+    kvs: [
+      [`参数量`, `3.5B (2.3B U-Net + 1.2B 文本)`],
+      [`训练超参`, `80 万步 · Batch 2048 · lr 1.2e-4`],
+      [`独立丢弃率`, `z_i 丢 10%, 文本丢 50%`],
+      [`推理计算`, `250 步引导 = 500 次前向`]
+    ]
+  },
+  {
+    kicker: `STAGE 04 · 700M 一级超分`,
+    title: `64×64 → 256×256 纯卷积 ADMNet 上采样器`,
+    desc: `移除全部注意力层以消除二次方显存开销，训练时在 1/4 目标尺寸裁剪块（64×64）上训练，推理时直接泛化到全图。为适应 64×64 解码产物的轻微瑕疵，低清输入刻意施加了 3×3 高斯模糊（σ=0.6）。`,
+    kvs: [
+      [`参数量 / 结构`, `700M · 320 通道 · 深度 3 (纯卷积)`],
+      [`噪声调度`, `余弦调度 (Cosine Schedule)`],
+      [`文本条件`, `无（实验表明文本无益于超分）`],
+      [`推理计算`, `27 步无引导 DDIM`]
+    ]
+  },
+  {
+    kicker: `STAGE 05 · 300M 二级超分`,
+    title: `256×256 → 1024×1024 纯卷积 ADMNet 上采样器`,
+    desc: `同样采用无注意力机制的纯卷积 ADMNet，在 256×256 随机裁剪块上训练。为增强高频锐度与抗伪影能力，低清输入采用 BSR（盲超分退化：随机模糊、缩放、噪声与 JPEG 压缩）处理，将图像细节定格至 1024×1024。`,
+    kvs: [
+      [`参数量 / 结构`, `300M · 192 通道 · 深度 2 (纯卷积)`],
+      [`噪声调度`, `线性调度 (Linear Schedule)`],
+      [`退化增强`, `BSR 盲超分退化`],
+      [`推理计算`, `15 步无引导 DDIM`]
+    ]
+  }
+];
+
+let activePipeStage = 0;
+let pipePlaying = false;
+let pipeAnimId = null;
+let pipeProgress = 0;
+
+function selectPipelineStage(idx) {
+  activePipeStage = idx;
+  const nodes = document.querySelectorAll(`#pipeline-track .pipe-node`);
+  nodes.forEach((n, i) => {
+    n.classList.toggle(`is-selected`, i === idx);
+  });
+  const data = pipelineStages[idx];
+  const kicker = document.getElementById(`pipe-detail-kicker`);
+  const title = document.getElementById(`pipe-detail-title`);
+  const desc = document.getElementById(`pipe-detail-desc`);
+  const kvBox = document.getElementById(`pipe-detail-kv`);
+  if (kicker) kicker.textContent = data.kicker;
+  if (title) title.textContent = data.title;
+  if (desc) desc.textContent = data.desc;
+  if (kvBox) {
+    kvBox.innerHTML = data.kvs.map(([k, v]) =>
+      `<div class="pipe-kv"><span>${k}</span><span>${v}</span></div>`
+    ).join(``);
+  }
+  drawPipelineFlow();
+}
+
+function togglePipelinePlay() {
+  pipePlaying = !pipePlaying;
+  const btn = document.getElementById(`pipe-play-btn`);
+  if (btn) btn.textContent = pipePlaying ? `暂停动画` : `播放推理动画`;
+  if (pipePlaying) {
+    runPipelineLoop();
+  } else if (pipeAnimId) {
+    cancelAnimationFrame(pipeAnimId);
+  }
+}
+
+function stepPipeline() {
+  pipePlaying = false;
+  const btn = document.getElementById(`pipe-play-btn`);
+  if (btn) btn.textContent = `播放推理动画`;
+  if (pipeAnimId) cancelAnimationFrame(pipeAnimId);
+  const next = (activePipeStage + 1) % 5;
+  pipeProgress = next / 4;
+  selectPipelineStage(next);
+}
+
+function resetPipeline() {
+  pipePlaying = false;
+  const btn = document.getElementById(`pipe-play-btn`);
+  if (btn) btn.textContent = `播放推理动画`;
+  if (pipeAnimId) cancelAnimationFrame(pipeAnimId);
+  pipeProgress = 0;
+  selectPipelineStage(0);
+}
+
+function runPipelineLoop() {
+  if (!pipePlaying) return;
+  pipeProgress += 0.004;
+  if (pipeProgress > 1) pipeProgress = 0;
+  const stage = Math.min(4, Math.floor(pipeProgress * 4.99));
+  if (stage !== activePipeStage) {
+    selectPipelineStage(stage);
+  } else {
+    drawPipelineFlow();
+  }
+  pipeAnimId = requestAnimationFrame(runPipelineLoop);
+}
+
+function drawPipelineFlow() {
+  const setup = setupCanvas(`pipeline-flow-canvas`);
+  if (!setup) return;
+  const { ctx, w, h } = setup;
+  ctx.clearRect(0, 0, w, h);
+
+  const padX = Math.max(36, w * 0.08);
+  const yMain = 42;
+  const yBypass = 82;
+  const xs = [0, 1, 2, 3, 4].map((i) => padX + (i / 4) * (w - padX * 2));
+  const labels = [`y → z_t`, `z_t → z_i`, `z_i+y → 64²`, `64² → 256²`, `256² → 1024²`];
+
+  // Base horizontal line
+  ctx.strokeStyle = PAL.grid;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(xs[0], yMain);
+  ctx.lineTo(xs[4], yMain);
+  ctx.stroke();
+
+  // Amber dashed GLIDE caption bypass (Stage 0 -> Stage 2)
+  ctx.save();
+  ctx.strokeStyle = PAL.data2;
+  ctx.lineWidth = 2;
+  ctx.setLineDash([5, 4]);
+  ctx.beginPath();
+  ctx.moveTo(xs[0], yMain + 8);
+  ctx.quadraticCurveTo(xs[0], yBypass, xs[0] + 24, yBypass);
+  ctx.lineTo(xs[2] - 24, yBypass);
+  ctx.quadraticCurveTo(xs[2], yBypass, xs[2], yMain + 8);
+  ctx.stroke();
+  ctx.restore();
+
+  ctx.fillStyle = PAL.tertiary;
+  ctx.font = `11px "Noto Sans SC", sans-serif`;
+  ctx.textAlign = `center`;
+  ctx.fillText(`虚线琥珀旁路：Prompt 文本特征同时直达 64×64 解码器`, (xs[0] + xs[2]) / 2, yBypass + 16);
+
+  // Active pulse packet position
+  const packetX = pipePlaying
+    ? xs[0] + pipeProgress * (xs[4] - xs[0])
+    : xs[activePipeStage];
+
+  // Active line fill
+  ctx.strokeStyle = PAL.data1;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(xs[0], yMain);
+  ctx.lineTo(packetX, yMain);
+  ctx.stroke();
+
+  // Nodes
+  xs.forEach((x, i) => {
+    const isSel = i === activePipeStage;
+    ctx.fillStyle = i <= activePipeStage ? PAL.data1 : PAL.card;
+    ctx.strokeStyle = isSel ? PAL.goldFill : PAL.data1;
+    ctx.lineWidth = isSel ? 3 : 2;
+    ctx.beginPath();
+    ctx.arc(x, yMain, isSel ? 9 : 7, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = PAL.muted;
+    ctx.font = `11px "Geist Mono", monospace`;
+    ctx.textAlign = `center`;
+    ctx.fillText(labels[i], x, yMain - 16);
+  });
+
+  // Moving data packet glow
+  ctx.fillStyle = PAL.goldFill;
+  ctx.beginPath();
+  ctx.arc(packetX, yMain, 5, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+// ============================================================
+// DEMO 3A: Modality Gap & Best-of-Two Prior Sampler
+// ============================================================
+const priorPrompts = [
+  { name: `戴派对帽的柯基`, ztAngle: -0.78, ziCenter: 0.42 },
+  { name: `一碗热汤`, ztAngle: -1.15, ziCenter: 0.85 },
+  { name: `夜晚的灯塔`, ztAngle: -0.45, ziCenter: 0.12 }
+];
+let activePromptIdx = 0;
+let useBestOfTwo = true;
+let priorDraws = []; // { angle, dot, droppedAngle }
+
+function selectPriorPrompt(idx) {
+  activePromptIdx = idx;
+  const btns = document.querySelectorAll(`#prior-prompt-btns button`);
+  btns.forEach((b, i) => b.classList.toggle(`btn-active`, i === idx));
+  priorDraws = [];
+  updatePriorReadout();
+  drawPriorSphere();
+}
+
+function toggleBestOfTwo() {
+  useBestOfTwo = !useBestOfTwo;
+  const btn = document.getElementById(`best-of-two-btn`);
+  if (btn) {
+    btn.textContent = useBestOfTwo ? `二选一筛选: 开启` : `二选一筛选: 关闭`;
+    btn.classList.toggle(`btn-active`, useBestOfTwo);
+  }
+}
+
+function resetPriorSamples() {
+  priorDraws = [];
+  updatePriorReadout();
+  drawPriorSphere();
+}
+
+function samplePriorPoint() {
+  const p = priorPrompts[activePromptIdx];
+  const drawOne = () => {
+    const u1 = Math.max(1e-6, Math.random());
+    const u2 = Math.random();
+    const z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+    const ang = p.ziCenter + z * 0.24;
+    const dot = Math.cos(ang - p.ztAngle);
+    return { ang, dot };
+  };
+  const c1 = drawOne();
+  if (useBestOfTwo) {
+    const c2 = drawOne();
+    const kept = c1.dot >= c2.dot ? c1 : c2;
+    const dropped = c1.dot >= c2.dot ? c2 : c1;
+    priorDraws.push({ ang: kept.ang, dot: kept.dot, droppedAng: dropped.ang });
+  } else {
+    priorDraws.push({ ang: c1.ang, dot: c1.dot, droppedAng: null });
+  }
+  if (priorDraws.length > 24) priorDraws.shift();
+  updatePriorReadout();
+  drawPriorSphere();
+}
+
+function updatePriorReadout() {
+  const cnt = document.getElementById(`prior-count`);
+  const dotEl = document.getElementById(`prior-dot`);
+  if (cnt) cnt.textContent = `${priorDraws.length}`;
+  if (dotEl) {
+    dotEl.textContent = priorDraws.length > 0
+      ? priorDraws[priorDraws.length - 1].dot.toFixed(3)
+      : `—`;
+  }
+}
+
+function drawPriorSphere() {
+  const setup = setupCanvas(`prior-sphere-canvas`);
+  if (!setup) return;
+  const { ctx, w, h } = setup;
+  ctx.clearRect(0, 0, w, h);
+
+  const cx = w * 0.5;
+  const cy = h * 0.53;
+  const R = Math.min(w * 0.34, h * 0.39);
+  const p = priorPrompts[activePromptIdx];
+
+  // Unit Sphere Outline
+  ctx.strokeStyle = PAL.grid;
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.arc(cx, cy, R, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Equator ellipse for 3D depth
+  ctx.save();
+  ctx.setLineDash([4, 4]);
+  ctx.beginPath();
+  ctx.ellipse(cx, cy, R, R * 0.28, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+
+  // Text embedding cap (Amber region on left/top)
+  ctx.fillStyle = `rgba(217, 144, 0, 0.14)`;
+  ctx.strokeStyle = PAL.data2;
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.arc(cx, cy, R, -1.45, -0.25);
+  ctx.lineTo(cx, cy);
+  ctx.closePath();
+  ctx.fill();
+
+  // Image embedding cap (Teal region on right)
+  ctx.fillStyle = `rgba(31, 78, 95, 0.12)`;
+  ctx.beginPath();
+  ctx.arc(cx, cy, R, -0.05, 1.15);
+  ctx.lineTo(cx, cy);
+  ctx.closePath();
+  ctx.fill();
+
+  // Modality gap annotation
+  ctx.fillStyle = PAL.muted;
+  ctx.font = `12px "Noto Sans SC", sans-serif`;
+  ctx.textAlign = `center`;
+  ctx.fillText(`模态鸿沟（Modality Gap）`, cx, cy - R - 12);
+  ctx.fillStyle = PAL.tertiary;
+  ctx.fillText(`文本向量球冠 (z_t)`, cx - R * 0.65, cy - R * 0.72);
+  ctx.fillStyle = PAL.data1;
+  ctx.fillText(`图像向量球冠 (z_i)`, cx + R * 0.68, cy + R * 0.78);
+
+  // Chosen z_t point
+  const ztx = cx + Math.cos(p.ztAngle) * R;
+  const zty = cy + Math.sin(p.ztAngle) * R;
+  ctx.fillStyle = PAL.data2;
+  ctx.beginPath();
+  ctx.arc(ztx, zty, 7, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = PAL.ink;
+  ctx.font = `bold 11px "Geist Mono", monospace`;
+  ctx.fillText(`z_t (${p.name})`, ztx - 16, zty - 14);
+
+  // Draw sampled prior points & arcs
+  priorDraws.forEach((d, idx) => {
+    const isLatest = idx === priorDraws.length - 1;
+    const x = cx + Math.cos(d.ang) * R;
+    const y = cy + Math.sin(d.ang) * R;
+
+    if (d.droppedAng !== null) {
+      const dx = cx + Math.cos(d.droppedAng) * R;
+      const dy = cy + Math.sin(d.droppedAng) * R;
+      ctx.strokeStyle = PAL.context;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(dx, dy, 4.5, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // Arc from z_t to z_i
+    ctx.strokeStyle = isLatest ? PAL.data1 : `rgba(31, 78, 95, 0.25)`;
+    ctx.lineWidth = isLatest ? 2 : 1;
+    ctx.beginPath();
+    ctx.moveTo(ztx, zty);
+    ctx.quadraticCurveTo(cx, cy, x, y);
+    ctx.stroke();
+
+    ctx.fillStyle = isLatest ? PAL.data1 : `rgba(31, 78, 95, 0.45)`;
+    ctx.beginPath();
+    ctx.arc(x, y, isLatest ? 6.5 : 4, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  if (priorDraws.length === 0) {
+    ctx.fillStyle = PAL.muted;
+    ctx.font = `13px "Noto Sans SC", sans-serif`;
+    ctx.fillText(`点击上方「采样先验」，观察扩散先验如何将 z_t 跨球面映射为多样的 z_i`, cx, cy + 4);
+  }
+}
+
+// ============================================================
+// DEMO 3B: 17.2x Scaling & Cosine SNR Visualizer
+// ============================================================
+let embScale = 17.2;
+let diffStep = 150;
+let snrPlaying = false;
+let snrAnimId = null;
+
+// Cosine schedule alpha_bar(t) from Improved DDPM
+function alphaBar(t) {
+  const s = 0.008;
+  const f = (x) => Math.pow(Math.cos(((x / 1000 + s) / (1 + s)) * (Math.PI / 2)), 2);
+  return Math.max(1e-6, Math.min(0.9999, f(t) / f(0)));
+}
+
+function snrLinear(t, c) {
+  const ab = alphaBar(t);
+  const sigVar = (c * c) / 1024;
+  return (ab * sigVar) / (1 - ab);
+}
+
+// Fixed deterministic 24-coord mock unit vector slice
+const mockSlice24 = Array.from({ length: 24 }, (_, i) => {
+  const v = Math.sin(i * 1.7 + 0.5) * 0.65 + Math.cos(i * 3.1) * 0.35;
+  return v * 0.042; // ~0.031 RMS unit-norm slice
+});
+const mockNoise24 = Array.from({ length: 24 }, (_, i) => Math.sin(i * 11.3 + 2.1) * 0.72);
+
+function setScalePreset(val) {
+  embScale = val;
+  const sl = document.getElementById(`slider-scale`);
+  if (sl) sl.value = val;
+  document.getElementById(`btn-scale-1`)?.classList.toggle(`btn-active`, val === 1);
+  document.getElementById(`btn-scale-17`)?.classList.toggle(`btn-active`, Math.abs(val - 17.2) < 0.05);
+  updateSnrUI();
+}
+
+function onScaleSlider(val) {
+  embScale = parseFloat(val);
+  document.getElementById(`btn-scale-1`)?.classList.toggle(`btn-active`, Math.abs(embScale - 1) < 0.05);
+  document.getElementById(`btn-scale-17`)?.classList.toggle(`btn-active`, Math.abs(embScale - 17.2) < 0.05);
+  updateSnrUI();
+}
+
+function onStepSlider(val) {
+  diffStep = parseInt(val, 10);
+  updateSnrUI();
+}
+
+function toggleSnrSweep() {
+  snrPlaying = !snrPlaying;
+  const btn = document.getElementById(`snr-play-btn`);
+  if (btn) btn.textContent = snrPlaying ? `暂停扫描` : `自动扫描步数 t`;
+  if (snrPlaying) {
+    sweepSnr();
+  } else if (snrAnimId) {
+    cancelAnimationFrame(snrAnimId);
+  }
+}
+
+function sweepSnr() {
+  if (!snrPlaying) return;
+  diffStep = (diffStep + 4) % 990;
+  if (diffStep < 1) diffStep = 1;
+  const sl = document.getElementById(`slider-step`);
+  if (sl) sl.value = diffStep;
+  updateSnrUI();
+  snrAnimId = requestAnimationFrame(sweepSnr);
+}
+
+function updateSnrUI() {
+  const sigVar = (embScale * embScale) / 1024;
+  const rScale = document.getElementById(`readout-scale`);
+  const rStep = document.getElementById(`readout-step`);
+  if (rScale) rScale.textContent = `${embScale.toFixed(1)}× (单维方差 ${sigVar.toFixed(3)})`;
+  if (rStep) rStep.textContent = `t = ${diffStep}`;
+
+  const snr = snrLinear(diffStep, embScale);
+  const db = 10 * Math.log10(snr);
+  const pct = (snr / (1 + snr)) * 100;
+
+  // Find 0 dB crossing
+  let crossT = 1;
+  for (let t = 1; t < 1000; t++) {
+    if (snrLinear(t, embScale) >= 1) crossT = t;
+  }
+
+  const dbEl = document.getElementById(`snr-db-val`);
+  const pctEl = document.getElementById(`snr-sig-pct`);
+  const crossEl = document.getElementById(`snr-cross-t`);
+  if (dbEl) dbEl.textContent = `${db >= 0 ? `+` : ``}${db.toFixed(1)} dB`;
+  if (pctEl) pctEl.textContent = `${pct.toFixed(1)}%`;
+  if (crossEl) crossEl.textContent = `t = ${crossT}`;
+
+  drawSnrCurve();
+  drawSnrBars();
+}
+
+function drawSnrCurve() {
+  const setup = setupCanvas(`snr-curve-canvas`);
+  if (!setup) return;
+  const { ctx, w, h } = setup;
+  ctx.clearRect(0, 0, w, h);
+
+  const pad = { l: 46, r: 18, t: 24, b: 32 };
+  const pw = w - pad.l - pad.r;
+  const ph = h - pad.t - pad.b;
+  const minDb = -40, maxDb = 30;
+  const toX = (t) => pad.l + (t / 1000) * pw;
+  const toY = (db) => pad.t + ((maxDb - Math.max(minDb, Math.min(maxDb, db))) / (maxDb - minDb)) * ph;
+
+  // Grid & 0 dB baseline
+  ctx.strokeStyle = PAL.grid;
+  ctx.lineWidth = 1;
+  [-30, -15, 0, 15].forEach((db) => {
+    const y = toY(db);
+    ctx.beginPath();
+    ctx.moveTo(pad.l, y);
+    ctx.lineTo(w - pad.r, y);
+    ctx.stroke();
+    ctx.fillStyle = PAL.muted;
+    ctx.font = `10px "Geist Mono", monospace`;
+    ctx.textAlign = `right`;
+    ctx.fillText(`${db}dB`, pad.l - 6, y + 3);
+  });
+
+  // Highlight 0 dB line
+  ctx.strokeStyle = PAL.ink;
+  ctx.beginPath();
+  ctx.moveTo(pad.l, toY(0));
+  ctx.lineTo(w - pad.r, toY(0));
+  ctx.stroke();
+
+  // Reference 1x dashed curve
+  ctx.save();
+  ctx.strokeStyle = PAL.context;
+  ctx.setLineDash([4, 3]);
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  for (let t = 5; t <= 995; t += 10) {
+    const db = 10 * Math.log10(snrLinear(t, 1));
+    if (t === 5) ctx.moveTo(toX(t), toY(db));
+    else ctx.lineTo(toX(t), toY(db));
+  }
+  ctx.stroke();
+  ctx.restore();
+
+  // Current c curve
+  ctx.strokeStyle = PAL.data1;
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  for (let t = 5; t <= 995; t += 10) {
+    const db = 10 * Math.log10(snrLinear(t, embScale));
+    if (t === 5) ctx.moveTo(toX(t), toY(db));
+    else ctx.lineTo(toX(t), toY(db));
+  }
+  ctx.stroke();
+
+  // Current step marker
+  const curX = toX(diffStep);
+  const curDb = 10 * Math.log10(snrLinear(diffStep, embScale));
+  const curY = toY(curDb);
+  ctx.strokeStyle = PAL.data2;
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(curX, pad.t);
+  ctx.lineTo(curX, h - pad.b);
+  ctx.stroke();
+
+  ctx.fillStyle = PAL.data2;
+  ctx.beginPath();
+  ctx.arc(curX, curY, 5, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = PAL.muted;
+  ctx.font = `10px "Geist Mono", monospace`;
+  ctx.textAlign = `center`;
+  ctx.fillText(`0`, toX(0), h - 10);
+  ctx.fillText(`t = 500`, toX(500), h - 10);
+  ctx.fillText(`1000`, toX(1000), h - 10);
+}
+
+function drawSnrBars() {
+  const setup = setupCanvas(`snr-bars-canvas`);
+  if (!setup) return;
+  const { ctx, w, h } = setup;
+  ctx.clearRect(0, 0, w, h);
+
+  const ab = alphaBar(diffStep);
+  const sqrtAb = Math.sqrt(ab);
+  const sqrtOneMinus = Math.sqrt(1 - ab);
+  const pad = 20;
+  const bw = (w - pad * 2) / 24;
+  const midY = h * 0.52;
+  const scalePx = h * 0.24;
+
+  // Baseline
+  ctx.strokeStyle = PAL.grid;
+  ctx.beginPath();
+  ctx.moveTo(pad, midY);
+  ctx.lineTo(w - pad, midY);
+  ctx.stroke();
+
+  for (let i = 0; i < 24; i++) {
+    const sig = sqrtAb * embScale * mockSlice24[i];
+    const noisy = sig + sqrtOneMinus * mockNoise24[i];
+    const x = pad + i * bw + 2;
+    const barW = Math.max(3, bw - 4);
+
+    // Noisy total bar (Teal)
+    const nh = Math.max(-midY + 12, Math.min(h - midY - 12, noisy * scalePx));
+    ctx.fillStyle = `rgba(31, 78, 95, 0.35)`;
+    ctx.fillRect(x, nh >= 0 ? midY - nh : midY, barW, Math.abs(nh));
+
+    // Signal component bar (Amber)
+    const sh = Math.max(-midY + 12, Math.min(h - midY - 12, sig * scalePx));
+    ctx.fillStyle = PAL.data2;
+    ctx.fillRect(x + 1, sh >= 0 ? midY - sh : midY, Math.max(2, barW - 2), Math.abs(sh));
+  }
+
+  ctx.fillStyle = PAL.ink;
+  ctx.font = `11px "Noto Sans SC", sans-serif`;
+  ctx.textAlign = `left`;
+  ctx.fillText(`琥珀：纯信号 √ᾱ·c·z_i`, pad, 18);
+  ctx.fillStyle = PAL.data1;
+  ctx.textAlign = `right`;
+  ctx.fillText(`青绿：加噪总输入 z_i^(t)`, w - pad, 18);
+}
+
+// ============================================================
+// DEMO 4: Guidance Scale vs Diversity (4 Modes)
+// ============================================================
+const baseModes = [
+  { name: `正面视角`, p: 0.45, x: 0.28, y: 0.32 },
+  { name: `侧面视角`, p: 0.28, x: 0.72, y: 0.34 },
+  { name: `俯视全景`, p: 0.17, x: 0.32, y: 0.70 },
+  { name: `局部特写`, p: 0.10, x: 0.70, y: 0.72 }
+];
+let guidanceScale = 3.0;
+
+function setGuidancePreset(val) {
+  guidanceScale = val;
+  const sl = document.getElementById(`slider-guidance`);
+  if (sl) sl.value = val;
+  updateGuidanceUI();
+}
+
+function onGuidanceSlider(val) {
+  guidanceScale = parseFloat(val);
+  updateGuidanceUI();
+}
+
+function effectiveModes(probs) {
+  let H = 0;
+  probs.forEach((p) => {
+    if (p > 1e-9) H -= p * Math.log(p);
+  });
+  return Math.exp(H);
+}
+
+function updateGuidanceUI() {
+  const rd = document.getElementById(`readout-guidance`);
+  if (rd) rd.textContent = `s = ${guidanceScale.toFixed(2)}`;
+
+  const rawGlide = baseModes.map((m) => Math.pow(m.p, guidanceScale));
+  const sumG = rawGlide.reduce((a, b) => a + b, 0);
+  const glideProbs = rawGlide.map((v) => v / sumG);
+  const unclipProbs = baseModes.map((m) => m.p);
+
+  const ge = document.getElementById(`glide-eff-modes`);
+  const ue = document.getElementById(`unclip-eff-modes`);
+  if (ge) ge.textContent = effectiveModes(glideProbs).toFixed(2);
+  if (ue) ue.textContent = effectiveModes(unclipProbs).toFixed(2);
+
+  drawGuidanceComparison(glideProbs, unclipProbs);
+}
+
+function drawGuidanceComparison(glideProbs, unclipProbs) {
+  const setup = setupCanvas(`guidance-canvas`);
+  if (!setup) return;
+  const { ctx, w, h } = setup;
+  ctx.clearRect(0, 0, w, h);
+
+  const half = w / 2;
+  const spread = Math.max(8, 34 / Math.sqrt(guidanceScale));
+
+  // Divider
+  ctx.strokeStyle = PAL.grid;
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(half, 12);
+  ctx.lineTo(half, h - 12);
+  ctx.stroke();
+
+  const drawPanel = (ox, title, probs, color, isGlide) => {
+    ctx.fillStyle = PAL.ink;
+    ctx.font = `bold 13px "Noto Sans SC", sans-serif`;
+    ctx.textAlign = `left`;
+    ctx.fillText(title, ox + 16, 26);
+
+    const boxW = half - 32;
+    const boxH = h - 108;
+
+    // 4 mode clusters
+    baseModes.forEach((m, mi) => {
+      const cx = ox + 16 + m.x * boxW;
+      const cy = 36 + m.y * boxH;
+      const count = Math.round(probs[mi] * 70);
+
+      // Cluster halo
+      ctx.fillStyle = isGlide ? `rgba(184, 74, 57, 0.08)` : `rgba(31, 78, 95, 0.08)`;
+      ctx.beginPath();
+      ctx.arc(cx, cy, spread + 8, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Deterministic scatter dots
+      ctx.fillStyle = color;
+      for (let k = 0; k < count; k++) {
+        const ang = k * 2.39996;
+        const rad = Math.sqrt((k + 0.5) / Math.max(1, count)) * spread;
+        ctx.beginPath();
+        ctx.arc(cx + Math.cos(ang) * rad, cy + Math.sin(ang) * rad, 2.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.fillStyle = PAL.muted;
+      ctx.font = `10px "Geist Mono", monospace`;
+      ctx.textAlign = `center`;
+      ctx.fillText(`${m.name} ${(probs[mi] * 100).toFixed(0)}%`, cx, cy + spread + 16);
+    });
+
+    // Bottom bar chart of 4 modes
+    const barY = h - 54;
+    const bw = (boxW - 24) / 4;
+    probs.forEach((pr, i) => {
+      const bx = ox + 16 + i * (bw + 8);
+      const bh = pr * 34;
+      ctx.fillStyle = PAL.panel;
+      ctx.fillRect(bx, barY, bw, 34);
+      ctx.fillStyle = color;
+      ctx.fillRect(bx, barY + (34 - bh), bw, bh);
+      ctx.fillStyle = PAL.muted;
+      ctx.font = `10px "Geist Mono", monospace`;
+      ctx.textAlign = `center`;
+      ctx.fillText(`M${i + 1}`, bx + bw / 2, h - 6);
+    });
+  };
+
+  drawPanel(0, `GLIDE（直接引导文本 p(x|y)：模式赢家通吃）`, glideProbs, PAL.data4, true);
+  drawPanel(half, `unCLIP（先验无引导 + 解码器引导 p(x|z_i)）`, unclipProbs, PAL.data1, false);
+}
+
+// ============================================================
+// DEMO 5A: DDIM Inversion & Eta Variations
+// ============================================================
+let etaVal = 0.30;
+let x0Val = 0.56;
+let varSeed = 42;
+
+function onEtaSlider(val) {
+  etaVal = parseFloat(val);
+  const el = document.getElementById(`readout-eta`);
+  if (el) el.textContent = `η = ${etaVal.toFixed(2)}`;
+  drawVariations();
+}
+
+function onX0Slider(val) {
+  x0Val = parseFloat(val);
+  const el = document.getElementById(`readout-x0`);
+  if (el) el.textContent = `x₀ = ${x0Val.toFixed(2)}`;
+  drawVariations();
+}
+
+function rerollVariations() {
+  varSeed = (varSeed + 19) % 10000;
+  drawVariations();
+}
+
+function drawVariations() {
+  const setup = setupCanvas(`variation-canvas`);
+  if (!setup) return;
+  const { ctx, w, h } = setup;
+  ctx.clearRect(0, 0, w, h);
+
+  const modes1D = [-1.5, -0.5, 0.56, 1.5];
+  const pad = { l: 50, r: 24, t: 22, b: 30 };
+  const pw = w - pad.l - pad.r;
+  const ph = h - pad.t - pad.b;
+
+  const toX = (stepFrac) => pad.l + stepFrac * pw;
+  const toY = (val) => pad.t + ((2.2 - Math.max(-2.2, Math.min(2.2, val))) / 4.4) * ph;
+
+  // Mode horizontal guide lines
+  ctx.strokeStyle = PAL.grid;
+  ctx.lineWidth = 1;
+  modes1D.forEach((m) => {
+    const y = toY(m);
+    ctx.beginPath();
+    ctx.moveTo(pad.l, y);
+    ctx.lineTo(w - pad.r, y);
+    ctx.stroke();
+    ctx.fillStyle = PAL.muted;
+    ctx.font = `10px "Geist Mono", monospace`;
+    ctx.textAlign = `right`;
+    ctx.fillText(m.toFixed(2), pad.l - 6, y + 3);
+  });
+
+  // Nearest mode distance determines DDIM inversion approximation error
+  const minDist = Math.min(...modes1D.map((m) => Math.abs(x0Val - m)));
+  const invError = 0.0058 + Math.pow(minDist, 1.8) * 0.42;
+  const nearestMode = modes1D.reduce((a, b) => Math.abs(b - x0Val) < Math.abs(a - x0Val) ? b : a);
+  const xT = nearestMode * 0.25 + x0Val * 0.35 + Math.sin(x0Val * 3) * 0.15;
+
+  // Draw Amber dashed DDIM inversion path (t=0 -> t=T)
+  ctx.save();
+  ctx.strokeStyle = PAL.data2;
+  ctx.lineWidth = 2.5;
+  ctx.setLineDash([6, 4]);
+  ctx.beginPath();
+  for (let s = 0; s <= 24; s++) {
+    const f = s / 24;
+    const val = x0Val * (1 - f) + xT * f + Math.sin(f * Math.PI) * minDist * 0.3;
+    if (s === 0) ctx.moveTo(toX(f), toY(val));
+    else ctx.lineTo(toX(f), toY(val));
+  }
+  ctx.stroke();
+  ctx.restore();
+
+  // Draw 14 Teal decode paths (t=T -> t=0)
+  let stayedCount = 0;
+  for (let p = 0; p < 14; p++) {
+    const r = Math.sin((varSeed + p * 73) * 91.7) * 43758.54;
+    const u = r - Math.floor(r);
+    const jumpProb = etaVal * 0.78;
+    let targetMode = nearestMode;
+    if (u < jumpProb) {
+      targetMode = modes1D[(p + Math.floor(u * 10)) % 4];
+    }
+    if (Math.abs(targetMode - nearestMode) < 0.1) stayedCount++;
+
+    const endVal = targetMode + (etaVal === 0 ? (x0Val - nearestMode) * 0.35 + invError * (x0Val >= nearestMode ? 1 : -1) : (u - 0.5) * 0.18 * etaVal);
+
+    ctx.strokeStyle = `rgba(31, 78, 95, 0.55)`;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    for (let s = 24; s >= 0; s--) {
+      const f = s / 24;
+      const jitter = Math.sin(f * Math.PI * 2 + p) * etaVal * 0.22;
+      const val = endVal * (1 - f) + xT * f + jitter;
+      if (s === 24) ctx.moveTo(toX(f), toY(val));
+      else ctx.lineTo(toX(f), toY(val));
+    }
+    ctx.stroke();
+  }
+
+  // Axis labels
+  ctx.fillStyle = PAL.muted;
+  ctx.font = `10px "Geist Mono", monospace`;
+  ctx.textAlign = `left`;
+  ctx.fillText(`t = 0 (图像端 x₀)`, pad.l, h - 8);
+  ctx.textAlign = `right`;
+  ctx.fillText(`t = T (反演潜噪声 x_T)`, w - pad.r, h - 8);
+
+  const errEl = document.getElementById(`inv-error-val`);
+  const stayEl = document.getElementById(`inv-stay-pct`);
+  if (errEl) errEl.textContent = invError.toFixed(4);
+  if (stayEl) stayEl.textContent = `${Math.round((stayedCount / 14) * 100)}%`;
+}
+
+// ============================================================
+// DEMO 5B: SLERP vs Lerp & Text Diffs
+// ============================================================
+let slerpMode = `textdiff`;
+let thetaVal = 0.40;
+let omegaDeg = 90;
+
+function setSlerpMode(mode) {
+  slerpMode = mode;
+  document.getElementById(`btn-mode-textdiff`)?.classList.toggle(`btn-active`, mode === `textdiff`);
+  document.getElementById(`btn-mode-blend`)?.classList.toggle(`btn-active`, mode === `blend`);
+  drawSlerp();
+}
+
+function onThetaSlider(val) {
+  thetaVal = parseFloat(val);
+  const el = document.getElementById(`readout-theta`);
+  if (el) el.textContent = `θ = ${thetaVal.toFixed(2)}`;
+  drawSlerp();
+}
+
+function onOmegaSlider(val) {
+  omegaDeg = parseInt(val, 10);
+  const el = document.getElementById(`readout-omega`);
+  if (el) el.textContent = `${omegaDeg}°`;
+  drawSlerp();
+}
+
+function drawSlerp() {
+  const setup = setupCanvas(`slerp-canvas`);
+  if (!setup) return;
+  const { ctx, w, h } = setup;
+  ctx.clearRect(0, 0, w, h);
+
+  const cx = w * 0.46;
+  const cy = h * 0.78;
+  const R = Math.min(w * 0.38, h * 0.65);
+  const omega = (omegaDeg * Math.PI) / 180;
+
+  // Center vector A upward-left and B rotated by omega
+  const angA = -Math.PI * 0.5 - omega * 0.5;
+  const angB = angA + omega;
+  const ax = Math.cos(angA), ay = Math.sin(angA);
+  const bx = Math.cos(angB), by = Math.sin(angB);
+
+  // Unit circle arc
+  ctx.strokeStyle = PAL.grid;
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.arc(cx, cy, R, angA - 0.25, angB + 0.25);
+  ctx.stroke();
+
+  // Text diff recommended 0.25-0.50 band
+  if (slerpMode === `textdiff`) {
+    const a25 = angA + omega * 0.25;
+    const a50 = angA + omega * 0.50;
+    ctx.fillStyle = `rgba(242, 183, 5, 0.22)`;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.arc(cx, cy, R, a25, a50);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // Chord line (Linear Lerp path)
+  ctx.save();
+  ctx.strokeStyle = PAL.data4;
+  ctx.setLineDash([4, 3]);
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.moveTo(cx + ax * R, cy + ay * R);
+  ctx.lineTo(cx + bx * R, cy + by * R);
+  ctx.stroke();
+  ctx.restore();
+
+  // SLERP arc
+  ctx.strokeStyle = PAL.data3;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(cx, cy, R, angA, angB);
+  ctx.stroke();
+
+  // Compute SLERP point & LERP point
+  const sAng = angA + omega * thetaVal;
+  const sx = Math.cos(sAng), sy = Math.sin(sAng);
+  const lx = (1 - thetaVal) * ax + thetaVal * bx;
+  const ly = (1 - thetaVal) * ay + thetaVal * by;
+  const lNorm = Math.hypot(lx, ly);
+
+  // Vector rays
+  ctx.strokeStyle = PAL.ink;
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(cx, cy); ctx.lineTo(cx + ax * R, cy + ay * R);
+  ctx.moveTo(cx, cy); ctx.lineTo(cx + bx * R, cy + by * R);
+  ctx.stroke();
+
+  // Endpoints A & B
+  ctx.fillStyle = PAL.ink;
+  ctx.beginPath();
+  ctx.arc(cx + ax * R, cy + ay * R, 5, 0, Math.PI * 2);
+  ctx.arc(cx + bx * R, cy + by * R, 5, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.font = `11px "Geist Mono", monospace`;
+  ctx.textAlign = `right`;
+  ctx.fillText(slerpMode === `textdiff` ? `z_i (原图)` : `z_i1`, cx + ax * R - 8, cy + ay * R);
+  ctx.textAlign = `left`;
+  ctx.fillText(slerpMode === `textdiff` ? `z_d (差分)` : `z_i2`, cx + bx * R + 8, cy + by * R);
+
+  // Plot LERP point (interior chord)
+  ctx.fillStyle = PAL.data4;
+  ctx.beginPath();
+  ctx.arc(cx + lx * R, cy + ly * R, 5.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Plot SLERP point (unit arc)
+  ctx.fillStyle = PAL.data3;
+  ctx.beginPath();
+  ctx.arc(cx + sx * R, cy + sy * R, 6.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Update readouts
+  const cosA = ax * sx + ay * sy;
+  const cosB = bx * sx + by * sy;
+  const normEl = document.getElementById(`slerp-norm`);
+  const lNormEl = document.getElementById(`lerp-norm`);
+  const caEl = document.getElementById(`slerp-cos-a`);
+  const cbEl = document.getElementById(`slerp-cos-b`);
+  if (normEl) normEl.textContent = `1.000`;
+  if (lNormEl) lNormEl.textContent = lNorm.toFixed(3);
+  if (caEl) caEl.textContent = cosA.toFixed(3);
+  if (cbEl) cbEl.textContent = cosB.toFixed(3);
+}
+
+// ============================================================
+// DEMO 6: PCA Coarse-to-Fine Stepper
+// ============================================================
+const pcaData = [
+  {
+    title: `PCA 主成分 K = 20–40 解码表现`,
+    body: `固定同一个 DDIM 随机噪声种子，仅将 z_i 投影到前 20–40 个主成分上再解码：此时画面已经确定了“桌上的食物与容器”这类最宽泛的场景语义，相当于自回归先验最初生成的几十个高方差 Token。`
+  },
+  {
+    title: `PCA 主成分 K = 80–120 解码表现`,
+    body: `主成分扩展到 80–120 维时，物体的整体色块分布、光照基调和大致轮廓开始稳固下来，但具体品类细节仍有一定流动性。`
+  },
+  {
+    title: `PCA 主成分 K = 160–200 解码表现`,
+    body: `来到 160–200 个主成分后，具体的物体身份与形态逐渐明确——例如画面中能够稳定辨认出“番茄”与“瓶子”的独立实体，不再混作一团。`
+  },
+  {
+    title: `PCA 主成分 K = 320 / 1024（完整语义）`,
+    body: `得益于 SAM 优化器带来的有效秩坍缩，前 319–320 个主成分已能以低于 1% 的均方误差重构完整 1,024 维向量，此时的解码图像几乎与完整 z_i 的输出无法区分。`
+  }
+];
+
+function selectPcaStage(idx) {
+  const btns = document.querySelectorAll(`#pca-stages .pca-stage-btn`);
+  btns.forEach((b, i) => b.classList.toggle(`active`, i === idx));
+  const panel = document.getElementById(`pca-detail-panel`);
+  if (panel && pcaData[idx]) {
+    panel.innerHTML = `<div class="aside-title">${pcaData[idx].title}</div><p style="margin: 0; font-size: 0.93rem;">${pcaData[idx].body}</p>`;
+  }
+}
+
+// ============================================================
+// INIT & SCROLL REVEAL
+// ============================================================
+function renderAllCanvases() {
+  drawClipBottle();
+  drawPipelineFlow();
+  drawPriorSphere();
+  updateSnrUI();
+  updateGuidanceUI();
+  drawVariations();
+  drawSlerp();
+}
+
+document.addEventListener(`DOMContentLoaded`, function() {
+  refreshPalette();
+  initClipMatrix();
+  selectPipelineStage(0);
+  renderAllCanvases();
+
+  const revealEls = document.querySelectorAll(`.reveal`);
+  if (`IntersectionObserver` in window) {
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => {
+        if (e.isIntersecting) {
+          e.target.classList.add(`is-visible`);
+          io.unobserve(e.target);
+        }
+      });
+    }, { threshold: 0.08 });
+    revealEls.forEach((el) => io.observe(el));
+  } else {
+    revealEls.forEach((el) => el.classList.add(`is-visible`));
+  }
+
+  let resizeTimer;
+  window.addEventListener(`resize`, () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(renderAllCanvases, 120);
+  });
+});
+</script>
+  <div id="pvPagerMount"></div>
+  <div id="pvFooterMount"></div>
+<script src="../../assets/site.js"></script>
+  <script src="../../assets/reader.js"></script>
+</body>
+</html>

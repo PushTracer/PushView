@@ -1,8 +1,9 @@
-/* PushView · 论文精读志 — Shared Site Chrome, Search, Bookmarks, Cite & Mind-Map Studio */
+/* PushView · 论文精读志 — Data-Driven Shared Runtime
+ * Fetches data/papers.json & data/collections.json once via PushView.ready()
+ * and powers navigation, ⌘K search, bookmarks, auto-generated SVG covers,
+ * citation modal, pan/zoom mind-map lightbox, PDF modal, and Markdown notes.
+ */
 (function () {
-  const DATA = window.PUSHVIEW_DATA;
-  if (!DATA) return;
-
   const STORAGE_BOOKMARKS = 'pushview_bookmarks_v1';
   const STORAGE_PROGRESS = 'pushview_progress_v1';
 
@@ -11,10 +12,147 @@
     return (body && body.dataset && body.dataset.root) ? body.dataset.root : './';
   })();
 
+  const ACCENTS = {
+    slate:  { key: 'slate',  hex: '#1f4e5f', soft: '#e7f0f3', bar: '#1f4e5f', ink: '#1f4e5f', bg: '#f3f6f7', grid: '#dce5e8' },
+    amber:  { key: 'amber',  hex: '#b87600', soft: '#f7ebd0', bar: '#f2b705', ink: '#785008', bg: '#fbf7ec', grid: '#ece2c8' },
+    pine:   { key: 'pine',   hex: '#2b6e52', soft: '#e6f2ec', bar: '#2b6e52', ink: '#2b6e52', bg: '#f1f7f4', grid: '#d4e4dc' },
+    terra:  { key: 'terra',  hex: '#b84a39', soft: '#faeae7', bar: '#b84a39', ink: '#8f3325', bg: '#fbf3f1', grid: '#edd8d3' },
+    indigo: { key: 'indigo', hex: '#39487d', soft: '#ebeff8', bar: '#39487d', ink: '#2c3863', bg: '#f2f4fa', grid: '#d8deee' },
+    plum:   { key: 'plum',   hex: '#6c3b5c', soft: '#f5ebf2', bar: '#6c3b5c', ink: '#572d49', bg: '#f9f2f6', grid: '#e8d6e1' }
+  };
+  const ACCENT_KEYS = Object.keys(ACCENTS);
+
+  const RESOURCE_META = {
+    interactive: { label: '交互精讲', short: '交互' },
+    mindmap:     { label: '思维导图', short: '导图' },
+    comic:       { label: '漫画 PDF', short: '漫画' },
+    pdf:         { label: '论文 PDF', short: 'PDF' },
+    slides:      { label: '幻灯片',   short: 'Slides' },
+    video:       { label: '讲解视频', short: '视频' },
+    code:        { label: '代码仓库', short: '代码' },
+    notes:       { label: '精读笔记', short: '笔记' },
+    link:        { label: '扩展链接', short: '链接' }
+  };
+
+  function getAccent(name, fallbackSeed) {
+    if (name && ACCENTS[name]) return ACCENTS[name];
+    if (fallbackSeed) {
+      let sum = 0;
+      const s = String(fallbackSeed);
+      for (let i = 0; i < s.length; i++) sum += s.charCodeAt(i);
+      return ACCENTS[ACCENT_KEYS[sum % ACCENT_KEYS.length]];
+    }
+    return ACCENTS.slate;
+  }
+
+  function escapeHtml(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function encodeRelPath(rel) {
+    if (!rel) return '';
+    if (/^https?:\/\//i.test(rel)) return rel;
+    return rel.split('/').map((seg) => encodeURIComponent(seg)).join('/');
+  }
+
   function resolvePath(rel) {
     if (!rel) return '#';
-    if (/^https?:\/\//.test(rel) || rel.startsWith('#')) return rel;
+    if (/^https?:\/\//i.test(rel) || rel.startsWith('#')) return rel;
     return rootPrefix + rel;
+  }
+
+  function resolveResourceHref(res) {
+    if (!res) return '#';
+    if (res.url) return res.url;
+    if (res.path) return resolvePath(encodeRelPath(res.path));
+    return '#';
+  }
+
+  function isExternalResource(res) {
+    return Boolean(res && res.url && /^https?:\/\//i.test(res.url));
+  }
+
+  /* ---------------- Safe Lightweight Markdown Renderer ---------------- */
+  function renderInlineMd(escaped) {
+    return escaped
+      .replace(/`([^`]+)`/g, '<code>$1</code>')
+      .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+      .replace(/\*([^*]+)\*/g, '<em>$1</em>')
+      .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+  }
+
+  function renderMarkdown(md) {
+    const lines = String(md || '').replace(/\r\n/g, '\n').split('\n');
+    const out = [];
+    let inCode = false;
+    let codeBuf = [];
+    let listType = '';
+
+    function closeList() {
+      if (listType) {
+        out.push(`</${listType}>`);
+        listType = '';
+      }
+    }
+
+    for (const rawLine of lines) {
+      if (rawLine.trim().startsWith('```')) {
+        if (!inCode) {
+          closeList();
+          inCode = true;
+          codeBuf = [];
+        } else {
+          out.push(`<pre><code>${escapeHtml(codeBuf.join('\n'))}</code></pre>`);
+          inCode = false;
+        }
+        continue;
+      }
+      if (inCode) {
+        codeBuf.push(rawLine);
+        continue;
+      }
+
+      const line = rawLine.trimEnd();
+      if (!line.trim()) {
+        closeList();
+        continue;
+      }
+      const hMatch = line.match(/^(#{1,3})\s+(.+)$/);
+      if (hMatch) {
+        closeList();
+        const lvl = hMatch[1].length;
+        out.push(`<h${lvl}>${renderInlineMd(escapeHtml(hMatch[2]))}</h${lvl}>`);
+        continue;
+      }
+      const bqMatch = line.match(/^>\s+(.+)$/);
+      if (bqMatch) {
+        closeList();
+        out.push(`<blockquote>${renderInlineMd(escapeHtml(bqMatch[1]))}</blockquote>`);
+        continue;
+      }
+      const ulMatch = line.match(/^[-*]\s+(.+)$/);
+      if (ulMatch) {
+        if (listType !== 'ul') { closeList(); listType = 'ul'; out.push('<ul>'); }
+        out.push(`<li>${renderInlineMd(escapeHtml(ulMatch[1]))}</li>`);
+        continue;
+      }
+      const olMatch = line.match(/^\d+\.\s+(.+)$/);
+      if (olMatch) {
+        if (listType !== 'ol') { closeList(); listType = 'ol'; out.push('<ol>'); }
+        out.push(`<li>${renderInlineMd(escapeHtml(olMatch[1]))}</li>`);
+        continue;
+      }
+      closeList();
+      out.push(`<p>${renderInlineMd(escapeHtml(line))}</p>`);
+    }
+    if (inCode) out.push(`<pre><code>${escapeHtml(codeBuf.join('\n'))}</code></pre>`);
+    closeList();
+    return out.join('\n');
   }
 
   /* ---------------- LocalStorage State ---------------- */
@@ -44,12 +182,8 @@
     toggleBookmark(id) {
       const list = new Set(this.getBookmarks());
       let added = false;
-      if (list.has(id)) {
-        list.delete(id);
-      } else {
-        list.add(id);
-        added = true;
-      }
+      if (list.has(id)) list.delete(id);
+      else { list.add(id); added = true; }
       writeJSON(STORAGE_BOOKMARKS, Array.from(list));
       syncBookmarkBadges();
       window.dispatchEvent(new CustomEvent('pv:bookmarks-changed', { detail: { id, added, list: Array.from(list) } }));
@@ -72,6 +206,153 @@
     }
   };
 
+  /* ---------------- Async Data Loading ---------------- */
+  let dataCache = null;
+  let dataPromise = null;
+  let activeNavKey = '';
+
+  function loadData() {
+    if (dataPromise) return dataPromise;
+    dataPromise = Promise.all([
+      fetch(resolvePath('data/papers.json')).then((r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status} 读取 data/papers.json 失败`);
+        return r.json();
+      }),
+      fetch(resolvePath('data/collections.json')).then((r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status} 读取 data/collections.json 失败`);
+        return r.json();
+      })
+    ]).then(([papersPayload, collectionsPayload]) => {
+      const papers = Array.isArray(papersPayload.papers) ? papersPayload.papers : [];
+      const collections = Array.isArray(collectionsPayload.collections) ? collectionsPayload.collections : [];
+      const glossary = [];
+      for (const p of papers) {
+        if (Array.isArray(p.glossary)) {
+          for (const g of p.glossary) {
+            glossary.push({
+              term: g.term,
+              desc: g.desc,
+              paper: p.id,
+              paperLabel: p.shortTitle,
+              domain: p.domain
+            });
+          }
+        }
+      }
+      dataCache = {
+        site: papersPayload.site || {
+          name: 'PushView',
+          title: '论文精读志',
+          subtitle: 'Paper Sharing Archive',
+          description: '多领域经典与前沿论文精读分享站点。',
+          repoUrl: 'https://github.com/PushTracer/PushView',
+          siteUrl: 'https://pushtracer.github.io/PushView/'
+        },
+        stats: papersPayload.stats || {
+          totalPapers: papers.length,
+          totalCollections: collections.length,
+          totalDomains: new Set(papers.map((p) => p.domain)).size,
+          totalResources: papers.reduce((acc, p) => acc + (p.resources ? p.resources.length : 0), 0),
+          domains: {},
+          years: {},
+          tags: {},
+          resourceCounts: {}
+        },
+        papers,
+        collections,
+        glossary
+      };
+      renderTopbar(activeNavKey);
+      renderFooter();
+      return dataCache;
+    }).catch((err) => {
+      console.error('[PushView] 数据加载失败：', err);
+      const hint = `
+        <div class="pv-banner-error" role="alert">
+          <h2>无法加载论文索引数据</h2>
+          <p>请确认站点是通过 HTTP 服务访问（而不是直接双击 <code>file://</code> 打开），且已运行 <code>node scripts/build-index.mjs</code> 生成 <code>data/papers.json</code> 与 <code>data/collections.json</code>。</p>
+          <p>本地预览命令：<code>node scripts/serve.mjs 8000</code> 或 <code>python -m http.server 8000</code></p>
+          <p style="font-family:var(--pv-mono);font-size:11.5px;color:var(--pv-ink-3);margin-bottom:0;">错误详情：${escapeHtml(err.message)}</p>
+        </div>
+      `;
+      const target = document.querySelector('main') || document.body;
+      if (target && !target.querySelector('.pv-banner-error')) {
+        target.insertAdjacentHTML('afterbegin', hint);
+      }
+      throw err;
+    });
+    return dataPromise;
+  }
+
+  function getPaper(id) {
+    if (!dataCache) return null;
+    return dataCache.papers.find((p) => p.id === id || p.slug === id) || null;
+  }
+
+  function getCollection(id) {
+    if (!dataCache) return null;
+    return dataCache.collections.find((c) => c.id === id || c.slug === id) || null;
+  }
+
+  function getResources(paper, type) {
+    if (!paper || !Array.isArray(paper.resources)) return [];
+    const types = Array.isArray(type) ? type : [type];
+    return paper.resources.filter((r) => types.includes(r.type));
+  }
+
+  function getResource(paper, type) {
+    return getResources(paper, type)[0] || null;
+  }
+
+  function getPaperCollections(paper) {
+    if (!dataCache || !paper) return [];
+    const ids = new Set(paper.collections || []);
+    return dataCache.collections.filter((c) => ids.has(c.id) || (c.paperIds || []).includes(paper.id));
+  }
+
+  /* ---------------- Auto Cover SVG Generator ---------------- */
+  function renderAutoCoverSvg(paper) {
+    const ac = getAccent(paper.accent, paper.slug || paper.domain);
+    const gid = `pv-ag-${String(paper.slug || 'x').replace(/[^a-z0-9]/gi, '')}`;
+    const shortRaw = String(paper.shortTitle || paper.title || 'PAPER');
+    const shortDisp = shortRaw.length > 16 ? shortRaw.slice(0, 15) + '…' : shortRaw;
+    const fontSize = shortDisp.length > 12 ? 26 : (shortDisp.length > 8 ? 32 : 38);
+    const subText = [paper.year || '', paper.org || '', paper.domain || ''].filter(Boolean).join(' · ');
+    const tags = (paper.tags || []).slice(0, 3);
+    let tagSvg = '';
+    let x = 28;
+    for (const t of tags) {
+      const label = String(t).slice(0, 10);
+      const w = Math.max(54, label.length * 11 + 18);
+      if (x + w > 452) break;
+      tagSvg += `<rect x="${x}" y="208" width="${w}" height="24" rx="3" fill="${ac.soft}" stroke="${ac.hex}" stroke-width="1"/>`;
+      tagSvg += `<text x="${x + w / 2}" y="224" text-anchor="middle" font-family="Noto Sans SC, sans-serif" font-size="10.5" font-weight="600" fill="${ac.ink}">${escapeHtml(label)}</text>`;
+      x += w + 8;
+    }
+
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 270" fill="none" role="img" aria-label="${escapeHtml(paper.title)} 封面">
+      <rect width="480" height="270" fill="${ac.bg}"/>
+      <pattern id="${gid}" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M 20 0 L 0 0 0 20" fill="none" stroke="${ac.grid}" stroke-width="0.7"/></pattern>
+      <rect width="480" height="270" fill="url(#${gid})"/>
+      <rect x="28" y="34" width="424" height="1" fill="${ac.hex}" opacity="0.22"/>
+      <rect x="28" y="54" width="10" height="10" rx="2" fill="${ac.bar}"/>
+      <text x="46" y="63" font-family="Geist Mono, monospace" font-size="10.5" font-weight="600" fill="${ac.ink}">${escapeHtml(subText || 'PAPER ARCHIVE')}</text>
+      <text x="28" y="138" font-family="Noto Serif SC, Georgia, serif" font-size="${fontSize}" font-weight="700" fill="#17181a">${escapeHtml(shortDisp)}</text>
+      <text x="28" y="172" font-family="Noto Sans SC, sans-serif" font-size="12.5" fill="#43464b">${escapeHtml(String(paper.title || '').slice(0, 26))}${String(paper.title || '').length > 26 ? '…' : ''}</text>
+      ${tagSvg}
+      <circle cx="430" cy="70" r="24" stroke="${ac.hex}" stroke-width="1.4" opacity="0.22"/>
+      <circle cx="430" cy="70" r="10" fill="${ac.bar}" opacity="0.35"/>
+    </svg>`;
+  }
+
+  function renderCover(paper) {
+    if (paper && paper.cover) {
+      const src = /^https?:\/\//i.test(paper.cover) ? paper.cover : resolvePath(encodeRelPath(paper.cover));
+      return `<img src="${escapeHtml(src)}" alt="${escapeHtml(paper.shortTitle || paper.title)} 封面" loading="lazy">`;
+    }
+    return renderAutoCoverSvg(paper || {});
+  }
+
   /* ---------------- Toast ---------------- */
   let toastEl = null;
   let toastTimer = null;
@@ -88,19 +369,22 @@
     toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
   }
 
-  /* ---------------- Top Navigation Bar ---------------- */
+  /* ---------------- Navigation ---------------- */
   const NAV_ITEMS = [
-    { key: 'home', label: '论文库', href: 'index.html' },
-    { key: 'compare', label: '横向对比', href: 'compare.html' },
-    { key: 'mindmaps', label: '导图馆', href: 'mindmaps.html' },
-    { key: 'comics', label: '漫画集', href: 'comics.html' }
+    { key: 'home',        label: '论文库',   href: 'index.html' },
+    { key: 'collections', label: '专题合集', href: 'collections.html' },
+    { key: 'compare',     label: '横向对比', href: 'compare.html' },
+    { key: 'mindmaps',    label: '导图馆',   href: 'mindmaps.html' },
+    { key: 'comics',      label: '漫画集',   href: 'comics.html' }
   ];
 
   function renderTopbar(activeKey) {
+    activeNavKey = activeKey || activeNavKey;
     const mount = document.getElementById('pvTopbarMount');
     if (!mount) return;
+    const subtitle = (dataCache && dataCache.site && dataCache.site.subtitle) ? dataCache.site.subtitle : 'Paper Sharing Archive';
     const navHtml = NAV_ITEMS.map((item) => {
-      const cls = item.key === activeKey ? 'is-active' : '';
+      const cls = item.key === activeNavKey ? 'is-active' : '';
       return `<a href="${resolvePath(item.href)}" class="${cls}">${item.label}</a>`;
     }).join('');
 
@@ -111,7 +395,7 @@
             <span class="pv-brand-mark">论</span>
             <span class="pv-brand-text">
               <span class="pv-brand-title">PushView · 论文精读志</span>
-              <span class="pv-brand-sub">${DATA.site.subtitle}</span>
+              <span class="pv-brand-sub">${escapeHtml(subtitle)}</span>
             </span>
           </a>
 
@@ -159,37 +443,47 @@
     el.classList.toggle('is-empty', count === 0);
   }
 
-  /* ---------------- Shared Footer ---------------- */
   function renderFooter() {
     const mount = document.getElementById('pvFooterMount');
     if (!mount) return;
+    const site = dataCache ? dataCache.site : {
+      description: '持续收录多领域经典与前沿论文，支持筛选检索、通用详情页、专题对比与多形态资料阅读。',
+      repoUrl: 'https://github.com/PushTracer/PushView'
+    };
+    const recentPapers = dataCache ? dataCache.papers.slice(0, 5) : [];
+    const colItems = dataCache ? dataCache.collections.slice(0, 4) : [];
+
     mount.innerHTML = `
       <footer class="pv-footer">
         <div class="pv-footer-inner">
           <div>
             <p class="pv-footer-brand">PushView · 论文精读志</p>
-            <p class="pv-footer-desc">${DATA.site.description}</p>
+            <p class="pv-footer-desc">${escapeHtml(site.description)}</p>
           </div>
           <div class="pv-footer-col">
-            <h4>精选论文</h4>
+            <h4>最近收录</h4>
             <ul>
-              ${DATA.papers.map((p) => `<li><a href="${resolvePath(p.paths.reader)}">${p.number} · ${p.shortTitle}（${p.date}）</a></li>`).join('')}
+              ${recentPapers.length
+                ? recentPapers.map((p) => `<li><a href="${resolvePath(`paper.html?id=${encodeURIComponent(p.slug)}`)}">${escapeHtml(p.shortTitle)}（${escapeHtml(p.date)}）</a></li>`).join('')
+                : '<li><a href="' + resolvePath('index.html') + '">浏览全部论文</a></li>'}
+              ${colItems.map((c) => `<li><a href="${resolvePath(`collection.html?id=${encodeURIComponent(c.slug)}`)}">合集：${escapeHtml(c.title)}</a></li>`).join('')}
             </ul>
           </div>
           <div class="pv-footer-col">
             <h4>站点导航</h4>
             <ul>
               <li><a href="${resolvePath('index.html')}">论文库首页</a></li>
-              <li><a href="${resolvePath('compare.html')}">架构与基准对比</a></li>
+              <li><a href="${resolvePath('collections.html')}">专题合集</a></li>
+              <li><a href="${resolvePath('compare.html')}">横向对比</a></li>
               <li><a href="${resolvePath('mindmaps.html')}">高清思维导图馆</a></li>
-              <li><a href="${resolvePath('comics.html')}">漫画精读 PDF 集</a></li>
-              <li><a href="${DATA.site.repoUrl}" target="_blank" rel="noopener">GitHub 仓库 ↗</a></li>
+              <li><a href="${resolvePath('comics.html')}">漫画与 PDF 资源库</a></li>
+              <li><a href="${escapeHtml(site.repoUrl)}" target="_blank" rel="noopener">GitHub 仓库 ↗</a></li>
             </ul>
           </div>
         </div>
         <div class="pv-footer-bottom">
           <span>PushTracer / PushView · 静态托管于 GitHub Pages</span>
-          <span>数据均整理自原论文与仓库内精读资料 · 零构建依赖</span>
+          <span>数据由 scripts/build-index.mjs 自动生成 · 零框架依赖</span>
         </div>
       </footer>
     `;
@@ -238,7 +532,32 @@
     ta.remove();
   }
 
-  /* ---------------- Shared Modals Container ---------------- */
+  /* ---------------- Citation Fallback Builders ---------------- */
+  function buildBibtex(paper) {
+    if (paper.bibtex && paper.bibtex.trim()) return paper.bibtex.trim();
+    const key = String(paper.slug || 'paper').replace(/[^a-z0-9]/gi, '') + (paper.year || '');
+    const author = (paper.authors && paper.authors.length) ? paper.authors.join(' and ') : (paper.authorsShort || 'Unknown');
+    const lines = [
+      `@article{${key},`,
+      `  title={${paper.enTitle || paper.title}},`,
+      `  author={${author}},`,
+      `  year={${paper.year || ''}}`
+    ];
+    if (paper.arxiv) lines.push(`  ,eprint={${paper.arxiv}},`, `  archivePrefix={arXiv}`);
+    if (paper.doi) lines.push(`  ,doi={${paper.doi}}`);
+    lines.push('}');
+    return lines.join('\n').replace(/\n  ,/g, ',\n  ');
+  }
+
+  function buildApa(paper) {
+    if (paper.apa && paper.apa.trim()) return paper.apa.trim();
+    const author = paper.authorsShort || ((paper.authors && paper.authors.length) ? paper.authors.join(', ') : 'Unknown');
+    const venue = paper.venue ? ` ${paper.venue}.` : '';
+    const link = paper.arxivUrl || paper.doi || '';
+    return `${author} (${paper.year || ''}). ${paper.enTitle || paper.title}.${venue}${link ? ' ' + link : ''}`;
+  }
+
+  /* ---------------- Modals ---------------- */
   let searchModal = null;
   let savedModal = null;
   let citeModal = null;
@@ -256,7 +575,6 @@
     lockBody(false);
   }
 
-  /* Global Search Modal (⌘K / Ctrl+K / `/`) */
   function ensureSearchModal() {
     if (searchModal) return searchModal;
     searchModal = document.createElement('div');
@@ -265,15 +583,15 @@
     searchModal.setAttribute('aria-modal', 'true');
     searchModal.setAttribute('aria-label', '全站搜索');
     searchModal.innerHTML = `
-      <div class="pv-modal-panel" style="max-width: 640px;">
+      <div class="pv-modal-panel" style="max-width: 660px;">
         <div class="pv-search-input-row">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--pv-ink-3);flex-shrink:0;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-          <input type="search" id="pvGlobalSearchInput" placeholder="搜索论文、章节、公式概念（如 InfoNCE、dVAE、SLERP、FID）..." autocomplete="off">
+          <input type="search" id="pvGlobalSearchInput" placeholder="搜索论文、作者、合集、章节、术语..." autocomplete="off">
           <button type="button" class="pv-modal-close" id="pvCloseSearch" aria-label="关闭搜索">×</button>
         </div>
         <div class="pv-search-results" id="pvSearchResults"></div>
         <div class="pv-modal-foot">
-          <span>输入关键词即时检索论文 · 章节 · 术语</span>
+          <span>输入关键词即时检索全站论文 · 合集 · 章节 · 术语</span>
           <span>Esc 关闭</span>
         </div>
       </div>
@@ -284,47 +602,71 @@
     const results = searchModal.querySelector('#pvSearchResults');
 
     function renderResults(q) {
+      if (!dataCache) {
+        results.innerHTML = '<div style="padding:28px;text-align:center;color:var(--pv-ink-3);font-size:13.5px;">正在加载论文索引…</div>';
+        return;
+      }
       const query = (q || '').trim().toLowerCase();
-      const paperHits = DATA.papers.filter((p) => {
+      const paperHits = dataCache.papers.filter((p) => {
         if (!query) return true;
-        const blob = [p.shortTitle, p.zhTitle, p.enTitle, p.summary, p.categoryLabel, p.chips.join(' '), p.keywords.join(' ')].join(' ').toLowerCase();
+        const blob = [p.id, p.slug, p.shortTitle, p.title, p.enTitle, p.summary, p.domain, p.org, p.venue, (p.authors || []).join(' '), (p.tags || []).join(' '), (p.keywords || []).join(' ')].join(' ').toLowerCase();
         return blob.includes(query);
       });
 
-      const sectionHits = [];
-      DATA.papers.forEach((p) => {
-        p.sections.forEach((s) => {
-          if (query && (s.title.toLowerCase().includes(query) || p.shortTitle.toLowerCase().includes(query))) {
-            sectionHits.push({ paper: p, section: s });
-          }
-        });
+      const colHits = dataCache.collections.filter((c) => {
+        if (!query) return true;
+        return (c.title + ' ' + c.subtitle + ' ' + c.description).toLowerCase().includes(query);
       });
 
-      const glossaryHits = DATA.glossary.filter((g) => {
-        if (!query) return false;
-        return (g.term + ' ' + g.desc + ' ' + g.paperLabel).toLowerCase().includes(query);
-      });
+      const sectionHits = [];
+      if (query) {
+        dataCache.papers.forEach((p) => {
+          const inter = getResource(p, 'interactive');
+          const baseHref = inter ? resolveResourceHref(inter) : resolvePath(`paper.html?id=${encodeURIComponent(p.slug)}`);
+          (p.sections || []).forEach((s) => {
+            if (s.title.toLowerCase().includes(query) || p.shortTitle.toLowerCase().includes(query)) {
+              sectionHits.push({ paper: p, section: s, href: inter ? `${baseHref}#${s.id}` : baseHref });
+            }
+          });
+        });
+      }
+
+      const glossaryHits = query
+        ? dataCache.glossary.filter((g) => (g.term + ' ' + g.desc + ' ' + g.paperLabel + ' ' + g.domain).toLowerCase().includes(query))
+        : [];
 
       let html = '';
       if (paperHits.length) {
         html += `<div class="pv-search-group-label">论文 (${paperHits.length})</div>`;
-        html += paperHits.map((p) => `
-          <a class="pv-search-hit" href="${resolvePath(p.paths.reader)}">
+        html += paperHits.slice(0, 12).map((p) => `
+          <a class="pv-search-hit" href="${resolvePath(`paper.html?id=${encodeURIComponent(p.slug)}`)}">
             <span>
-              <span class="pv-search-hit-title">${p.number} · ${p.shortTitle}：${p.zhTitle}</span>
-              <span class="pv-search-hit-sub">${p.date} · ${p.categoryLabel} · ${p.readTime}</span>
+              <span class="pv-search-hit-title">${escapeHtml(p.shortTitle)}：${escapeHtml(p.title)}</span>
+              <span class="pv-search-hit-sub">${escapeHtml(p.date)} · ${escapeHtml(p.domain)}${p.readTime ? ' · ' + escapeHtml(p.readTime) : ''}</span>
             </span>
-            <span class="pv-search-badge">精读 →</span>
+            <span class="pv-search-badge">详情 →</span>
+          </a>
+        `).join('');
+      }
+      if (colHits.length) {
+        html += `<div class="pv-search-group-label">专题合集 (${colHits.length})</div>`;
+        html += colHits.slice(0, 6).map((c) => `
+          <a class="pv-search-hit" href="${resolvePath(`collection.html?id=${encodeURIComponent(c.slug)}`)}">
+            <span>
+              <span class="pv-search-hit-title">${escapeHtml(c.title)}</span>
+              <span class="pv-search-hit-sub">${escapeHtml(c.subtitle || c.description).slice(0, 60)} · ${c.paperIds.length} 篇</span>
+            </span>
+            <span class="pv-search-badge">合集</span>
           </a>
         `).join('');
       }
       if (sectionHits.length) {
         html += `<div class="pv-search-group-label">直达章节 (${sectionHits.length})</div>`;
         html += sectionHits.slice(0, 8).map((h) => `
-          <a class="pv-search-hit" href="${resolvePath(h.paper.paths.reader)}#${h.section.id}">
+          <a class="pv-search-hit" href="${h.href}">
             <span>
-              <span class="pv-search-hit-title">${h.section.num} · ${h.section.title}</span>
-              <span class="pv-search-hit-sub">位于 ${h.paper.shortTitle}</span>
+              <span class="pv-search-hit-title">${escapeHtml(h.section.num)} · ${escapeHtml(h.section.title)}</span>
+              <span class="pv-search-hit-sub">位于 ${escapeHtml(h.paper.shortTitle)}</span>
             </span>
             <span class="pv-search-badge">章节</span>
           </a>
@@ -332,29 +674,27 @@
       }
       if (glossaryHits.length) {
         html += `<div class="pv-search-group-label">核心术语 (${glossaryHits.length})</div>`;
-        html += glossaryHits.map((g) => {
-          const p = DATA.papers.find((x) => x.id === g.paper);
-          return `
-            <a class="pv-search-hit" href="${resolvePath(p ? p.paths.reader : 'index.html#glossary')}">
-              <span>
-                <span class="pv-search-hit-title">${g.term}</span>
-                <span class="pv-search-hit-sub">${g.desc.slice(0, 62)}…</span>
-              </span>
-              <span class="pv-search-badge">${g.paperLabel}</span>
-            </a>
-          `;
-        }).join('');
+        html += glossaryHits.slice(0, 8).map((g) => `
+          <a class="pv-search-hit" href="${resolvePath(`paper.html?id=${encodeURIComponent(g.paper)}#glossary`)}">
+            <span>
+              <span class="pv-search-hit-title">${escapeHtml(g.term)}</span>
+              <span class="pv-search-hit-sub">${escapeHtml(g.desc.slice(0, 62))}…</span>
+            </span>
+            <span class="pv-search-badge">${escapeHtml(g.paperLabel)}</span>
+          </a>
+        `).join('');
       }
       if (!query) {
         html += `<div class="pv-search-group-label">快捷页面</div>`;
         html += `
-          <a class="pv-search-hit" href="${resolvePath('compare.html')}"><span><span class="pv-search-hit-title">架构与基准横向对比</span><span class="pv-search-hit-sub">MS-COCO FID · 人类盲测 · 12 维表格</span></span><span class="pv-search-badge">对比</span></a>
-          <a class="pv-search-hit" href="${resolvePath('mindmaps.html')}"><span><span class="pv-search-hit-title">高清思维导图馆</span><span class="pv-search-hit-sub">支持拖拽平移、无级缩放与结构大纲</span></span><span class="pv-search-badge">导图</span></a>
-          <a class="pv-search-hit" href="${resolvePath('comics.html')}"><span><span class="pv-search-hit-title">漫画精读 PDF 图书馆</span><span class="pv-search-hit-sub">按需加载预览或直接下载离线阅读</span></span><span class="pv-search-badge">漫画</span></a>
+          <a class="pv-search-hit" href="${resolvePath('collections.html')}"><span><span class="pv-search-hit-title">专题合集</span><span class="pv-search-hit-sub">按主题串联多篇论文的演进路线与对比</span></span><span class="pv-search-badge">合集</span></a>
+          <a class="pv-search-hit" href="${resolvePath('compare.html')}"><span><span class="pv-search-hit-title">横向对比</span><span class="pv-search-hit-sub">专题深度对比 + 自由选择 2–4 篇对比</span></span><span class="pv-search-badge">对比</span></a>
+          <a class="pv-search-hit" href="${resolvePath('mindmaps.html')}"><span><span class="pv-search-hit-title">高清思维导图馆</span><span class="pv-search-hit-sub">汇总所有含思维导图资源的论文</span></span><span class="pv-search-badge">导图</span></a>
+          <a class="pv-search-hit" href="${resolvePath('comics.html')}"><span><span class="pv-search-hit-title">漫画与 PDF 资源库</span><span class="pv-search-hit-sub">按需加载预览或下载离线阅读</span></span><span class="pv-search-badge">PDF</span></a>
         `;
       }
       if (!html) {
-        html = `<div style="padding:36px 16px;text-align:center;color:var(--pv-ink-3);font-size:13.5px;">未找到与 “${q}” 匹配的内容，试试 InfoNCE、dVAE、SLERP 或 FID。</div>`;
+        html = `<div style="padding:36px 16px;text-align:center;color:var(--pv-ink-3);font-size:13.5px;">未找到与 “${escapeHtml(q)}” 匹配的内容。</div>`;
       }
       results.innerHTML = html;
       results.querySelectorAll('a').forEach((a) => a.addEventListener('click', closeAllModals));
@@ -362,16 +702,15 @@
 
     input.addEventListener('input', () => renderResults(input.value));
     searchModal.querySelector('#pvCloseSearch').addEventListener('click', closeAllModals);
-    searchModal.addEventListener('click', (e) => {
-      if (e.target === searchModal) closeAllModals();
-    });
-    renderResults('');
+    searchModal.addEventListener('click', (e) => { if (e.target === searchModal) closeAllModals(); });
+    searchModal._renderResults = renderResults;
     return searchModal;
   }
 
   function openSearchModal() {
     closeAllModals();
     const m = ensureSearchModal();
+    m._renderResults(m.querySelector('#pvGlobalSearchInput').value);
     m.classList.add('open');
     lockBody(true);
     setTimeout(() => {
@@ -379,9 +718,9 @@
       inp.focus();
       inp.select();
     }, 30);
+    if (!dataCache) loadData().then(() => m._renderResults(m.querySelector('#pvGlobalSearchInput').value)).catch(() => {});
   }
 
-  /* Saved Bookmarks & Progress Modal */
   function openSavedModal() {
     closeAllModals();
     if (!savedModal) {
@@ -391,7 +730,7 @@
       savedModal.setAttribute('aria-modal', 'true');
       savedModal.setAttribute('aria-label', '我的书单与阅读进度');
       savedModal.innerHTML = `
-        <div class="pv-modal-panel" style="max-width: 560px;">
+        <div class="pv-modal-panel" style="max-width: 580px;">
           <div class="pv-modal-head">
             <h3 class="pv-modal-title">我的书单与阅读进度</h3>
             <button type="button" class="pv-modal-close" aria-label="关闭">×</button>
@@ -418,24 +757,40 @@
 
     function renderSaved() {
       const body = savedModal.querySelector('#pvSavedBody');
+      if (!dataCache) {
+        body.innerHTML = '<div style="padding:24px;text-align:center;color:var(--pv-ink-3);">正在加载数据…</div>';
+        return;
+      }
       const bookmarks = State.getBookmarks();
+      const relevant = dataCache.papers.filter((p) => bookmarks.includes(p.id) || State.getProgress(p.id) > 0);
+      if (!relevant.length) {
+        body.innerHTML = `
+          <div class="pv-empty-state" style="padding:36px 20px;">
+            还没有收藏或阅读记录。<br>在论文卡片或详情页点击「☆ 收藏」，或在交互精讲页滚动阅读即可自动记录。
+          </div>
+        `;
+        return;
+      }
       body.innerHTML = `
         <div style="display:grid;gap:10px;">
-          ${DATA.papers.map((p) => {
+          ${relevant.map((p) => {
             const pct = State.getProgress(p.id);
             const saved = bookmarks.includes(p.id);
+            const ac = getAccent(p.accent, p.slug);
+            const inter = getResource(p, 'interactive');
+            const targetHref = inter ? resolveResourceHref(inter) : resolvePath(`paper.html?id=${encodeURIComponent(p.slug)}`);
             return `
               <div style="padding:14px 16px;background:var(--pv-surface);border:1px solid var(--pv-rule);border-radius:var(--pv-r-sm);display:grid;gap:8px;">
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-                  <a href="${resolvePath(p.paths.reader)}" style="font-family:var(--pv-serif);font-weight:700;font-size:15px;">${p.number} · ${p.shortTitle}：${p.zhTitle}</a>
-                  <span style="font-family:var(--pv-mono);font-size:11px;color:${saved ? 'var(--pv-amber-ink)' : 'var(--pv-ink-3)'};flex-shrink:0;">${saved ? '★ 已收藏' : '未收藏'}</span>
+                  <a href="${resolvePath(`paper.html?id=${encodeURIComponent(p.slug)}`)}" style="font-family:var(--pv-serif);font-weight:700;font-size:15px;">${escapeHtml(p.shortTitle)}：${escapeHtml(p.title)}</a>
+                  <span style="font-family:var(--pv-mono);font-size:11px;color:${saved ? 'var(--pv-amber-ink)' : 'var(--pv-ink-3)'};flex-shrink:0;">${saved ? '★ 已收藏' : '阅读中'}</span>
                 </div>
                 <div style="height:5px;background:var(--pv-muted);border-radius:99px;overflow:hidden;">
-                  <div style="height:100%;width:${pct}%;background:${p.accentHex};"></div>
+                  <div style="height:100%;width:${pct}%;background:${ac.hex};"></div>
                 </div>
                 <div style="display:flex;justify-content:space-between;align-items:center;font-family:var(--pv-mono);font-size:11px;color:var(--pv-ink-3);">
                   <span>最高阅读进度：${pct}%</span>
-                  <a href="${resolvePath(p.paths.reader)}" style="color:var(--pv-ink);font-weight:600;">继续阅读 →</a>
+                  <a href="${targetHref}" style="color:var(--pv-ink);font-weight:600;">${inter ? '继续精读 →' : '查看详情 →'}</a>
                 </div>
               </div>
             `;
@@ -449,9 +804,8 @@
     lockBody(true);
   }
 
-  /* Citation Modal (BibTeX / APA / Markdown) */
   function openCiteModal(paperId) {
-    const paper = DATA.papers.find((p) => p.id === paperId);
+    const paper = getPaper(paperId);
     if (!paper) return;
     closeAllModals();
     if (!citeModal) {
@@ -474,7 +828,7 @@
             </div>
             <pre class="pv-cite-pre" id="pvCitePre"></pre>
             <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-top:14px;">
-              <a class="pv-btn pv-btn-sm" id="pvCiteArxiv" href="#" target="_blank" rel="noopener">查看 arXiv 原文 ↗</a>
+              <a class="pv-btn pv-btn-sm" id="pvCiteArxiv" href="#" target="_blank" rel="noopener">查看原文 ↗</a>
               <button type="button" class="pv-btn pv-btn-primary pv-btn-sm" id="pvCiteCopyBtn">复制当前格式</button>
             </div>
           </div>
@@ -485,15 +839,24 @@
       citeModal.addEventListener('click', (e) => { if (e.target === citeModal) closeAllModals(); });
     }
 
+    const siteUrl = (dataCache && dataCache.site && dataCache.site.siteUrl) || '';
+    const refLink = paper.arxivUrl || paper.doi || `${siteUrl}paper.html?id=${encodeURIComponent(paper.slug)}`;
     const formats = {
-      bibtex: paper.bibtex,
-      apa: paper.apa,
-      md: `- **[${paper.shortTitle}](${DATA.site.siteUrl}${paper.paths.reader})** — *${paper.enTitle}* (${paper.authorsShort}, ${paper.date}) · [arXiv:${paper.arxiv}](${paper.arxivUrl})`
+      bibtex: buildBibtex(paper),
+      apa: buildApa(paper),
+      md: `- **[${paper.shortTitle}](${siteUrl}paper.html?id=${encodeURIComponent(paper.slug)})** — *${paper.enTitle || paper.title}* (${paper.authorsShort || ''}, ${paper.date})${paper.arxiv ? ` · [arXiv:${paper.arxiv}](${paper.arxivUrl})` : ''}`
     };
     let activeFmt = 'bibtex';
 
-    citeModal.querySelector('#pvCiteTitle').textContent = `引用 · ${paper.number} ${paper.shortTitle}`;
-    citeModal.querySelector('#pvCiteArxiv').href = paper.arxivUrl;
+    citeModal.querySelector('#pvCiteTitle').textContent = `引用 · ${paper.shortTitle}`;
+    const extBtn = citeModal.querySelector('#pvCiteArxiv');
+    if (paper.arxivUrl || paper.doi) {
+      extBtn.href = refLink;
+      extBtn.style.display = 'inline-flex';
+      extBtn.textContent = paper.arxivUrl ? '查看 arXiv 原文 ↗' : '查看 DOI 原文 ↗';
+    } else {
+      extBtn.style.display = 'none';
+    }
     const pre = citeModal.querySelector('#pvCitePre');
     const tabs = Array.from(citeModal.querySelectorAll('.pv-cite-tab'));
 
@@ -511,7 +874,7 @@
     lockBody(true);
   }
 
-  /* Pan & Zoom Mind Map Lightbox */
+  /* ---------------- Pan & Zoom Lightbox ---------------- */
   let zoomCtrl = null;
   function createPanZoom(viewport, img, readout) {
     let scale = 1;
@@ -554,7 +917,7 @@
     }
 
     function zoomAt(nextScale, cx, cy, animate) {
-      const target = clamp(nextScale, 0.12, 3.5);
+      const target = clamp(nextScale, 0.05, 3.5);
       if (target === scale) return;
       const rect = viewport.getBoundingClientRect();
       const px = cx - (rect.left + rect.width / 2);
@@ -577,11 +940,8 @@
     }, { passive: false });
 
     viewport.addEventListener('dblclick', (e) => {
-      if (scale > fitScale * 1.4) {
-        computeFit('height');
-      } else {
-        zoomAt(Math.max(fitScale * 2.4, 0.55), e.clientX, e.clientY, true);
-      }
+      if (scale > fitScale * 1.4) computeFit('height');
+      else zoomAt(Math.max(fitScale * 2.4, 0.55), e.clientX, e.clientY, true);
     });
 
     viewport.addEventListener('mousedown', (e) => {
@@ -635,17 +995,33 @@
       if (e.touches.length === 0) { dragging = false; pinchDist = 0; }
     });
 
-    return { computeFit, zoomFactor, setImage(src, onReady) {
-      img.onload = () => { computeFit('width'); if (onReady) onReady(); };
-      img.src = src;
-    }};
+    return {
+      computeFit,
+      zoomFactor,
+      setImage(src, onReady) {
+        img.onload = () => { computeFit('width'); if (onReady) onReady(); };
+        img.src = src;
+        if (img.complete && img.naturalWidth) {
+          computeFit('width');
+          if (onReady) onReady();
+        }
+      }
+    };
   }
 
-  function openMindmapModal(paperIdOrSrc, customTitle) {
+  function openMindmapModal(paperIdOrSrc, resIdxOrTitle) {
     closeAllModals();
-    const paper = DATA.papers.find((p) => p.id === paperIdOrSrc);
-    const src = paper ? resolvePath(paper.paths.mindmapUrl) : paperIdOrSrc;
-    const title = paper ? `${paper.number} · ${paper.shortTitle} 思维导图 (${paper.fileSizes.mindmapDim})` : (customTitle || '思维导图预览');
+    const paper = getPaper(paperIdOrSrc);
+    let src = paperIdOrSrc;
+    let title = (typeof resIdxOrTitle === 'string' && resIdxOrTitle) ? resIdxOrTitle : '思维导图预览';
+    if (paper) {
+      const mms = getResources(paper, 'mindmap');
+      const idx = (typeof resIdxOrTitle === 'number' && mms[resIdxOrTitle]) ? resIdxOrTitle : 0;
+      const res = mms[idx];
+      if (!res) { showToast('该论文暂无思维导图'); return; }
+      src = resolveResourceHref(res);
+      title = `${paper.shortTitle} · ${res.label}${res.dimensions ? ` (${res.dimensions})` : ''}`;
+    }
 
     if (!lightboxModal) {
       lightboxModal = document.createElement('div');
@@ -699,22 +1075,25 @@
     zoomCtrl.setImage(src);
   }
 
-  /* Comic PDF Preview Modal */
-  function openPdfModal(paperId) {
-    const paper = DATA.papers.find((p) => p.id === paperId);
+  function openPdfModal(paperId, resIdx) {
+    const paper = getPaper(paperId);
     if (!paper) return;
+    const pdfs = getResources(paper, ['comic', 'pdf']);
+    const idx = (typeof resIdx === 'number' && pdfs[resIdx]) ? resIdx : 0;
+    const res = pdfs[idx];
+    if (!res) { showToast('该论文暂无 PDF 资源'); return; }
     closeAllModals();
-    const src = resolvePath(paper.paths.comicUrl);
+    const src = resolveResourceHref(res);
     if (!pdfModal) {
       pdfModal = document.createElement('div');
       pdfModal.className = 'pv-modal';
       pdfModal.setAttribute('role', 'dialog');
       pdfModal.setAttribute('aria-modal', 'true');
-      pdfModal.setAttribute('aria-label', '漫画 PDF 阅读器');
+      pdfModal.setAttribute('aria-label', 'PDF 阅读器');
       pdfModal.innerHTML = `
         <div class="pv-modal-panel is-wide">
           <div class="pv-modal-head">
-            <h3 class="pv-modal-title" id="pvPdfTitle">漫画精读 PDF</h3>
+            <h3 class="pv-modal-title" id="pvPdfTitle">PDF 预览</h3>
             <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
               <a class="pv-btn pv-btn-sm" id="pvPdfOpen" href="#" target="_blank" rel="noopener">新窗口打开 ↗</a>
               <a class="pv-btn pv-btn-primary pv-btn-sm" id="pvPdfDown" href="#" download>下载 PDF ↓</a>
@@ -722,7 +1101,7 @@
             </div>
           </div>
           <div class="pv-modal-body" style="padding:0;background:#26282c;display:flex;flex-direction:column;">
-            <iframe id="pvPdfFrame" title="漫画 PDF 预览" style="width:100%;height:100%;border:none;flex:1;background:#26282c;"></iframe>
+            <iframe id="pvPdfFrame" title="PDF 预览" style="width:100%;height:100%;border:none;flex:1;background:#26282c;"></iframe>
           </div>
           <div class="pv-modal-foot">
             <span id="pvPdfNote">首次加载可能需要数秒；若手机浏览器无法内嵌预览，请点击右上角「新窗口打开」或「下载 PDF」。</span>
@@ -742,9 +1121,12 @@
         }
       });
     }
-    pdfModal.querySelector('#pvPdfTitle').textContent = `${paper.number} · ${paper.shortTitle} 漫画精读 (${paper.fileSizes.comic})`;
+    pdfModal.querySelector('#pvPdfTitle').textContent = `${paper.shortTitle} · ${res.label}${res.size ? ` (${res.size})` : ''}`;
     pdfModal.querySelector('#pvPdfOpen').href = src;
     pdfModal.querySelector('#pvPdfDown').href = src;
+    pdfModal.querySelector('#pvPdfNote').textContent = res.remoteOnly
+      ? '该大文件仅托管于远端 GitHub Pages（本地预览可能返回 404）；上线后即可直接在线阅读或下载。'
+      : '首次加载可能需要数秒；若手机浏览器无法内嵌预览，请点击右上角「新窗口打开」或「下载 PDF」。';
     pdfModal.querySelector('#pvPdfFrame').src = src;
     pdfModal.classList.add('open');
     lockBody(true);
@@ -779,11 +1161,25 @@
     }
   });
 
-  /* ---------------- Export Public API ---------------- */
   window.PushView = {
-    data: DATA,
+    RESOURCE_META,
     state: State,
+    get data() { return dataCache; },
+    ready: loadData,
+    getPaper,
+    getCollection,
+    getResources,
+    getResource,
+    getPaperCollections,
+    getAccent,
+    escapeHtml,
+    encodeRelPath,
     resolvePath,
+    resolveResourceHref,
+    isExternalResource,
+    renderCover,
+    renderAutoCoverSvg,
+    renderMarkdown,
     showToast,
     copyText,
     openSearchModal,
@@ -798,6 +1194,7 @@
       renderTopbar(o.activeNav || '');
       renderFooter();
       mountBackToTop();
+      return loadData();
     }
   };
 })();

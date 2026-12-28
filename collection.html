@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>专题详情 · PushView 论文精读志</title>
+  <meta name="description" content="PushView 专题合集详情页：展示合集论文列表、技术演进时间线、动态对比矩阵与定量基准可视化。">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./assets/site.css">
+  <style>
+    .c-hero { padding: 42px 0 34px; border-bottom: 1.5px solid var(--pv-rule-strong); }
+    .c-crumb { display: flex; flex-wrap: wrap; gap: 8px; font-family: var(--pv-mono); font-size: 11.5px; color: var(--pv-ink-3); margin-bottom: 16px; }
+    .c-crumb a:hover { color: var(--pv-ink); text-decoration: underline; }
+    .c-title { font-family: var(--pv-serif); font-size: clamp(28px, 3.8vw, 42px); font-weight: 700; margin: 0 0 8px; letter-spacing: -0.025em; }
+    .c-sub { font-family: var(--pv-mono); font-size: 12.5px; color: var(--pv-slate); margin: 0 0 14px; }
+    .c-desc { font-size: 15px; color: var(--pv-ink-2); max-width: 70ch; line-height: 1.78; margin: 0 0 20px; }
+
+    .c-sec { padding: 46px 0; }
+    .c-sec.is-muted { background: var(--pv-muted); border-top: 1px solid var(--pv-rule); border-bottom: 1px solid var(--pv-rule); }
+    .c-sec-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 14px; margin-bottom: 22px; }
+    .c-sec-head h2 { font-family: var(--pv-serif); font-size: 25px; margin: 0; }
+    .c-sec-head p { font-size: 13.5px; color: var(--pv-ink-3); margin: 4px 0 0; }
+
+    .members-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; }
+    .m-card { background: var(--pv-surface); border: 1px solid var(--pv-rule); border-radius: var(--pv-r-md); overflow: hidden; display: flex; flex-direction: column; box-shadow: var(--pv-shadow-sm); }
+    .m-cover { aspect-ratio: 16 / 9; border-bottom: 1px solid var(--pv-rule); background: var(--pv-muted); display: block; }
+    .m-cover svg, .m-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .m-body { padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+    .m-body h3 { font-family: var(--pv-serif); font-size: 18px; margin: 0; }
+    .m-body p { font-size: 13px; color: var(--pv-ink-2); line-height: 1.62; margin: 0; flex: 1; }
+    .m-actions { display: flex; gap: 8px; flex-wrap: wrap; padding-top: 10px; border-top: 1px solid var(--pv-rule); }
+
+    .tl-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; }
+    .tl-card { background: var(--pv-surface); border: 1px solid var(--pv-rule); border-radius: var(--pv-r-md); padding: 18px 20px; display: flex; flex-direction: column; gap: 8px; }
+    .tl-top { display: flex; align-items: center; gap: 10px; }
+    .tl-num { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-family: var(--pv-mono); font-size: 12px; font-weight: 700; border: 1.5px solid var(--pv-ink); }
+    .tl-date { font-family: var(--pv-mono); font-size: 11px; color: var(--pv-ink-3); font-weight: 600; }
+    .tl-card h3 { font-family: var(--pv-serif); font-size: 16.5px; margin: 4px 0 0; }
+    .tl-card p { font-size: 13px; color: var(--pv-ink-2); line-height: 1.62; margin: 0; flex: 1; }
+    .tl-foot { padding-top: 10px; border-top: 1px dashed var(--pv-rule); font-family: var(--pv-mono); font-size: 11px; color: var(--pv-ink-3); display: flex; justify-content: space-between; }
+
+    .dim-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+    .dim-pill { padding: 6px 12px; font-size: 12.5px; font-weight: 500; border: 1px solid var(--pv-rule); background: var(--pv-surface); color: var(--pv-ink-2); border-radius: var(--pv-r-xs); cursor: pointer; }
+    .dim-pill.active { background: var(--pv-ink); color: var(--pv-bg); border-color: var(--pv-ink); }
+    .matrix-wrap { overflow-x: auto; background: var(--pv-surface); border: 1px solid var(--pv-rule); border-radius: var(--pv-r-md); box-shadow: var(--pv-shadow-sm); }
+    .matrix { width: 100%; border-collapse: collapse; min-width: 720px; font-size: 13.5px; }
+    .matrix thead th { text-align: left; padding: 14px 16px; background: var(--pv-muted); border-bottom: 1.5px solid var(--pv-rule-strong); font-family: var(--pv-serif); font-size: 14.5px; }
+    .matrix thead th .sub { display: block; font-family: var(--pv-mono); font-size: 10.5px; font-weight: 500; color: var(--pv-ink-3); margin-top: 2px; }
+    .matrix tbody td { padding: 13px 16px; border-bottom: 1px solid var(--pv-rule); vertical-align: top; line-height: 1.6; color: var(--pv-ink-2); }
+    .matrix tbody tr:last-child td { border-bottom: none; }
+    .dim-cell { width: 150px; font-weight: 600; color: var(--pv-ink); }
+    .dim-group-tag { display: block; font-family: var(--pv-mono); font-size: 9.5px; color: var(--pv-ink-3); margin-bottom: 2px; }
+
+    .charts-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 20px; }
+    .chart-card { background: var(--pv-surface); border: 1px solid var(--pv-rule); border-radius: var(--pv-r-md); padding: 20px 22px; }
+    .chart-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--pv-rule); }
+    .chart-head h3 { font-family: var(--pv-serif); font-size: 17px; margin: 0; }
+    .chart-head span { font-family: var(--pv-mono); font-size: 10.5px; color: var(--pv-ink-3); }
+    .bar-list { display: grid; gap: 12px; }
+    .bar-meta { display: flex; justify-content: space-between; font-size: 12.5px; gap: 8px; margin-bottom: 4px; }
+    .bar-name { font-weight: 600; color: var(--pv-ink); }
+    .bar-val { font-family: var(--pv-mono); font-size: 11.5px; color: var(--pv-ink-2); }
+    .bar-track { height: 12px; background: var(--pv-muted); border-radius: 3px; overflow: hidden; position: relative; }
+    .bar-fill { height: 100%; border-radius: 3px; }
+    .bar-midline { position: absolute; left: 50%; top: 0; bottom: 0; width: 1.5px; background: rgba(23, 24, 26, 0.35); }
+    .chart-note { margin: 12px 0 0; padding-top: 10px; border-top: 1px dashed var(--pv-rule); font-size: 12px; color: var(--pv-ink-3); line-height: 1.55; }
+  </style>
+</head>
+<body class="pv-portal" data-root="./">
+
+  <div id="pvTopbarMount"></div>
+
+  <main id="colMain">
+    <div class="pv-container" style="padding:64px 24px;text-align:center;color:var(--pv-ink-3);">正在加载专题合集…</div>
+  </main>
+
+  <div id="pvFooterMount"></div>
+
+  <script src="./assets/site.js"></script>
+  <script>
+    (function () {
+      const PV = window.PushView;
+      const esc = PV.escapeHtml;
+
+      PV.init({ activeNav: 'collections' }).then(() => {
+        const id = new URLSearchParams(location.search).get('id');
+        const main = document.getElementById('colMain');
+        const col = id ? PV.getCollection(id) : null;
+
+        if (!col) {
+          main.innerHTML = `
+            <div class="pv-container" style="padding:68px 24px;">
+              <div class="pv-empty-state">
+                <h2 style="font-family:var(--pv-serif);color:var(--pv-ink);margin:0 0 10px;">未找到该专题合集</h2>
+                <p>参数 <code>id=${esc(id || '')}</code> 不存在。</p>
+                <a class="pv-btn pv-btn-primary" href="./collections.html" style="margin-top:12px;">← 浏览全部合集</a>
+              </div>
+            </div>
+          `;
+          return;
+        }
+
+        document.title = `${col.title} · PushView 专题合集`;
+        const colPapers = (col.paperIds || []).map((pid) => PV.getPaper(pid)).filter(Boolean);
+        const charts = col.benchmarks ? Object.values(col.benchmarks) : [];
+
+        main.innerHTML = `
+          <section class="c-hero">
+            <div class="pv-container">
+              <div class="c-crumb">
+                <a href="./index.html">论文库</a><span>/</span>
+                <a href="./collections.html">专题合集</a><span>/</span>
+                <strong style="color:var(--pv-ink);">${esc(col.title)}</strong>
+              </div>
+              <h1 class="c-title">${esc(col.title)}</h1>
+              ${col.subtitle ? `<p class="c-sub">${esc(col.subtitle)}</p>` : ''}
+              <p class="c-desc">${esc(col.description)}</p>
+              <div style="display:flex;flex-wrap:wrap;gap:10px;">
+                ${col.compareRows.length ? `<a class="pv-btn pv-btn-primary" href="./compare.html?collection=${encodeURIComponent(col.slug)}">打开专题横向对比 →</a>` : ''}
+                <a class="pv-btn" href="./collections.html">← 全部合集</a>
+              </div>
+            </div>
+          </section>
+
+          <section class="c-sec">
+            <div class="pv-container">
+              <div class="c-sec-head">
+                <div><h2>收录论文（${colPapers.length} 篇）</h2><p>按专题推荐阅读顺序排列。</p></div>
+              </div>
+              <div class="members-grid">
+                ${colPapers.map((p, i) => {
+                  const ac = PV.getAccent(p.accent, p.slug);
+                  const inter = PV.getResource(p, 'interactive');
+                  return `
+                    <article class="m-card">
+                      <a class="m-cover" href="./paper.html?id=${encodeURIComponent(p.slug)}">${PV.renderCover(p)}</a>
+                      <div class="m-body">
+                        <div style="display:flex;justify-content:space-between;align-items:center;">
+                          <span class="pv-badge ${ac.key}">${String(i + 1).padStart(2, '0')} · ${esc(p.domain)}</span>
+                          <span style="font-family:var(--pv-mono);font-size:11px;color:var(--pv-ink-3);">${esc(p.date)}</span>
+                        </div>
+                        <h3><a href="./paper.html?id=${encodeURIComponent(p.slug)}">${esc(p.shortTitle)}：${esc(p.title)}</a></h3>
+                        <p>${esc(p.summary)}</p>
+                        <div class="m-actions">
+                          ${inter ? `<a class="pv-btn pv-btn-primary pv-btn-sm" href="${PV.resolveResourceHref(inter)}">交互精讲 →</a>` : ''}
+                          <a class="pv-btn pv-btn-sm" href="./paper.html?id=${encodeURIComponent(p.slug)}">论文详情</a>
+                        </div>
+                      </div>
+                    </article>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          </section>
+
+          ${col.timeline.length ? `
+            <section class="c-sec is-muted">
+              <div class="pv-container">
+                <div class="c-sec-head"><div><h2>技术演进时间线</h2><p>串联本专题的核心突破与承接关系。</p></div></div>
+                <div class="tl-grid">
+                  ${col.timeline.map((t) => {
+                    const p = PV.getPaper(t.paperId);
+                    const ac = PV.getAccent(p ? p.accent : 'slate', t.paperId);
+                    return `
+                      <div class="tl-card">
+                        <div class="tl-top">
+                          <span class="tl-num" style="border-color:${ac.hex};color:${ac.ink};background:${ac.soft};">${esc(t.step)}</span>
+                          <span class="tl-date">${esc(t.dateLabel)}</span>
+                        </div>
+                        <h3>${esc(t.title)}</h3>
+                        <p>${esc(t.summary)}</p>
+                        <div class="tl-foot">
+                          <span>${esc(t.tag || '')}</span>
+                          ${p ? `<a href="./paper.html?id=${encodeURIComponent(p.slug)}" style="color:var(--pv-ink);font-weight:600;">查看 →</a>` : ''}
+                        </div>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+            </section>
+          ` : ''}
+
+          ${col.compareRows.length ? `
+            <section class="c-sec" id="matrix">
+              <div class="pv-container">
+                <div class="c-sec-head">
+                  <div><h2>合集对比矩阵</h2><p>列结构自动由合集论文驱动。</p></div>
+                  <div class="dim-pills" id="dimPills"></div>
+                </div>
+                <div class="matrix-wrap">
+                  <table class="matrix">
+                    <thead>
+                      <tr>
+                        <th style="width:155px;">对比维度<span class="sub">Dimension</span></th>
+                        ${colPapers.map((p) => {
+                          const ac = PV.getAccent(p.accent, p.slug);
+                          return `<th style="border-top:4px solid ${ac.bar};">${esc(p.shortTitle)}<span class="sub">${esc(p.date)} · ${esc(p.domain)}</span></th>`;
+                        }).join('')}
+                      </tr>
+                    </thead>
+                    <tbody id="matrixBody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </section>
+          ` : ''}
+
+          ${charts.length ? `
+            <section class="c-sec is-muted">
+              <div class="pv-container">
+                <div class="c-sec-head"><div><h2>定量基准可视化</h2><p>数据整理自本专题原论文实验表格。</p></div></div>
+                <div class="charts-grid">
+                  ${charts.map((ch) => `
+                    <div class="chart-card">
+                      <div class="chart-head"><h3>${esc(ch.title)}</h3><span>${esc(ch.subtitle || '')}</span></div>
+                      <div class="bar-list">
+                        ${(ch.items || []).map((it) => {
+                          const w = Math.min(100, (it.value / (ch.max || 100)) * 100);
+                          return `
+                            <div>
+                              <div class="bar-meta"><span class="bar-name">${it.winner ? '★ ' : ''}${esc(it.model)}</span><span class="bar-val">${esc(it.note)}</span></div>
+                              <div class="bar-track">
+                                <div class="bar-fill" style="width:${w.toFixed(1)}%;background:${esc(it.color || '#1f4e5f')};"></div>
+                                ${ch.midline ? `<div class="bar-midline" style="left:${(ch.midline / (ch.max || 100)) * 100}%;"></div>` : ''}
+                              </div>
+                            </div>
+                          `;
+                        }).join('')}
+                      </div>
+                      ${ch.note ? `<p class="chart-note">${esc(ch.note)}</p>` : ''}
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            </section>
+          ` : ''}
+        `;
+
+        if (col.compareRows.length) {
+          const groups = ['全部', ...Array.from(new Set(col.compareRows.map((r) => r.group)))];
+          const pillsEl = document.getElementById('dimPills');
+          const bodyEl = document.getElementById('matrixBody');
+          const renderRows = (grp) => {
+            const rows = grp === '全部' ? col.compareRows : col.compareRows.filter((r) => r.group === grp);
+            bodyEl.innerHTML = rows.map((r) => `
+              <tr>
+                <td class="dim-cell"><span class="dim-group-tag">${esc(r.group)}</span>${esc(r.dim)}</td>
+                ${colPapers.map((p) => `<td>${esc((r.values && r.values[p.id]) || '—')}</td>`).join('')}
+              </tr>
+            `).join('');
+          };
+          pillsEl.innerHTML = groups.map((g, i) => `<button type="button" class="dim-pill ${i === 0 ? 'active' : ''}" data-g="${esc(g)}">${esc(g)}</button>`).join('');
+          pillsEl.querySelectorAll('.dim-pill').forEach((b) => {
+            b.addEventListener('click', () => {
+              pillsEl.querySelectorAll('.dim-pill').forEach((x) => x.classList.remove('active'));
+              b.classList.add('active');
+              renderRows(b.dataset.g);
+            });
+          });
+          renderRows('全部');
+        }
+      }).catch(() => {});
+    })();
+  </script>
+</body>
+</html>

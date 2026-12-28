@@ -4,185 +4,40 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>高清思维导图馆 · PushView 论文精读志</title>
-  <meta name="description" content="在线平移缩放浏览 CLIP、DALL·E 1 与 DALL·E 2 (unCLIP) 高清思维导图，配套结构化分支大纲与原图下载。">
+  <meta name="description" content="自动聚合所有含思维导图资源的论文，提供适宽平移缩放工作台与结构化分支大纲。">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./assets/site.css">
   <style>
-    .mm-header {
-      padding: 40px 0 26px;
-      border-bottom: 1.5px solid var(--pv-rule-strong);
-    }
-    .mm-kicker {
-      font-family: var(--pv-mono);
-      font-size: 11px;
-      font-weight: 600;
-      letter-spacing: 0.11em;
-      text-transform: uppercase;
-      color: var(--pv-slate);
-      margin-bottom: 8px;
-    }
-    .mm-title {
-      font-family: var(--pv-serif);
-      font-size: clamp(26px, 3.2vw, 38px);
-      font-weight: 700;
-      margin: 0 0 10px;
-      letter-spacing: -0.02em;
-    }
-    .mm-lead {
-      font-size: 14.5px;
-      color: var(--pv-ink-2);
-      margin: 0 0 20px;
-      max-width: 68ch;
-    }
-
-    .mm-switcher {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-    }
-    .mm-tab {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 2px;
-      padding: 10px 16px;
-      background: var(--pv-surface);
-      border: 1px solid var(--pv-rule);
-      border-radius: var(--pv-r-sm);
-      cursor: pointer;
-      transition: all var(--pv-ease);
-      min-width: 190px;
-    }
+    .mm-header { padding: 40px 0 26px; border-bottom: 1.5px solid var(--pv-rule-strong); }
+    .mm-kicker { font-family: var(--pv-mono); font-size: 11px; font-weight: 600; letter-spacing: 0.11em; text-transform: uppercase; color: var(--pv-slate); margin-bottom: 8px; }
+    .mm-title { font-family: var(--pv-serif); font-size: clamp(26px, 3.2vw, 38px); font-weight: 700; margin: 0 0 10px; letter-spacing: -0.02em; }
+    .mm-lead { font-size: 14.5px; color: var(--pv-ink-2); margin: 0 0 20px; max-width: 68ch; }
+    .mm-switcher { display: flex; flex-wrap: wrap; gap: 10px; }
+    .mm-tab { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px 16px; background: var(--pv-surface); border: 1px solid var(--pv-rule); border-radius: var(--pv-r-sm); cursor: pointer; transition: all var(--pv-ease); min-width: 185px; }
     .mm-tab:hover { border-color: var(--pv-ink); }
-    .mm-tab.active {
-      background: var(--pv-ink);
-      border-color: var(--pv-ink);
-      color: var(--pv-bg);
-    }
-    .mm-tab-top {
-      font-family: var(--pv-mono);
-      font-size: 10.5px;
-      opacity: 0.78;
-    }
-    .mm-tab-name {
-      font-family: var(--pv-serif);
-      font-size: 15.5px;
-      font-weight: 700;
-    }
+    .mm-tab.active { background: var(--pv-ink); border-color: var(--pv-ink); color: var(--pv-bg); }
+    .mm-tab-top { font-family: var(--pv-mono); font-size: 10.5px; opacity: 0.78; }
+    .mm-tab-name { font-family: var(--pv-serif); font-size: 15.5px; font-weight: 700; }
 
-    .studio-sec {
-      padding: 28px 0 56px;
-    }
-    .studio-layout {
-      display: grid;
-      grid-template-columns: 330px minmax(0, 1fr);
-      gap: 20px;
-      align-items: start;
-    }
+    .studio-sec { padding: 28px 0 56px; }
+    .studio-layout { display: grid; grid-template-columns: 330px minmax(0, 1fr); gap: 20px; align-items: start; }
+    .outline-card { background: var(--pv-surface); border: 1px solid var(--pv-rule); border-radius: var(--pv-r-md); overflow: hidden; box-shadow: var(--pv-shadow-sm); }
+    .outline-head { padding: 14px 18px; background: var(--pv-muted); border-bottom: 1px solid var(--pv-rule); }
+    .outline-head h2 { font-family: var(--pv-serif); font-size: 16.5px; margin: 0 0 3px; }
+    .outline-head span { font-family: var(--pv-mono); font-size: 11px; color: var(--pv-ink-3); }
+    .outline-branches { padding: 12px 16px 16px; display: grid; gap: 12px; max-height: 600px; overflow-y: auto; }
+    .branch { border-left: 2.5px solid var(--pv-rule-hover); padding-left: 11px; }
+    .branch h3 { font-size: 13.5px; font-weight: 700; margin: 0 0 4px; color: var(--pv-ink); }
+    .branch ul { margin: 0; padding-left: 15px; font-size: 12.5px; line-height: 1.55; color: var(--pv-ink-2); display: grid; gap: 3px; }
+    .outline-foot { padding: 12px 16px; border-top: 1px solid var(--pv-rule); background: var(--pv-bg); display: grid; gap: 8px; }
 
-    /* Outline Sidebar */
-    .outline-card {
-      background: var(--pv-surface);
-      border: 1px solid var(--pv-rule);
-      border-radius: var(--pv-r-md);
-      overflow: hidden;
-      box-shadow: var(--pv-shadow-sm);
-    }
-    .outline-head {
-      padding: 14px 18px;
-      background: var(--pv-muted);
-      border-bottom: 1px solid var(--pv-rule);
-    }
-    .outline-head h2 {
-      font-family: var(--pv-serif);
-      font-size: 16.5px;
-      margin: 0 0 3px;
-    }
-    .outline-head span {
-      font-family: var(--pv-mono);
-      font-size: 11px;
-      color: var(--pv-ink-3);
-    }
-    .outline-branches {
-      padding: 12px 16px 16px;
-      display: grid;
-      gap: 12px;
-      max-height: 620px;
-      overflow-y: auto;
-    }
-    .branch {
-      border-left: 2.5px solid var(--pv-rule-hover);
-      padding-left: 11px;
-    }
-    .branch h3 {
-      font-size: 13.5px;
-      font-weight: 700;
-      margin: 0 0 4px;
-      color: var(--pv-ink);
-    }
-    .branch ul {
-      margin: 0;
-      padding-left: 15px;
-      font-size: 12.5px;
-      line-height: 1.55;
-      color: var(--pv-ink-2);
-      display: grid;
-      gap: 3px;
-    }
-    .outline-foot {
-      padding: 12px 16px;
-      border-top: 1px solid var(--pv-rule);
-      background: var(--pv-bg);
-      display: grid;
-      gap: 8px;
-    }
-
-    /* Interactive Canvas Frame */
-    .canvas-card {
-      background: var(--pv-surface);
-      border: 1px solid var(--pv-rule);
-      border-radius: var(--pv-r-md);
-      overflow: hidden;
-      box-shadow: var(--pv-shadow-sm);
-      display: flex;
-      flex-direction: column;
-      height: 740px;
-    }
-    .canvas-toolbar {
-      padding: 10px 14px;
-      background: var(--pv-surface);
-      border-bottom: 1px solid var(--pv-rule);
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-    }
-    .canvas-meta {
-      font-family: var(--pv-mono);
-      font-size: 11.5px;
-      color: var(--pv-ink-2);
-    }
-    .canvas-actions {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-    }
-    .canvas-hint {
-      padding: 7px 14px;
-      font-family: var(--pv-mono);
-      font-size: 10.5px;
-      color: var(--pv-ink-3);
-      border-top: 1px solid var(--pv-rule);
-      background: var(--pv-surface);
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      gap: 8px;
-    }
+    .canvas-card { background: var(--pv-surface); border: 1px solid var(--pv-rule); border-radius: var(--pv-r-md); overflow: hidden; box-shadow: var(--pv-shadow-sm); display: flex; flex-direction: column; height: 740px; }
+    .canvas-toolbar { padding: 10px 14px; background: var(--pv-surface); border-bottom: 1px solid var(--pv-rule); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+    .canvas-meta { font-family: var(--pv-mono); font-size: 11.5px; color: var(--pv-ink-2); }
+    .canvas-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .canvas-hint { padding: 7px 14px; font-family: var(--pv-mono); font-size: 10.5px; color: var(--pv-ink-3); border-top: 1px solid var(--pv-rule); background: var(--pv-surface); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
 
     @media (max-width: 1024px) {
       .studio-layout { grid-template-columns: 1fr; }
@@ -198,19 +53,18 @@
   <main>
     <section class="mm-header">
       <div class="pv-container">
-        <div class="mm-kicker">Mind Maps · Interactive Viewer</div>
+        <div class="mm-kicker">Mind Maps · Data-Driven Studio</div>
         <h1 class="mm-title">高清思维导图馆</h1>
         <p class="mm-lead">
-          三张导图均为 3587–4152 px 宽的竖长高清图谱。本工作台默认以「适宽」从顶部标题展开阅读，告别卡片裁剪变形；支持滚轮缩放、拖拽平移、双击切换与手机双指手势。
+          自动汇总所有在 <code>meta.json</code> 中包含 <code>mindmap</code> 资源的论文。工作台默认以「适宽」从顶部标题展开阅读，支持滚轮缩放、拖拽平移、双击切换与手机双指手势。
         </p>
         <div class="mm-switcher" id="mmSwitcher"></div>
       </div>
     </section>
 
-    <section class="studio-sec">
-      <div class="pv-container">
-        <div class="studio-layout">
-          <!-- Branch Outline -->
+    <section class="studio-sec" id="studioSec">
+      <div class="pv-container" id="studioContainer">
+        <div class="studio-layout" id="studioLayout">
           <aside class="outline-card">
             <div class="outline-head">
               <h2 id="outlineTitle">导图结构大纲</h2>
@@ -218,12 +72,11 @@
             </div>
             <div class="outline-branches" id="outlineBranches"></div>
             <div class="outline-foot">
-              <a class="pv-btn pv-btn-primary pv-btn-sm" id="outlineReadLink" href="#">进入对应交互精讲 →</a>
-              <button type="button" class="pv-btn pv-btn-sm" id="outlinePdfBtn">打开配套漫画 PDF</button>
+              <a class="pv-btn pv-btn-primary pv-btn-sm" id="outlineReadLink" href="#">进入论文详情 →</a>
+              <button type="button" class="pv-btn pv-btn-sm" id="outlinePdfBtn" style="display:none;">打开配套 PDF</button>
             </div>
           </aside>
 
-          <!-- Pan & Zoom Viewer -->
           <div class="canvas-card">
             <div class="canvas-toolbar">
               <span class="canvas-meta" id="canvasMeta">—</span>
@@ -236,7 +89,7 @@
                   <button type="button" class="pv-zoom-btn" id="mmFitH" title="全览整图">全览</button>
                 </div>
                 <button type="button" class="pv-btn pv-btn-sm" id="mmFullBtn">全屏查看</button>
-                <a class="pv-btn pv-btn-sm" id="mmDownloadBtn" href="#" download>下载 PNG ↓</a>
+                <a class="pv-btn pv-btn-sm" id="mmDownloadBtn" href="#" download>下载原图 ↓</a>
               </div>
             </div>
             <div class="pv-viewport" id="mmViewport">
@@ -254,75 +107,107 @@
 
   <div id="pvFooterMount"></div>
 
-  <script src="./assets/papers.js"></script>
   <script src="./assets/site.js"></script>
   <script>
     (function () {
       const PV = window.PushView;
-      const DATA = PV.data;
-      PV.init({ activeNav: 'mindmaps' });
+      const esc = PV.escapeHtml;
 
-      const switcher = document.getElementById('mmSwitcher');
-      const outlineTitle = document.getElementById('outlineTitle');
-      const outlineSub = document.getElementById('outlineSub');
-      const outlineBranches = document.getElementById('outlineBranches');
-      const outlineReadLink = document.getElementById('outlineReadLink');
-      const outlinePdfBtn = document.getElementById('outlinePdfBtn');
-      const canvasMeta = document.getElementById('canvasMeta');
-      const mmDownloadBtn = document.getElementById('mmDownloadBtn');
-      const mmFullBtn = document.getElementById('mmFullBtn');
+      PV.init({ activeNav: 'mindmaps' }).then((DATA) => {
+        const items = DATA.papers
+          .map((p) => ({ paper: p, res: PV.getResource(p, 'mindmap') }))
+          .filter((x) => Boolean(x.res));
 
-      const panZoom = PV.createPanZoom(
-        document.getElementById('mmViewport'),
-        document.getElementById('mmImg'),
-        document.getElementById('mmReadout')
-      );
+        const switcher = document.getElementById('mmSwitcher');
+        if (!items.length) {
+          document.getElementById('studioContainer').innerHTML = '<div class="pv-empty-state">当前暂未收录包含思维导图资源的论文。可在任意论文的 <code>meta.json</code> 中添加 <code>type: "mindmap"</code> 资源。</div>';
+          return;
+        }
 
-      document.getElementById('mmIn').addEventListener('click', () => panZoom.zoomFactor(1.25));
-      document.getElementById('mmOut').addEventListener('click', () => panZoom.zoomFactor(0.8));
-      document.getElementById('mmFitW').addEventListener('click', () => panZoom.computeFit('width'));
-      document.getElementById('mmFitH').addEventListener('click', () => panZoom.computeFit('height'));
+        const outlineTitle = document.getElementById('outlineTitle');
+        const outlineSub = document.getElementById('outlineSub');
+        const outlineBranches = document.getElementById('outlineBranches');
+        const outlineReadLink = document.getElementById('outlineReadLink');
+        const outlinePdfBtn = document.getElementById('outlinePdfBtn');
+        const canvasMeta = document.getElementById('canvasMeta');
+        const mmDownloadBtn = document.getElementById('mmDownloadBtn');
+        const mmFullBtn = document.getElementById('mmFullBtn');
 
-      let activeId = (new URLSearchParams(location.search).get('paper')) || 'clip';
-      if (!DATA.papers.some((p) => p.id === activeId)) activeId = 'clip';
+        const panZoom = PV.createPanZoom(
+          document.getElementById('mmViewport'),
+          document.getElementById('mmImg'),
+          document.getElementById('mmReadout')
+        );
 
-      function selectPaper(id) {
-        activeId = id;
-        const p = DATA.papers.find((x) => x.id === id);
-        if (!p) return;
+        document.getElementById('mmIn').addEventListener('click', () => panZoom.zoomFactor(1.25));
+        document.getElementById('mmOut').addEventListener('click', () => panZoom.zoomFactor(0.8));
+        document.getElementById('mmFitW').addEventListener('click', () => panZoom.computeFit('width'));
+        document.getElementById('mmFitH').addEventListener('click', () => panZoom.computeFit('height'));
 
-        switcher.querySelectorAll('.mm-tab').forEach((t) => t.classList.toggle('active', t.dataset.id === id));
+        const reqPaper = new URLSearchParams(location.search).get('paper');
+        let activeSlug = (reqPaper && items.some((x) => x.paper.slug === reqPaper)) ? reqPaper : items[0].paper.slug;
 
-        outlineTitle.textContent = `${p.number} · ${p.shortTitle} 核心大纲`;
-        outlineSub.textContent = `${p.fileSizes.mindmapDim} · ${p.fileSizes.mindmap}`;
-        outlineBranches.innerHTML = p.mindmapOutline.map((b) => `
-          <div class="branch" style="border-left-color:${p.accentHex};">
-            <h3>${b.branch}</h3>
-            <ul>${b.items.map((it) => `<li>${it}</li>`).join('')}</ul>
-          </div>
+        function selectPaper(slug) {
+          activeSlug = slug;
+          const entry = items.find((x) => x.paper.slug === slug);
+          if (!entry) return;
+          const { paper: p, res } = entry;
+          const ac = PV.getAccent(p.accent, p.slug);
+          const href = PV.resolveResourceHref(res);
+          const inter = PV.getResource(p, 'interactive');
+          const pdf = PV.getResource(p, ['comic', 'pdf']);
+
+          switcher.querySelectorAll('.mm-tab').forEach((t) => t.classList.toggle('active', t.dataset.slug === slug));
+
+          outlineTitle.textContent = `${p.shortTitle} 核心大纲`;
+          outlineSub.textContent = [res.dimensions, res.size].filter(Boolean).join(' · ') || p.domain;
+
+          if (p.mindmapOutline && p.mindmapOutline.length) {
+            outlineBranches.innerHTML = p.mindmapOutline.map((b) => `
+              <div class="branch" style="border-left-color:${ac.hex};">
+                <h3>${esc(b.branch)}</h3>
+                <ul>${(b.items || []).map((it) => `<li>${esc(it)}</li>`).join('')}</ul>
+              </div>
+            `).join('');
+          } else {
+            outlineBranches.innerHTML = `
+              <div class="branch" style="border-left-color:${ac.hex};">
+                <h3>论文简介</h3>
+                <p style="font-size:12.5px;color:var(--pv-ink-2);line-height:1.6;margin:0;">${esc(p.summary)}</p>
+              </div>
+              ${(p.highlights || []).length ? `<div class="branch" style="border-left-color:${ac.hex};"><h3>核心要点</h3><ul>${p.highlights.map((h) => `<li>${esc(h)}</li>`).join('')}</ul></div>` : ''}
+            `;
+          }
+
+          outlineReadLink.href = inter ? PV.resolveResourceHref(inter) : `./paper.html?id=${encodeURIComponent(p.slug)}`;
+          outlineReadLink.textContent = inter ? '进入对应交互精讲 →' : '查看论文详情 →';
+          if (pdf) {
+            outlinePdfBtn.style.display = 'inline-flex';
+            outlinePdfBtn.textContent = `打开配套${pdf.type === 'comic' ? '漫画 PDF' : ' PDF'}`;
+            outlinePdfBtn.onclick = () => PV.openPdfModal(p.id);
+          } else {
+            outlinePdfBtn.style.display = 'none';
+          }
+
+          canvasMeta.textContent = `${p.shortTitle} · ${res.label}${res.dimensions ? ' · ' + res.dimensions : ''}${res.size ? ' (' + res.size + ')' : ''}`;
+          mmDownloadBtn.href = href;
+          mmFullBtn.onclick = () => PV.openMindmapModal(p.id);
+          panZoom.setImage(href);
+        }
+
+        switcher.innerHTML = items.map(({ paper: p, res }) => `
+          <button type="button" class="mm-tab" data-slug="${esc(p.slug)}">
+            <span class="mm-tab-top">${esc(p.year)} · ${esc([res.size, res.dimensions].filter(Boolean).join(' · ') || p.domain)}</span>
+            <span class="mm-tab-name">${esc(p.shortTitle)} 思维导图</span>
+          </button>
         `).join('');
 
-        outlineReadLink.href = `./${p.paths.reader}`;
-        outlinePdfBtn.onclick = () => PV.openPdfModal(p.id);
-        canvasMeta.textContent = `${p.shortTitle} Mind Map · ${p.fileSizes.mindmapDim} (${p.fileSizes.mindmap})`;
-        mmDownloadBtn.href = `./${p.paths.mindmapUrl}`;
-        mmFullBtn.onclick = () => PV.openMindmapModal(p.id);
+        switcher.querySelectorAll('.mm-tab').forEach((t) => {
+          t.addEventListener('click', () => selectPaper(t.dataset.slug));
+        });
 
-        panZoom.setImage(`./${p.paths.mindmapUrl}`);
-      }
-
-      switcher.innerHTML = DATA.papers.map((p) => `
-        <button type="button" class="mm-tab" data-id="${p.id}">
-          <span class="mm-tab-top">${p.number} · ${p.fileSizes.mindmap} · ${p.fileSizes.mindmapDim}</span>
-          <span class="mm-tab-name">${p.shortTitle} 思维导图</span>
-        </button>
-      `).join('');
-
-      switcher.querySelectorAll('.mm-tab').forEach((t) => {
-        t.addEventListener('click', () => selectPaper(t.dataset.id));
-      });
-
-      selectPaper(activeId);
+        selectPaper(activeSlug);
+      }).catch(() => {});
     })();
   </script>
 </body>

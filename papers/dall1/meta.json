@@ -1,0 +1,134 @@
+{
+  "id": "dall1",
+  "slug": "dall1",
+  "title": "把文本与图像压进同一条自回归序列",
+  "shortTitle": "DALL·E 1",
+  "enTitle": "Zero-Shot Text-to-Image Generation",
+  "authors": [
+    "Aditya Ramesh",
+    "Mikhail Pavlov",
+    "Gabriel Goh",
+    "Scott Gray",
+    "Chelsea Voss",
+    "Alec Radford",
+    "Mark Chen",
+    "Ilya Sutskever"
+  ],
+  "authorsShort": "Ramesh et al.",
+  "org": "OpenAI",
+  "date": "2021-02",
+  "dateFull": "2021-02-24 (arXiv)",
+  "year": 2021,
+  "addedAt": "2026-12-27",
+  "venue": "ICML 2021 · PMLR 139:8821–8831 · arXiv:2102.12092v2",
+  "arxiv": "2102.12092v2",
+  "arxivUrl": "https://arxiv.org/abs/2102.12092",
+  "domain": "自回归生成",
+  "tags": ["dVAE", "Logit-Laplace", "12B Transformer", "PowerSGD"],
+  "collections": ["openai-multimodal-trilogy"],
+  "accent": "amber",
+  "featured": true,
+  "readTime": "约 24 分钟",
+  "difficulty": "进阶 · 含工程与公式",
+  "cover": "./cover.svg",
+  "summary": "开创性地采用两阶段框架：先通过 dVAE 将 256×256 图像压缩为 32×32 离散视觉 Token（词表 8192），再用 120 亿参数 64 层稀疏注意力 Transformer 统一建模文本与图像联合分布，并在推理期用 CLIP 重排序筛选。",
+  "kpis": [
+    { "value": "12B", "label": "Transformer 参数量" },
+    { "value": "192×", "label": "上下文压缩倍率" },
+    { "value": "250M", "label": "图文训练对" },
+    { "value": "90.0%", "label": "MS-COCO 盲测胜率" }
+  ],
+  "highlights": [
+    "dVAE 将 256×256×3 像素网格压缩 192× 至 32×32=1024 个离散视觉 Token",
+    "64 层 Decoder-only 稀疏注意力（d_model=3968，62 头）交替使用行、列与卷积掩码",
+    "借助逐残差块梯度缩放、ZeRO 参数分片与 PowerSGD 通信压缩稳定训练 12B 模型",
+    "推理期采样 N=512 候选图并由 CLIP 重排，MS-COCO 人工盲测逼真度 90.0% 胜过 DF-GAN"
+  ],
+  "resources": [
+    {
+      "type": "interactive",
+      "label": "交互式架构解析",
+      "path": "./interactive.html",
+      "size": "112 KB",
+      "description": "含 dVAE 模拟器、64 层稀疏注意力掩码浏览器、PowerSGD 计算器与 6 题自测"
+    },
+    {
+      "type": "mindmap",
+      "label": "高清思维导图",
+      "path": "/dall1/DALL-1 Mind Map.png",
+      "size": "1.73 MB",
+      "dimensions": "4141 × 7938 px",
+      "description": "串联两阶段解耦架构、dVAE 细节、分布式工程与重排序流程"
+    },
+    {
+      "type": "comic",
+      "label": "漫画精读 PDF",
+      "path": "/dall1/DALL_E_1漫画.pdf",
+      "size": "25.6 MB",
+      "remoteOnly": true,
+      "description": "通俗故事化图解导读，适合快速掌握整体框架"
+    }
+  ],
+  "sections": [
+    { "id": "sec-1", "num": "01", "title": "两阶段分解与 ELB 目标函数" },
+    { "id": "sec-2", "num": "02", "title": "Stage 1：dVAE、Gumbel-Softmax 与 Logit-Laplace" },
+    { "id": "sec-3", "num": "03", "title": "Stage 2：1280-Token 单流序列与稀疏注意力" },
+    { "id": "sec-4", "num": "04", "title": "千卡工程：逐块梯度缩放与 PowerSGD" },
+    { "id": "sec-5", "num": "05", "title": "CLIP 重排序、模糊实验与零样本涌现" },
+    { "id": "sec-6", "num": "06", "title": "核心要点与细节自测" }
+  ],
+  "mindmapOutline": [
+    {
+      "branch": "两阶段解耦架构",
+      "items": [
+        "阶段 1 视觉码本：dVAE 将图像降维至 32×32 网格（1024 Token），词表 8192，空间压缩 8×",
+        "阶段 2 先验分布：120 亿参数自回归 Transformer，拼接最多 256 文本 Token 与视觉 Token"
+      ]
+    },
+    {
+      "branch": "第一阶段：dVAE 细节",
+      "items": [
+        "网络：卷积 ResNet 结构，编码器最大池化下采样，解码器最近邻插值上采样",
+        "优化：Gumbel-Softmax 松弛（τ 退火至 1/16）、Logit-Laplace 分布、KL 权重 β = 6.6"
+      ]
+    },
+    {
+      "branch": "第二阶段：Transformer 细节",
+      "items": [
+        "注意力：64 层、62 头，文本标准因果掩码，图像采用行/列/卷积掩码交替",
+        "分布式工程：FP16/FP32 混合精度、逐残差块梯度缩放、PowerSGD 压缩、ZeRO 分片"
+      ]
+    },
+    {
+      "branch": "采样与 CLIP 重排序",
+      "items": [
+        "自回归采样生成候选集 N = 512 张图像",
+        "使用 CLIP 图文匹配度评分筛选最优结果"
+      ]
+    },
+    {
+      "branch": "模型能力与泛化",
+      "items": [
+        "零样本生成：MS-COCO 评估、跨概念组合与拟人化、图像内文字渲染",
+        "图生图转换：零样本风格迁移与编辑"
+      ]
+    }
+  ],
+  "glossary": [
+    {
+      "term": "dVAE 离散变分自编码器",
+      "desc": "将 256×256×3 连续图像压缩为 32×32 = 1024 个来自 8192 大小词表的离散视觉 Token，使 Transformer 能以序列建模方式生成图像。"
+    },
+    {
+      "term": "Logit-Laplace 分布",
+      "desc": "DALL·E 1 在 Stage 1 用来替代传统 L1/L2 像素重构损失的有界概率分布，更贴合 [0, 1] 区间内的 RGB 像素取值特性。"
+    },
+    {
+      "term": "PowerSGD 梯度压缩",
+      "desc": "利用低秩矩阵近似压缩分布式训练中的跨节点梯度同步通信，帮助 120 亿参数自回归模型突破千卡集群带宽瓶颈。"
+    }
+  ],
+  "bibtex": "@inproceedings{ramesh2021zero,\n  title={Zero-Shot Text-to-Image Generation},\n  author={Ramesh, Aditya and Pavlov, Mikhail and Goh, Gabriel and Gray, Scott and Voss, Chelsea and Radford, Alec and Chen, Mark and Sutskever, Ilya},\n  booktitle={International Conference on Machine Learning (ICML)},\n  pages={8821--8831},\n  year={2021},\n  organization={PMLR},\n  eprint={2102.12092},\n  archivePrefix={arXiv}\n}",
+  "apa": "Ramesh, A., Pavlov, M., Goh, G., Gray, S., Voss, C., Radford, A., Chen, M., & Sutskever, I. (2021). Zero-shot text-to-image generation. In Proceedings of the 38th International Conference on Machine Learning (ICML, PMLR 139:8821–8831). arXiv:2102.12092v2.",
+  "keywords": ["dall-e 1", "dalle1", "dvae", "vq-vae", "离散vae", "自回归", "transformer", "logit-laplace", "gumbel-softmax", "powersgd", "zero", "稀疏注意力", "clip重排序", "ms-coco", "2021", "文生图"]
+}

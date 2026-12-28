@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>专题合集 · PushView 论文精读志</title>
+  <meta name="description" content="按主题与技术脉络整理的论文专题合集，包含演进时间线与横向对比矩阵。">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./assets/site.css">
+  <style>
+    .col-page-head {
+      padding: 48px 0 30px;
+      border-bottom: 1.5px solid var(--pv-rule-strong);
+    }
+    .col-kicker {
+      font-family: var(--pv-mono);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.11em;
+      text-transform: uppercase;
+      color: var(--pv-slate);
+      margin-bottom: 8px;
+    }
+    .col-page-title {
+      font-family: var(--pv-serif);
+      font-size: clamp(28px, 3.6vw, 42px);
+      font-weight: 700;
+      margin: 0 0 10px;
+      letter-spacing: -0.025em;
+    }
+    .col-page-lead {
+      font-size: 15px;
+      color: var(--pv-ink-2);
+      max-width: 66ch;
+      margin: 0;
+      line-height: 1.75;
+    }
+    .col-list-sec { padding: 42px 0 64px; }
+    .col-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 22px;
+    }
+    .col-card {
+      background: var(--pv-surface);
+      border: 1px solid var(--pv-rule);
+      border-radius: var(--pv-r-md);
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: var(--pv-shadow-sm);
+      transition: all var(--pv-ease);
+    }
+    .col-card:hover { border-color: var(--pv-ink); transform: translateY(-2px); box-shadow: var(--pv-shadow-md); }
+    .col-card h2 { font-family: var(--pv-serif); font-size: 23px; margin: 0; }
+    .col-card .sub { font-size: 13.5px; color: var(--pv-ink-3); margin: -6px 0 0; }
+    .col-card p { font-size: 14px; color: var(--pv-ink-2); line-height: 1.7; margin: 0; flex: 1; }
+    .col-members {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .col-member-pill {
+      font-family: var(--pv-mono);
+      font-size: 11px;
+      padding: 3px 8px;
+      background: var(--pv-muted);
+      border: 1px solid var(--pv-rule);
+      border-radius: 2px;
+      color: var(--pv-ink);
+    }
+    .col-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-top: 14px;
+      border-top: 1px solid var(--pv-rule);
+    }
+  </style>
+</head>
+<body class="pv-portal" data-root="./">
+
+  <div id="pvTopbarMount"></div>
+
+  <main>
+    <section class="col-page-head">
+      <div class="pv-container">
+        <div class="col-kicker">Collections · Curated Reading Series</div>
+        <h1 class="col-page-title">专题合集</h1>
+        <p class="col-page-lead">
+          将关联紧密的论文编入同一合集，集中呈现技术演进时间线、定制对比矩阵与定量基准图。新增合集只需在 <code>collections/</code> 下添加 JSON 文件并运行索引脚本。
+        </p>
+      </div>
+    </section>
+
+    <section class="col-list-sec">
+      <div class="pv-container">
+        <div class="col-cards" id="collectionsList">
+          <div class="pv-empty-state">正在加载专题合集…</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="pvFooterMount"></div>
+
+  <script src="./assets/site.js"></script>
+  <script>
+    (function () {
+      const PV = window.PushView;
+      const esc = PV.escapeHtml;
+
+      PV.init({ activeNav: 'collections' }).then((DATA) => {
+        const el = document.getElementById('collectionsList');
+        if (!DATA.collections.length) {
+          el.innerHTML = '<div class="pv-empty-state">暂未创建专题合集。可在 <code>collections/</code> 目录下新建 JSON 文件来编排合集。</div>';
+          return;
+        }
+        el.innerHTML = DATA.collections.map((c) => {
+          const ac = PV.getAccent(c.accent, c.slug);
+          const members = (c.paperIds || []).map((pid) => PV.getPaper(pid)).filter(Boolean);
+          return `
+            <article class="col-card" style="border-top:4px solid ${ac.bar};">
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <span class="pv-badge ${ac.key}">${members.length} 篇论文</span>
+                ${c.timeline.length ? '<span class="pv-badge amber">时间线</span>' : ''}
+                ${c.compareRows.length ? '<span class="pv-badge pine">对比矩阵</span>' : ''}
+              </div>
+              <h2>${esc(c.title)}</h2>
+              ${c.subtitle ? `<p class="sub">${esc(c.subtitle)}</p>` : ''}
+              <p>${esc(c.description)}</p>
+              <div class="col-members">
+                ${members.map((p) => `<a class="col-member-pill" href="./paper.html?id=${encodeURIComponent(p.slug)}">${esc(p.shortTitle)}</a>`).join('')}
+              </div>
+              <div class="col-actions">
+                <a class="pv-btn pv-btn-primary pv-btn-sm" href="./collection.html?id=${encodeURIComponent(c.slug)}">查看专题详情 →</a>
+                ${c.compareRows.length ? `<a class="pv-btn pv-btn-sm" href="./compare.html?collection=${encodeURIComponent(c.slug)}">打开横向对比</a>` : ''}
+              </div>
+            </article>
+          `;
+        }).join('');
+      }).catch(() => {});
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,136 @@
+{
+  "id": "clip",
+  "slug": "clip",
+  "title": "用自然语言监督学习可迁移视觉表征",
+  "shortTitle": "CLIP",
+  "enTitle": "Learning Transferable Visual Models From Natural Language Supervision",
+  "authors": [
+    "Alec Radford",
+    "Jong Wook Kim",
+    "Chris Hallacy",
+    "Aditya Ramesh",
+    "Gabriel Goh",
+    "Sandhini Agarwal",
+    "Girish Sastry",
+    "Amanda Askell",
+    "Pamela Mishkin",
+    "Jack Clark",
+    "Gretchen Krueger",
+    "Ilya Sutskever"
+  ],
+  "authorsShort": "Radford et al.",
+  "org": "OpenAI",
+  "date": "2021-01",
+  "dateFull": "2021-02-26 (arXiv)",
+  "year": 2021,
+  "addedAt": "2026-12-27",
+  "venue": "ICML 2021 · arXiv:2103.00020",
+  "arxiv": "2103.00020",
+  "arxivUrl": "https://arxiv.org/abs/2103.00020",
+  "domain": "多模态对齐",
+  "tags": ["双编码器", "InfoNCE", "Prompt 集成", "Zero-Shot"],
+  "collections": ["openai-multimodal-trilogy"],
+  "accent": "slate",
+  "featured": true,
+  "readTime": "约 18 分钟",
+  "difficulty": "入门友好 · 必修基石",
+  "cover": "./cover.svg",
+  "summary": "抛弃固定类别标签与逐字标题生成，在 4 亿互联网图文对上以对称对比损失（InfoNCE）联合训练双编码器，将图像与文本对齐至共享单位超球面，解锁强大的 Zero-Shot 泛化与 Prompt 工程范式。",
+  "kpis": [
+    { "value": "400M", "label": "图文预训练对" },
+    { "value": "32,768", "label": "对比批次大小" },
+    { "value": "76.2%", "label": "ImageNet 零样本" },
+    { "value": "512-d", "label": "共享潜空间维度" }
+  ],
+  "highlights": [
+    "对比目标相比逐字生成标题（Caption）带来 4× 至 12× 的训练效率跃升",
+    "单批 32,768 图文对构造超 10 亿个负样本配对，驱动高区分度语义对齐",
+    "零样本 Top-1 76.2% 追平使用 128 万张标注图全监督训练的 ResNet-50",
+    "用文本编码器“即时合成”线性分类头权重，成为文生图与 VLM 的通用底座"
+  ],
+  "resources": [
+    {
+      "type": "interactive",
+      "label": "交互式原理图解",
+      "path": "./interactive.html",
+      "size": "111 KB",
+      "description": "含双编码器动效管线、N×N 对比矩阵剧场与零样本 Prompt 实验台"
+    },
+    {
+      "type": "mindmap",
+      "label": "高清思维导图",
+      "path": "/clip/CLIP Mind Map.png",
+      "size": "1.74 MB",
+      "dimensions": "3587 × 8338 px",
+      "description": "覆盖模型概述、架构组件、对比机制、应用与局限的完整知识图谱"
+    },
+    {
+      "type": "comic",
+      "label": "漫画精读 PDF",
+      "path": "/clip/CLIP漫画.pdf",
+      "size": "22.0 MB",
+      "remoteOnly": true,
+      "description": "通俗故事化图解导读，适合快速建立核心直觉"
+    }
+  ],
+  "sections": [
+    { "id": "sec-motivation", "num": "01", "title": "动机与 12× 训练效率" },
+    { "id": "sec-architecture", "num": "02", "title": "双编码器动效管线" },
+    { "id": "sec-contrastive", "num": "03", "title": "对称对比矩阵剧场" },
+    { "id": "sec-zeroshot", "num": "04", "title": "零样本与 Prompt 实验" },
+    { "id": "sec-ecosystem", "num": "05", "title": "生态应用与方法对比" },
+    { "id": "sec-limitations", "num": "06", "title": "局限性与核心总结" }
+  ],
+  "mindmapOutline": [
+    {
+      "branch": "CLIP 模型概述",
+      "items": [
+        "核心概念：对比式语言-图像预训练、OpenAI (2021)、双编码器",
+        "设计动机：突破固定类别限制、利用海量互联网图文对、零样本迁移"
+      ]
+    },
+    {
+      "branch": "核心架构与组件",
+      "items": [
+        "图像编码器：ResNet 或 ViT，提取特征并线性投影",
+        "文本编码器：12 层 Transformer，最大 77 tokens，基础版 6300 万参数",
+        "共享嵌入空间：降维与 L2 归一化、计算余弦相似度矩阵"
+      ]
+    },
+    {
+      "branch": "对比预训练机制",
+      "items": [
+        "训练数据：4 亿组图文对，批次大小 32,768",
+        "损失函数：对称 InfoNCE 交叉熵损失 + 可学习温度参数 logit_scale",
+        "优化目标：最大化正确图文对相似度、最小化错误对相似度"
+      ]
+    },
+    {
+      "branch": "零样本分类与应用",
+      "items": [
+        "提示工程：A photo of a {label} 模板，选取最高余弦相似度标签",
+        "下游应用：语义搜索、文生图条件控制、开放词汇检测、VLM 编码器、数据筛选"
+      ]
+    },
+    {
+      "branch": "局限性与相关方法",
+      "items": [
+        "局限：细粒度/计数抽象任务较弱、受网络图文偏差影响",
+        "对比方法：SigLIP (sigmoid 替代 softmax)、SimCLR、生成式 VLM"
+      ]
+    }
+  ],
+  "glossary": [
+    {
+      "term": "InfoNCE 对称对比损失",
+      "desc": "在一个 N×N 图文余弦相似度矩阵中，沿“图像→文本”和“文本→图像”两个方向分别计算交叉熵损失并取平均，同时拉近 N 个正样本、推远 N²−N 个负样本。"
+    },
+    {
+      "term": "Zero-Shot 零样本迁移",
+      "desc": "无需在目标数据集上微调或使用任何标注样本，直接把类别名填入提示词模板（如 “A photo of a {label}”），用余弦相似度完成分类或匹配。"
+    }
+  ],
+  "bibtex": "@inproceedings{radford2021learning,\n  title={Learning Transferable Visual Models From Natural Language Supervision},\n  author={Radford, Alec and Kim, Jong Wook and Hallacy, Chris and Ramesh, Aditya and Goh, Gabriel and Agarwal, Sandhini and Sastry, Girish and Askell, Amanda and Mishkin, Pamela and Clark, Jack and Krueger, Gretchen and Sutskever, Ilya},\n  booktitle={International Conference on Machine Learning (ICML)},\n  pages={8748--8763},\n  year={2021},\n  organization={PMLR},\n  eprint={2103.00020},\n  archivePrefix={arXiv}\n}",
+  "apa": "Radford, A., Kim, J. W., Hallacy, C., Ramesh, A., Goh, G., Agarwal, S., Sastry, G., Askell, A., Mishkin, P., Clark, J., Krueger, G., & Sutskever, I. (2021). Learning transferable visual models from natural language supervision. In Proceedings of the 38th International Conference on Machine Learning (ICML, PMLR 139:8748–8763). arXiv:2103.00020.",
+  "keywords": ["clip", "对比学习", "零样本", "zero-shot", "vit", "resnet", "语义对齐", "infonce", "prompt", "openai", "2021", "多模态", "bpe", "余弦相似度", "laion", "llava"]
+}

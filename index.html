@@ -3,26 +3,23 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>PushView · 论文精读志 — 多模态与生成式 AI 经典论文分享网站</title>
-  <meta name="description" content="PushView 论文分享网站：围绕 OpenAI 图文多模态三部曲（CLIP、DALL·E 1、DALL·E 2 unCLIP），提供交互式原理图解、高清思维导图、漫画精读 PDF 与跨论文横向对比。">
+  <title>PushView · 论文精读志 — 可扩展的多领域论文分享站</title>
+  <meta name="description" content="PushView 论文精读志：支持持续收录多领域论文，提供统一元数据、交互精讲、思维导图、漫画/PDF、笔记与专题横向对比。">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./assets/site.css">
   <style>
-    /* ---------------- Hero ---------------- */
     .home-hero {
-      padding: 58px 0 44px;
+      padding: 54px 0 40px;
       border-bottom: 1.5px solid var(--pv-rule-strong);
     }
-
     .hero-grid {
       display: grid;
-      grid-template-columns: minmax(0, 1.28fr) minmax(300px, 0.88fr);
-      gap: 44px;
+      grid-template-columns: minmax(0, 1.32fr) minmax(280px, 0.84fr);
+      gap: 40px;
       align-items: center;
     }
-
     .hero-eyebrow {
       display: inline-flex;
       align-items: center;
@@ -33,13 +30,12 @@
       letter-spacing: 0.1em;
       text-transform: uppercase;
       color: var(--pv-slate);
-      margin-bottom: 18px;
+      margin-bottom: 16px;
       padding: 4px 10px;
       border: 1px solid rgba(31, 78, 95, 0.25);
       background: var(--pv-slate-soft);
       border-radius: 2px;
     }
-
     .hero-eyebrow .dot {
       width: 6px;
       height: 6px;
@@ -47,30 +43,26 @@
       background: var(--pv-amber);
       border: 1px solid var(--pv-ink);
     }
-
     .hero-title {
       font-family: var(--pv-serif);
-      font-size: clamp(32px, 4.1vw, 50px);
+      font-size: clamp(30px, 4vw, 48px);
       font-weight: 700;
       line-height: 1.18;
       letter-spacing: -0.025em;
-      margin: 0 0 18px;
+      margin: 0 0 16px;
     }
-
     .hero-title mark {
       background: linear-gradient(transparent 58%, rgba(242, 183, 5, 0.42) 58%, rgba(242, 183, 5, 0.42) 92%, transparent 92%);
       color: inherit;
       padding: 0 2px;
     }
-
     .hero-lead {
       font-size: 15.5px;
       line-height: 1.78;
       color: var(--pv-ink-2);
       max-width: 58ch;
-      margin: 0 0 26px;
+      margin: 0 0 24px;
     }
-
     .hero-actions {
       display: flex;
       flex-wrap: wrap;
@@ -78,63 +70,64 @@
       align-items: center;
     }
 
-    /* Interactive Series Map Plate */
-    .hero-plate {
+    /* Featured / Recent Box in Hero */
+    .hero-panel {
       background: var(--pv-surface);
       border: 1px solid var(--pv-rule);
       border-radius: var(--pv-r-md);
-      padding: 18px 20px 16px;
+      padding: 18px 20px;
       box-shadow: var(--pv-shadow-sm);
     }
-
-    .hero-plate-head {
+    .hero-panel-head {
       display: flex;
       justify-content: space-between;
       align-items: center;
       font-family: var(--pv-mono);
       font-size: 10.5px;
+      font-weight: 600;
       letter-spacing: 0.08em;
       color: var(--pv-ink-3);
       padding-bottom: 10px;
       border-bottom: 1px solid var(--pv-rule);
       margin-bottom: 12px;
     }
-
-    .map-node {
-      cursor: pointer;
-      transition: transform var(--pv-ease), filter var(--pv-ease);
+    .featured-list {
+      display: grid;
+      gap: 9px;
     }
-
-    .map-node:hover {
-      filter: brightness(0.97);
-    }
-
-    .hero-plate-detail {
-      margin-top: 12px;
-      padding: 11px 13px;
-      background: var(--pv-bg);
-      border: 1px solid var(--pv-rule);
-      border-left: 3px solid var(--pv-slate);
-      border-radius: var(--pv-r-xs);
-      font-size: 12.5px;
-      line-height: 1.55;
-      color: var(--pv-ink-2);
-      min-height: 70px;
+    .featured-item {
       display: flex;
-      flex-direction: column;
-      justify-content: center;
-      gap: 4px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 12px;
+      border: 1px solid var(--pv-rule);
+      border-radius: var(--pv-r-xs);
+      background: var(--pv-bg);
+      transition: all var(--pv-ease);
     }
-
-    .hero-plate-detail strong {
-      color: var(--pv-ink);
+    .featured-item:hover {
+      border-color: var(--pv-ink);
+      background: var(--pv-surface);
+      transform: translateX(2px);
+    }
+    .featured-item-title {
       font-family: var(--pv-serif);
-      font-size: 13.5px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--pv-ink);
+      display: block;
+    }
+    .featured-item-sub {
+      font-size: 11.5px;
+      color: var(--pv-ink-3);
+      display: block;
+      margin-top: 2px;
     }
 
     /* Stats Strip */
     .stats-strip {
-      margin-top: 38px;
+      margin-top: 34px;
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 1px;
@@ -143,7 +136,6 @@
       border-radius: var(--pv-r-sm);
       overflow: hidden;
     }
-
     .stat-cell {
       background: var(--pv-surface);
       padding: 16px 20px;
@@ -151,7 +143,6 @@
       flex-direction: column;
       gap: 3px;
     }
-
     .stat-num {
       font-family: var(--pv-serif);
       font-size: 27px;
@@ -159,7 +150,6 @@
       line-height: 1.1;
       letter-spacing: -0.02em;
     }
-
     .stat-lbl {
       font-family: var(--pv-mono);
       font-size: 11px;
@@ -167,17 +157,13 @@
       color: var(--pv-ink-3);
     }
 
-    /* ---------------- Sections ---------------- */
-    .home-sec {
-      padding: 60px 0;
-    }
-
+    /* Sections */
+    .home-sec { padding: 56px 0; }
     .home-sec.is-muted {
       background: var(--pv-muted);
       border-top: 1px solid var(--pv-rule);
       border-bottom: 1px solid var(--pv-rule);
     }
-
     .sec-head {
       display: flex;
       flex-wrap: wrap;
@@ -186,9 +172,8 @@
       gap: 18px;
       padding-bottom: 16px;
       border-bottom: 1.5px solid var(--pv-rule-strong);
-      margin-bottom: 26px;
+      margin-bottom: 24px;
     }
-
     .sec-kicker {
       font-family: var(--pv-mono);
       font-size: 11px;
@@ -198,7 +183,6 @@
       color: var(--pv-slate);
       margin-bottom: 5px;
     }
-
     .sec-title {
       font-family: var(--pv-serif);
       font-size: clamp(23px, 2.8vw, 31px);
@@ -207,7 +191,6 @@
       margin: 0;
       line-height: 1.25;
     }
-
     .sec-note {
       font-size: 13.5px;
       color: var(--pv-ink-3);
@@ -215,25 +198,20 @@
       margin: 0;
     }
 
-    /* ---------------- Paper Toolbar ---------------- */
+    /* Library Toolbar */
     .toolbar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
+      display: grid;
       gap: 12px;
-      margin-bottom: 22px;
+      margin-bottom: 20px;
     }
-
     .filter-pills {
       display: flex;
       flex-wrap: wrap;
       gap: 7px;
     }
-
     .pill-btn {
-      padding: 6px 13px;
-      font-size: 13px;
+      padding: 6px 12px;
+      font-size: 12.5px;
       font-weight: 500;
       border: 1px solid var(--pv-rule);
       border-radius: var(--pv-r-xs);
@@ -242,40 +220,35 @@
       cursor: pointer;
       transition: all var(--pv-ease);
     }
+    .pill-btn:hover { border-color: var(--pv-ink); color: var(--pv-ink); }
+    .pill-btn.active { background: var(--pv-ink); color: var(--pv-bg); border-color: var(--pv-ink); }
 
-    .pill-btn:hover {
-      border-color: var(--pv-ink);
-      color: var(--pv-ink);
+    .toolbar-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
     }
-
-    .pill-btn.active {
-      background: var(--pv-ink);
-      color: var(--pv-bg);
-      border-color: var(--pv-ink);
-    }
-
-    .toolbar-right {
+    .toolbar-filters {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       gap: 8px;
     }
-
     .inline-search {
       position: relative;
       display: flex;
       align-items: center;
     }
-
     .inline-search svg {
       position: absolute;
       left: 10px;
       color: var(--pv-ink-3);
       pointer-events: none;
     }
-
     .inline-search input {
-      width: 210px;
+      width: 220px;
       height: 34px;
       padding: 0 10px 0 32px;
       font-size: 13px;
@@ -286,12 +259,8 @@
       outline: none;
       transition: border-color var(--pv-ease);
     }
-
-    .inline-search input:focus {
-      border-color: var(--pv-ink);
-    }
-
-    .sort-select {
+    .inline-search input:focus { border-color: var(--pv-ink); }
+    .ctrl-select {
       height: 34px;
       padding: 0 10px;
       font-size: 12.5px;
@@ -302,7 +271,6 @@
       cursor: pointer;
       outline: none;
     }
-
     .view-toggle {
       display: inline-flex;
       border: 1px solid var(--pv-rule);
@@ -310,7 +278,6 @@
       overflow: hidden;
       background: var(--pv-surface);
     }
-
     .view-toggle button {
       height: 32px;
       width: 34px;
@@ -321,24 +288,18 @@
       display: grid;
       place-items: center;
     }
+    .view-toggle button.active { background: var(--pv-subtle); color: var(--pv-ink); }
 
-    .view-toggle button.active {
-      background: var(--pv-subtle);
-      color: var(--pv-ink);
-    }
-
-    /* ---------------- Paper Cards ---------------- */
+    /* Paper Cards */
     .paper-grid {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 22px;
     }
-
     .paper-grid.is-list {
       grid-template-columns: 1fr;
       gap: 16px;
     }
-
     .paper-card {
       background: var(--pv-surface);
       border: 1px solid var(--pv-rule);
@@ -349,18 +310,15 @@
       box-shadow: var(--pv-shadow-sm);
       transition: transform var(--pv-ease), box-shadow var(--pv-ease), border-color var(--pv-ease);
     }
-
     .paper-card:hover {
       transform: translateY(-3px);
       box-shadow: var(--pv-shadow-md);
       border-color: var(--pv-rule-hover);
     }
-
     .paper-grid.is-list .paper-card {
       flex-direction: row;
       align-items: stretch;
     }
-
     .paper-cover {
       position: relative;
       display: block;
@@ -369,7 +327,6 @@
       border-bottom: 1px solid var(--pv-rule);
       overflow: hidden;
     }
-
     .paper-grid.is-list .paper-cover {
       width: 300px;
       flex-shrink: 0;
@@ -377,13 +334,13 @@
       border-bottom: none;
       border-right: 1px solid var(--pv-rule);
     }
-
-    .paper-cover svg {
+    .paper-cover svg,
+    .paper-cover img {
       width: 100%;
       height: 100%;
       display: block;
+      object-fit: cover;
     }
-
     .cover-bar {
       position: absolute;
       top: 0;
@@ -391,11 +348,6 @@
       right: 0;
       height: 4px;
     }
-
-    .cover-bar.slate { background: var(--pv-slate); }
-    .cover-bar.amber { background: var(--pv-amber); }
-    .cover-bar.pine { background: var(--pv-pine); }
-
     .cover-num {
       position: absolute;
       top: 12px;
@@ -403,13 +355,12 @@
       font-family: var(--pv-mono);
       font-size: 10.5px;
       font-weight: 600;
-      letter-spacing: 0.06em;
+      letter-spacing: 0.05em;
       padding: 3px 8px;
       border-radius: 2px;
       background: rgba(23, 24, 26, 0.88);
       color: #faf9f5;
     }
-
     .cover-save-btn {
       position: absolute;
       top: 10px;
@@ -426,26 +377,19 @@
       cursor: pointer;
       transition: all var(--pv-ease);
     }
-
-    .cover-save-btn:hover {
-      border-color: var(--pv-ink);
-      color: var(--pv-ink);
-    }
-
+    .cover-save-btn:hover { border-color: var(--pv-ink); color: var(--pv-ink); }
     .cover-save-btn.is-saved {
       background: var(--pv-amber-soft);
       border-color: var(--pv-amber-ink);
       color: var(--pv-amber-ink);
     }
-
     .card-body {
-      padding: 18px 20px 18px;
+      padding: 18px 20px;
       display: flex;
       flex-direction: column;
       flex: 1;
       min-width: 0;
     }
-
     .card-meta {
       display: flex;
       align-items: center;
@@ -456,58 +400,41 @@
       font-size: 11px;
       color: var(--pv-ink-3);
     }
-
-    .card-cat {
-      padding: 2px 7px;
-      border-radius: 2px;
-      font-weight: 500;
-      font-size: 10.5px;
-    }
-
-    .card-cat.slate { background: var(--pv-slate-soft); color: var(--pv-slate); }
-    .card-cat.amber { background: var(--pv-amber-soft); color: var(--pv-amber-ink); }
-    .card-cat.pine { background: var(--pv-pine-soft); color: var(--pv-pine); }
-
     .card-title {
       font-family: var(--pv-serif);
-      font-size: 19px;
+      font-size: 18.5px;
       font-weight: 700;
       line-height: 1.32;
       margin: 0 0 5px;
       letter-spacing: -0.015em;
     }
-
     .card-title a:hover {
       text-decoration: underline;
       text-decoration-thickness: 1.5px;
       text-underline-offset: 3px;
     }
-
     .card-en {
       font-family: var(--pv-serif);
       font-style: italic;
       font-size: 12px;
       color: var(--pv-ink-3);
       line-height: 1.45;
-      margin: 0 0 11px;
+      margin: 0 0 10px;
     }
-
     .card-desc {
       font-size: 13.5px;
-      line-height: 1.68;
+      line-height: 1.66;
       color: var(--pv-ink-2);
-      margin: 0 0 14px;
+      margin: 0 0 13px;
       flex: 1;
     }
-
     .card-chips {
       display: flex;
       flex-wrap: wrap;
       gap: 5px;
-      margin-bottom: 14px;
+      margin-bottom: 13px;
     }
-
-    .chip {
+    .chip-btn {
       font-family: var(--pv-mono);
       font-size: 10.5px;
       padding: 2px 7px;
@@ -515,12 +442,11 @@
       color: var(--pv-ink-2);
       border: 1px solid var(--pv-rule);
       border-radius: 2px;
+      cursor: pointer;
+      transition: all var(--pv-ease);
     }
-
-    .card-progress {
-      margin-bottom: 14px;
-    }
-
+    .chip-btn:hover { border-color: var(--pv-ink); color: var(--pv-ink); }
+    .card-progress { margin-bottom: 13px; }
     .card-progress-meta {
       display: flex;
       justify-content: space-between;
@@ -529,226 +455,101 @@
       color: var(--pv-ink-3);
       margin-bottom: 5px;
     }
-
     .card-progress-track {
       height: 4px;
       background: var(--pv-muted);
       border-radius: 99px;
       overflow: hidden;
     }
-
-    .card-progress-fill {
-      height: 100%;
-      border-radius: 99px;
-      transition: width 320ms ease;
-    }
-
+    .card-progress-fill { height: 100%; border-radius: 99px; transition: width 320ms ease; }
     .card-actions {
       display: grid;
       gap: 8px;
-      padding-top: 13px;
+      padding-top: 12px;
       border-top: 1px solid var(--pv-rule);
     }
-
     .card-sub-actions {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      display: flex;
+      flex-wrap: wrap;
       gap: 6px;
     }
-
-    .empty-box {
-      grid-column: 1 / -1;
-      text-align: center;
-      padding: 46px 20px;
-      background: var(--pv-surface);
-      border: 1px dashed var(--pv-rule-hover);
-      border-radius: var(--pv-r-md);
-      color: var(--pv-ink-3);
-      font-size: 14px;
+    .card-sub-actions .pv-btn {
+      flex: 1 1 0;
+      min-width: 68px;
     }
 
-    /* ---------------- Learning Path ---------------- */
-    .path-grid {
+    /* Collections Showcase */
+    .col-grid {
       display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 16px;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 18px;
     }
-
-    .path-card {
+    .col-card {
       background: var(--pv-surface);
       border: 1px solid var(--pv-rule);
       border-radius: var(--pv-r-md);
-      padding: 18px 18px 16px;
+      padding: 22px;
       display: flex;
       flex-direction: column;
-      gap: 8px;
-      transition: border-color var(--pv-ease), transform var(--pv-ease);
+      gap: 10px;
+      box-shadow: var(--pv-shadow-sm);
+      transition: all var(--pv-ease);
     }
-
-    .path-card:hover {
+    .col-card:hover {
       border-color: var(--pv-ink);
       transform: translateY(-2px);
+      box-shadow: var(--pv-shadow-md);
     }
-
-    .path-step {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-family: var(--pv-mono);
-      font-size: 10.5px;
-      color: var(--pv-ink-3);
-    }
-
-    .path-step .badge {
-      padding: 2px 6px;
-      border-radius: 2px;
-      background: var(--pv-subtle);
-      color: var(--pv-ink);
-      font-weight: 600;
-    }
-
-    .path-card h3 {
+    .col-card h3 {
       font-family: var(--pv-serif);
-      font-size: 16.5px;
+      font-size: 20px;
       margin: 0;
     }
-
-    .path-card p {
-      font-size: 13px;
-      line-height: 1.6;
-      color: var(--pv-ink-2);
-      margin: 0;
-      flex: 1;
-    }
-
-    .path-link {
-      font-family: var(--pv-mono);
-      font-size: 11.5px;
-      font-weight: 600;
-      color: var(--pv-slate);
-      margin-top: 4px;
-    }
-
-    /* ---------------- Timeline ---------------- */
-    .tl-grid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 24px;
-      position: relative;
-    }
-
-    .tl-grid::before {
-      content: "";
-      position: absolute;
-      top: 19px;
-      left: 14%;
-      right: 14%;
-      height: 1.5px;
-      background: var(--pv-rule-hover);
-      z-index: 0;
-    }
-
-    .tl-node {
-      position: relative;
-      z-index: 1;
-    }
-
-    .tl-top {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      margin-bottom: 13px;
-    }
-
-    .tl-dot {
-      width: 38px;
-      height: 38px;
-      border-radius: 50%;
-      display: grid;
-      place-items: center;
-      font-family: var(--pv-mono);
-      font-size: 12px;
-      font-weight: 700;
-      border: 1.5px solid var(--pv-ink);
-      background: var(--pv-surface);
-    }
-
-    .tl-dot.slate { border-color: var(--pv-slate); color: var(--pv-slate); background: var(--pv-slate-soft); }
-    .tl-dot.amber { border-color: var(--pv-amber-ink); color: var(--pv-amber-ink); background: var(--pv-amber-soft); }
-    .tl-dot.pine { border-color: var(--pv-pine); color: var(--pv-pine); background: var(--pv-pine-soft); }
-
-    .tl-date {
-      font-family: var(--pv-mono);
-      font-size: 11px;
-      font-weight: 600;
-      letter-spacing: 0.06em;
-      color: var(--pv-ink-3);
-    }
-
-    .tl-card {
-      background: var(--pv-surface);
-      border: 1px solid var(--pv-rule);
-      border-radius: var(--pv-r-md);
-      padding: 18px 20px;
-      display: grid;
-      gap: 8px;
-      height: calc(100% - 51px);
-    }
-
-    .tl-card h3 {
-      font-family: var(--pv-serif);
-      font-size: 17px;
-      margin: 0;
-    }
-
-    .tl-card p {
+    .col-card p {
       font-size: 13.5px;
       color: var(--pv-ink-2);
       line-height: 1.65;
       margin: 0;
+      flex: 1;
     }
-
-    .tl-foot {
-      margin-top: auto;
-      padding-top: 10px;
-      border-top: 1px dashed var(--pv-rule);
-      font-family: var(--pv-mono);
-      font-size: 11px;
-      color: var(--pv-ink-3);
+    .col-paper-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .col-foot {
+      margin-top: 4px;
+      padding-top: 12px;
+      border-top: 1px solid var(--pv-rule);
       display: flex;
       justify-content: space-between;
       align-items: center;
-    }
-
-    .tl-foot a {
-      color: var(--pv-ink);
+      font-family: var(--pv-mono);
+      font-size: 11.5px;
       font-weight: 600;
     }
 
-    /* ---------------- Resource Hubs Strip ---------------- */
+    /* Resource Hubs */
     .hubs-grid {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 18px;
     }
-
     .hub-card {
       background: var(--pv-surface);
       border: 1px solid var(--pv-rule);
       border-radius: var(--pv-r-md);
-      padding: 22px 22px 20px;
+      padding: 20px 22px;
       display: flex;
       flex-direction: column;
-      gap: 9px;
+      gap: 8px;
       transition: all var(--pv-ease);
     }
-
     .hub-card:hover {
       border-color: var(--pv-ink);
       box-shadow: var(--pv-shadow-md);
       transform: translateY(-2px);
     }
-
     .hub-kicker {
       font-family: var(--pv-mono);
       font-size: 10.5px;
@@ -757,40 +558,25 @@
       text-transform: uppercase;
       color: var(--pv-slate);
     }
-
-    .hub-card h3 {
-      font-family: var(--pv-serif);
-      font-size: 19px;
-      margin: 0;
-    }
-
-    .hub-card p {
-      font-size: 13.5px;
-      color: var(--pv-ink-2);
-      line-height: 1.62;
-      margin: 0;
-      flex: 1;
-    }
-
+    .hub-card h3 { font-family: var(--pv-serif); font-size: 18.5px; margin: 0; }
+    .hub-card p { font-size: 13.5px; color: var(--pv-ink-2); line-height: 1.62; margin: 0; flex: 1; }
     .hub-meta {
-      margin-top: 6px;
-      padding-top: 11px;
+      margin-top: 4px;
+      padding-top: 10px;
       border-top: 1px solid var(--pv-rule);
       display: flex;
       justify-content: space-between;
-      align-items: center;
       font-family: var(--pv-mono);
       font-size: 11.5px;
       font-weight: 600;
     }
 
-    /* ---------------- Glossary ---------------- */
+    /* Glossary */
     .glossary-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 12px;
     }
-
     .gloss-card {
       background: var(--pv-surface);
       border: 1px solid var(--pv-rule);
@@ -799,60 +585,31 @@
       display: grid;
       gap: 6px;
     }
-
     .gloss-head {
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 8px;
     }
-
-    .gloss-term {
-      font-family: var(--pv-serif);
-      font-size: 15px;
-      font-weight: 700;
-      color: var(--pv-ink);
-    }
-
-    .gloss-tag {
-      font-family: var(--pv-mono);
-      font-size: 10px;
-      font-weight: 600;
-      padding: 2px 6px;
-      border-radius: 2px;
-      background: var(--pv-muted);
-      color: var(--pv-ink-2);
-      flex-shrink: 0;
-    }
-
-    .gloss-desc {
-      font-size: 13px;
-      line-height: 1.6;
-      color: var(--pv-ink-2);
-      margin: 0;
-    }
+    .gloss-term { font-family: var(--pv-serif); font-size: 15px; font-weight: 700; color: var(--pv-ink); }
+    .gloss-desc { font-size: 13px; line-height: 1.6; color: var(--pv-ink-2); margin: 0; }
 
     @media (max-width: 1080px) {
-      .hero-grid { grid-template-columns: 1fr; gap: 30px; }
+      .hero-grid { grid-template-columns: 1fr; gap: 28px; }
       .paper-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .paper-grid.is-list .paper-cover { width: 240px; }
-      .path-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .hubs-grid { grid-template-columns: 1fr; }
     }
-
     @media (max-width: 768px) {
-      .home-hero { padding: 38px 0 32px; }
-      .home-sec { padding: 44px 0; }
+      .home-hero { padding: 36px 0 30px; }
+      .home-sec { padding: 42px 0; }
       .stats-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .paper-grid { grid-template-columns: 1fr; }
       .paper-grid.is-list .paper-card { flex-direction: column; }
       .paper-grid.is-list .paper-cover { width: 100%; aspect-ratio: 16 / 9; border-right: none; border-bottom: 1px solid var(--pv-rule); }
-      .path-grid { grid-template-columns: 1fr; }
-      .tl-grid { grid-template-columns: 1fr; }
-      .tl-grid::before { display: none; }
       .glossary-grid { grid-template-columns: 1fr; }
       .inline-search, .inline-search input { width: 100%; }
-      .toolbar-right { width: 100%; }
+      .toolbar-filters { width: 100%; }
     }
   </style>
 </head>
@@ -861,293 +618,144 @@
   <div id="pvTopbarMount"></div>
 
   <main>
-    <!-- Hero -->
+    <!-- General Site Hero -->
     <section class="home-hero">
       <div class="pv-container">
         <div class="hero-grid">
           <div>
             <div class="hero-eyebrow">
               <span class="dot"></span>
-              <span>Issue 01 – 03 · 多模态论文精读档案馆</span>
+              <span>PushView · Paper Sharing Archive</span>
             </div>
             <h1 class="hero-title">
-              从<mark>语义对齐</mark>到<mark>潜空间逆向生成</mark>的完整论文阅读站
+              面向长期积累的<mark>论文精读</mark>与<mark>多形态资料</mark>分享站
             </h1>
             <p class="hero-lead">
-              围绕 OpenAI 图文多模态三部曲——<strong>CLIP</strong>、<strong>DALL·E 1</strong> 与 <strong>DALL·E 2 (unCLIP)</strong>——将原本分散的交互图解、高清思维导图、漫画精读 PDF 与基准数据重组为一个结构清晰、可检索、可对比、可追踪阅读进度的论文分享网站。
+              每篇论文以独立文件夹与统一 <code>meta.json</code> 收录，按需挂接交互图解、思维导图、漫画/PDF、Markdown 笔记与代码链接；新增论文无需修改页面代码，自动融入检索、筛选、详情页与专题合集。
             </p>
             <div class="hero-actions">
-              <a href="#papers" class="pv-btn pv-btn-primary">开始浏览论文 ↓</a>
-              <a href="./compare.html" class="pv-btn">查看架构横向对比</a>
-              <a href="./mindmaps.html" class="pv-btn">打开导图馆</a>
+              <a href="#papers" class="pv-btn pv-btn-primary">浏览论文库 ↓</a>
+              <a href="./collections.html" class="pv-btn">查看专题合集</a>
+              <a href="./compare.html" class="pv-btn">横向对比</a>
             </div>
           </div>
 
-          <!-- Interactive Series Map -->
-          <div class="hero-plate">
-            <div class="hero-plate-head">
-              <span>FIG. 00 · INTERACTIVE SERIES MAP</span>
-              <span>点击节点预览</span>
+          <aside class="hero-panel">
+            <div class="hero-panel-head">
+              <span>FEATURED &amp; RECENT · 精选与最近收录</span>
+              <a href="#papers" style="color:var(--pv-slate);">全部 →</a>
             </div>
-            <svg viewBox="0 0 380 198" fill="none" role="img" aria-label="CLIP、DALL·E 1 到 DALL·E 2 演进关系图">
-              <defs>
-                <marker id="arr-s" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#1f4e5f"/>
-                </marker>
-                <marker id="arr-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#785008"/>
-                </marker>
-              </defs>
-              <line x1="12" y1="68" x2="368" y2="68" stroke="#e6e2d6" stroke-dasharray="3 4"/>
-              <line x1="12" y1="138" x2="368" y2="138" stroke="#e6e2d6" stroke-dasharray="3 4"/>
-
-              <g class="map-node" data-paper="clip">
-                <rect x="14" y="18" width="164" height="66" rx="5" fill="#e7f0f3" stroke="#1f4e5f" stroke-width="1.6"/>
-                <text x="26" y="39" font-family="Geist Mono, monospace" font-size="9.5" font-weight="600" fill="#1f4e5f">NO.01 · 2021.01</text>
-                <text x="26" y="59" font-family="Noto Serif SC, serif" font-size="14.5" font-weight="700" fill="#17181a">CLIP 对比预训练</text>
-                <text x="26" y="74" font-family="Geist Mono, monospace" font-size="8.5" fill="#43464b">400M 图文对 · 共享空间</text>
-              </g>
-
-              <g class="map-node" data-paper="dall1">
-                <rect x="202" y="18" width="164" height="66" rx="5" fill="#f7ebd0" stroke="#785008" stroke-width="1.6"/>
-                <text x="214" y="39" font-family="Geist Mono, monospace" font-size="9.5" font-weight="600" fill="#785008">NO.02 · 2021.02</text>
-                <text x="214" y="59" font-family="Noto Serif SC, serif" font-size="14.5" font-weight="700" fill="#17181a">DALL·E 1 自回归</text>
-                <text x="214" y="74" font-family="Geist Mono, monospace" font-size="8.5" fill="#43464b">dVAE + 12B Transformer</text>
-              </g>
-
-              <path d="M96 84 C 96 112, 134 114, 158 122" stroke="#1f4e5f" stroke-width="1.6" marker-end="url(#arr-s)"/>
-              <path d="M284 84 C 284 112, 246 114, 222 122" stroke="#785008" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#arr-a)"/>
-
-              <g class="map-node" data-paper="dall2">
-                <rect x="52" y="124" width="276" height="64" rx="5" fill="#e6f2ec" stroke="#2b6e52" stroke-width="1.6"/>
-                <text x="66" y="144" font-family="Geist Mono, monospace" font-size="9.5" font-weight="600" fill="#2b6e52">NO.03 · 2022.04 · unCLIP</text>
-                <text x="66" y="164" font-family="Noto Serif SC, serif" font-size="15" font-weight="700" fill="#17181a">DALL·E 2：Prior + 级联扩散解码</text>
-                <text x="66" y="179" font-family="Geist Mono, monospace" font-size="8.5" fill="#43464b">1024-d 潜空间 · FID 10.39 · 1024×1024</text>
-              </g>
-            </svg>
-            <div class="hero-plate-detail" id="heroMapDetail">
-              <strong>01 · CLIP：建立跨模态语义坐标系</strong>
-              <span>用对称对比损失拉近 4 亿图文对，既能零样本分类，也为 DALL·E 1 重排序和 DALL·E 2 潜空间提供语义底座。</span>
+            <div class="featured-list" id="featuredList">
+              <div style="padding:18px;text-align:center;color:var(--pv-ink-3);font-size:13px;">正在加载论文索引…</div>
             </div>
-          </div>
+          </aside>
         </div>
 
-        <div class="stats-strip" aria-label="档案库概览">
-          <div class="stat-cell">
-            <span class="stat-num">03</span>
-            <span class="stat-lbl">核心精读论文（2021–2022）</span>
-          </div>
-          <div class="stat-cell">
-            <span class="stat-num">18</span>
-            <span class="stat-lbl">结构化精讲章节与实验台</span>
-          </div>
-          <div class="stat-cell">
-            <span class="stat-num">3 套</span>
-            <span class="stat-lbl">高清思维导图（适宽/缩放）</span>
-          </div>
-          <div class="stat-cell">
-            <span class="stat-num">73.6 MB</span>
-            <span class="stat-lbl">三册通俗漫画精读 PDF</span>
-          </div>
+        <div class="stats-strip" id="statsStrip" aria-label="站点数据统计">
+          <div class="stat-cell"><span class="stat-num">—</span><span class="stat-lbl">收录论文总数</span></div>
+          <div class="stat-cell"><span class="stat-num">—</span><span class="stat-lbl">专题合集数量</span></div>
+          <div class="stat-cell"><span class="stat-num">—</span><span class="stat-lbl">覆盖研究领域</span></div>
+          <div class="stat-cell"><span class="stat-num">—</span><span class="stat-lbl">配套资料总数</span></div>
         </div>
       </div>
     </section>
 
-    <!-- Paper Library -->
+    <!-- Main Paper Library -->
     <section class="home-sec" id="papers">
       <div class="pv-container">
         <div class="sec-head">
           <div>
             <div class="sec-kicker">01 · Paper Library</div>
-            <h2 class="sec-title">精选论文目录</h2>
+            <h2 class="sec-title">论文库</h2>
           </div>
-          <p class="sec-note">每篇论文均配备定制架构封面图、交互式原理网页、高清思维导图、漫画 PDF 与一键引用。</p>
+          <p class="sec-note" id="libraryCountNote">支持按领域、标签、年份与资料类型组合筛选；点击卡片封面或标题进入通用详情页。</p>
         </div>
 
         <div class="toolbar">
-          <div class="filter-pills" id="filterPills" role="tablist" aria-label="按主题筛选">
-            <button type="button" class="pill-btn active" data-filter="all">全部论文 (3)</button>
-            <button type="button" class="pill-btn" data-filter="alignment">多模态对齐</button>
-            <button type="button" class="pill-btn" data-filter="autoregressive">自回归生成</button>
-            <button type="button" class="pill-btn" data-filter="diffusion">扩散模型</button>
-            <button type="button" class="pill-btn" data-filter="saved">已收藏</button>
-          </div>
+          <div class="filter-pills" id="domainPills" role="tablist" aria-label="按领域筛选"></div>
 
-          <div class="toolbar-right">
-            <div class="inline-search">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-              <input type="search" id="paperSearch" placeholder="筛选标题、技术词..." aria-label="筛选论文">
+          <div class="toolbar-controls">
+            <div class="toolbar-filters">
+              <div class="inline-search">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input type="search" id="paperSearch" placeholder="搜索标题、作者、关键词..." aria-label="搜索论文">
+              </div>
+              <select class="ctrl-select" id="resourceFilter" aria-label="按资料类型筛选">
+                <option value="all">全部资料类型</option>
+                <option value="interactive">含交互图解</option>
+                <option value="mindmap">含思维导图</option>
+                <option value="comic_pdf">含漫画 / PDF</option>
+                <option value="notes_code">含笔记 / 代码</option>
+              </select>
+              <select class="ctrl-select" id="yearFilter" aria-label="按年份筛选">
+                <option value="all">全部年份</option>
+              </select>
             </div>
-            <select class="sort-select" id="paperSort" aria-label="排序方式">
-              <option value="number">按编号顺序</option>
-              <option value="newest">按发布时间（新→旧）</option>
-              <option value="progress">按阅读进度</option>
-            </select>
-            <div class="view-toggle" role="group" aria-label="切换视图">
-              <button type="button" id="viewGridBtn" class="active" title="卡片视图" aria-label="卡片视图">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
-              </button>
-              <button type="button" id="viewListBtn" title="列表视图" aria-label="列表视图">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
-              </button>
+
+            <div class="toolbar-filters">
+              <select class="ctrl-select" id="paperSort" aria-label="排序方式">
+                <option value="added">最新收录</option>
+                <option value="newest">发表时间（新→旧）</option>
+                <option value="oldest">发表时间（旧→新）</option>
+                <option value="title">标题 A–Z</option>
+                <option value="progress">按阅读进度</option>
+              </select>
+              <div class="view-toggle" role="group" aria-label="切换视图">
+                <button type="button" id="viewGridBtn" class="active" title="卡片视图" aria-label="卡片视图">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+                </button>
+                <button type="button" id="viewListBtn" title="列表视图" aria-label="列表视图">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+                </button>
+              </div>
             </div>
           </div>
         </div>
 
+        <div class="pv-active-filters" id="activeFiltersBar" style="display:none;"></div>
         <div class="paper-grid" id="paperGrid"></div>
+        <div class="pv-pagination" id="paginationBar"></div>
       </div>
     </section>
 
-    <!-- Recommended Learning Path -->
-    <section class="home-sec is-muted" id="path">
+    <!-- Collections Showcase -->
+    <section class="home-sec is-muted" id="collectionsSec" style="display:none;">
       <div class="pv-container">
         <div class="sec-head">
           <div>
-            <div class="sec-kicker">02 · Recommended Study Flow</div>
-            <h2 class="sec-title">建议阅读路线</h2>
+            <div class="sec-kicker">02 · Curated Collections</div>
+            <h2 class="sec-title">专题合集</h2>
           </div>
-          <p class="sec-note">按“先直觉、再框架、后公式、终复盘”的四步节奏，高效吃透每篇论文。</p>
+          <a href="./collections.html" class="pv-btn pv-btn-sm">浏览全部合集 →</a>
         </div>
-
-        <div class="path-grid">
-          <a class="path-card" href="./comics.html">
-            <div class="path-step"><span class="badge">STEP 01</span><span>~10 分钟</span></div>
-            <h3>漫画建立直觉</h3>
-            <p>先翻阅通俗故事化漫画 PDF，绕开枯燥符号，把“为什么要这样做”装进脑海。</p>
-            <span class="path-link">前往漫画集 →</span>
-          </a>
-          <a class="path-card" href="./mindmaps.html">
-            <div class="path-step"><span class="badge">STEP 02</span><span>~3 分钟</span></div>
-            <h3>导图搭建骨架</h3>
-            <p>在导图馆对照结构化分支大纲与高清原图，快速锁定训练目标、关键参数与模块分工。</p>
-            <span class="path-link">前往导图馆 →</span>
-          </a>
-          <a class="path-card" href="./clip/index.html">
-            <div class="path-step"><span class="badge">STEP 03</span><span>~20 分钟</span></div>
-            <h3>交互图解深挖</h3>
-            <p>进入每篇交互网页，亲手拖动滑块、切换掩码与采样步骤，验证公式推导与工程细节。</p>
-            <span class="path-link">从 01 CLIP 开始 →</span>
-          </a>
-          <a class="path-card" href="./compare.html">
-            <div class="path-step"><span class="badge">STEP 04</span><span>~5 分钟</span></div>
-            <h3>横向对比复盘</h3>
-            <p>借助 12 维架构矩阵与 MS-COCO 定量图表，把三篇论文串成一条完整的生成模型演进链。</p>
-            <span class="path-link">打开对比页 →</span>
-          </a>
-        </div>
-      </div>
-    </section>
-
-    <!-- Evolution Timeline -->
-    <section class="home-sec" id="timeline">
-      <div class="pv-container">
-        <div class="sec-head">
-          <div>
-            <div class="sec-kicker">03 · Technical Evolution</div>
-            <h2 class="sec-title">技术演进脉络</h2>
-          </div>
-          <p class="sec-note">从“看懂图文关系”，到“序列化拼接生成”，再到“逆转共享潜空间的层次化扩散”。</p>
-        </div>
-
-        <div class="tl-grid">
-          <div class="tl-node">
-            <div class="tl-top">
-              <div class="tl-dot slate">01</div>
-              <span class="tl-date">2021 · JANUARY</span>
-            </div>
-            <div class="tl-card">
-              <h3>CLIP：建立跨模态语义坐标系</h3>
-              <p>用自然语言替代封闭分类表，让图像和文本在同一个 512/1024 维归一化空间里直接比对余弦相似度，成为后续文生图模型的语义基石。</p>
-              <div class="tl-foot">
-                <span>表征对齐 · 重排序打分器</span>
-                <a href="./clip/index.html">阅读 →</a>
-              </div>
-            </div>
-          </div>
-
-          <div class="tl-node">
-            <div class="tl-top">
-              <div class="tl-dot amber">02</div>
-              <span class="tl-date">2021 · FEBRUARY</span>
-            </div>
-            <div class="tl-card">
-              <h3>DALL·E 1：视觉 Token 化与自回归</h3>
-              <p>证明 GPT 式的单一自回归架构可以跨模态工作：先用 dVAE 压出离散码本，再逐 Token 预测图像块，并用 CLIP 对 512 张候选图做重排序。</p>
-              <div class="tl-foot">
-                <span>dVAE + 12B Autoregressive</span>
-                <a href="./dall1/index.html">阅读 →</a>
-              </div>
-            </div>
-          </div>
-
-          <div class="tl-node">
-            <div class="tl-top">
-              <div class="tl-dot pine">03</div>
-              <span class="tl-date">2022 · APRIL</span>
-            </div>
-            <div class="tl-card">
-              <h3>DALL·E 2：先验映射与级联扩散</h3>
-              <p>把 CLIP 当作“语义蓝图”，将文本先转为图像潜向量再逆向扩散还原像素，在多样性、保真度与 1024×1024 分辨率上全面跃升。</p>
-              <div class="tl-foot">
-                <span>unCLIP · Hierarchical Diffusion</span>
-                <a href="./dall2/index.html">阅读 →</a>
-              </div>
-            </div>
-          </div>
-        </div>
+        <div class="col-grid" id="collectionsGrid"></div>
       </div>
     </section>
 
     <!-- Resource Hubs -->
-    <section class="home-sec is-muted" id="hubs">
+    <section class="home-sec" id="hubs">
       <div class="pv-container">
         <div class="sec-head">
           <div>
-            <div class="sec-kicker">04 · Companion Modules</div>
-            <h2 class="sec-title">三大专题功能区</h2>
+            <div class="sec-kicker">03 · Resource Views</div>
+            <h2 class="sec-title">按资料类型浏览</h2>
           </div>
-          <p class="sec-note">不再只是杂乱的文件清单——每类资料都有专门定制的阅读与交互体验。</p>
+          <p class="sec-note">聚合页全部由 <code>data/papers.json</code> 自动驱动，新论文只要声明对应资源就会自动出现。</p>
         </div>
-
-        <div class="hubs-grid">
-          <a class="hub-card" href="./compare.html">
-            <span class="hub-kicker">Compare · 定量与架构</span>
-            <h3>跨论文横向对比</h3>
-            <p>12 维架构对照表、MS-COCO 零样本 FID 柱状图与人类盲测胜率可视化，一眼看清三代范式跃迁。</p>
-            <div class="hub-meta"><span>12 维度 · 2 张图表</span><span>进入 →</span></div>
-          </a>
-          <a class="hub-card" href="./mindmaps.html">
-            <span class="hub-kicker">Mind Maps · 全局视野</span>
-            <h3>高清思维导图馆</h3>
-            <p>针对竖长高分辨率导图重新设计的适宽平移缩放工作台，并附左侧结构化分支大纲，告别裁剪与模糊。</p>
-            <div class="hub-meta"><span>3 张 4K+ 高清图</span><span>进入 →</span></div>
-          </a>
-          <a class="hub-card" href="./comics.html">
-            <span class="hub-kicker">Comics · 通俗入门</span>
-            <h3>漫画精读 PDF 图书馆</h3>
-            <p>按需加载预览三册故事化漫画 PDF（避免进站卡顿），同时提供清晰的体积提示与一键下载离线阅读。</p>
-            <div class="hub-meta"><span>3 册 · 73.6 MB</span><span>进入 →</span></div>
-          </a>
-        </div>
+        <div class="hubs-grid" id="hubsGrid"></div>
       </div>
     </section>
 
-    <!-- Glossary -->
-    <section class="home-sec" id="glossary">
+    <!-- Aggregated Glossary -->
+    <section class="home-sec is-muted" id="glossarySec" style="display:none;">
       <div class="pv-container">
         <div class="sec-head">
           <div>
-            <div class="sec-kicker">05 · Core Glossary</div>
-            <h2 class="sec-title">高频核心术语速查</h2>
+            <div class="sec-kicker">04 · Aggregated Glossary</div>
+            <h2 class="sec-title">核心术语聚合速查</h2>
           </div>
-          <div class="filter-pills" id="glossFilters">
-            <button type="button" class="pill-btn active" data-g="all">全部 (10)</button>
-            <button type="button" class="pill-btn" data-g="clip">CLIP</button>
-            <button type="button" class="pill-btn" data-g="dall1">DALL·E 1</button>
-            <button type="button" class="pill-btn" data-g="dall2">DALL·E 2</button>
-          </div>
+          <div class="filter-pills" id="glossFilters"></div>
         </div>
-
         <div class="glossary-grid" id="glossaryGrid"></div>
       </div>
     </section>
@@ -1155,319 +763,365 @@
 
   <div id="pvFooterMount"></div>
 
-  <script src="./assets/papers.js"></script>
   <script src="./assets/site.js"></script>
   <script>
     (function () {
       const PV = window.PushView;
-      const DATA = PV.data;
-      PV.init({ activeNav: 'home' });
+      const PAGE_SIZE = 12;
 
-      /* Bespoke SVG Architecture Covers (replaces badly cropped tall mind map images) */
-      const COVERS = {
-        clip: `
-          <svg viewBox="0 0 480 270" fill="none" role="img" aria-label="CLIP 双编码器与对比相似度矩阵示意图">
-            <rect width="480" height="270" fill="#f3f6f7"/>
-            <pattern id="g-clip" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M 20 0 L 0 0 0 20" fill="none" stroke="#dce5e8" stroke-width="0.7"/></pattern>
-            <rect width="480" height="270" fill="url(#g-clip)"/>
-            <!-- Image Encoder -->
-            <rect x="28" y="64" width="128" height="58" rx="6" fill="#ffffff" stroke="#1f4e5f" stroke-width="1.6"/>
-            <text x="41" y="87" font-family="Geist Mono, monospace" font-size="9.5" font-weight="600" fill="#1f4e5f">IMAGE ENC</text>
-            <text x="41" y="108" font-family="Noto Sans SC, sans-serif" font-size="12.5" font-weight="700" fill="#17181a">ResNet / ViT</text>
-            <!-- Text Encoder -->
-            <rect x="28" y="156" width="128" height="58" rx="6" fill="#ffffff" stroke="#1f4e5f" stroke-width="1.6"/>
-            <text x="41" y="179" font-family="Geist Mono, monospace" font-size="9.5" font-weight="600" fill="#1f4e5f">TEXT ENC</text>
-            <text x="41" y="200" font-family="Noto Sans SC, sans-serif" font-size="11.5" font-weight="700" fill="#17181a">12L Transformer</text>
-            <!-- Vectors -->
-            <path d="M156 93 L238 93" stroke="#1f4e5f" stroke-width="1.6"/>
-            <path d="M156 185 L238 185" stroke="#1f4e5f" stroke-width="1.6"/>
-            <rect x="176" y="79" width="42" height="22" rx="3" fill="#e7f0f3" stroke="#1f4e5f" stroke-width="1"/>
-            <text x="197" y="94" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10" font-weight="600" fill="#1f4e5f">I₁…Iₙ</text>
-            <rect x="176" y="171" width="42" height="22" rx="3" fill="#e7f0f3" stroke="#1f4e5f" stroke-width="1"/>
-            <text x="197" y="186" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10" font-weight="600" fill="#1f4e5f">T₁…Tₙ</text>
-            <!-- Contrastive Matrix -->
-            <g transform="translate(238, 60)">
-              <rect width="156" height="156" rx="6" fill="#ffffff" stroke="#17181a" stroke-width="1.5"/>
-              <text x="78" y="-10" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9.5" font-weight="600" fill="#43464b">N × N COSINE MATRIX</text>
-              <!-- 4x4 grid -->
-              <rect x="12" y="12" width="30" height="30" rx="3" fill="#1f4e5f"/>
-              <rect x="46" y="12" width="30" height="30" rx="3" fill="#dce7eb"/>
-              <rect x="80" y="12" width="30" height="30" rx="3" fill="#eef3f5"/>
-              <rect x="114" y="12" width="30" height="30" rx="3" fill="#e4ecef"/>
-              <rect x="12" y="46" width="30" height="30" rx="3" fill="#e7eff2"/>
-              <rect x="46" y="46" width="30" height="30" rx="3" fill="#1f4e5f"/>
-              <rect x="80" y="46" width="30" height="30" rx="3" fill="#dbe6ea"/>
-              <rect x="114" y="46" width="30" height="30" rx="3" fill="#f0f4f5"/>
-              <rect x="12" y="80" width="30" height="30" rx="3" fill="#edf2f4"/>
-              <rect x="46" y="80" width="30" height="30" rx="3" fill="#dfe8ec"/>
-              <rect x="80" y="80" width="30" height="30" rx="3" fill="#1f4e5f"/>
-              <rect x="114" y="80" width="30" height="30" rx="3" fill="#e5edf0"/>
-              <rect x="12" y="114" width="30" height="30" rx="3" fill="#e2eaee"/>
-              <rect x="46" y="114" width="30" height="30" rx="3" fill="#eef3f5"/>
-              <rect x="80" y="114" width="30" height="30" rx="3" fill="#e0e9ec"/>
-              <rect x="114" y="114" width="30" height="30" rx="3" fill="#1f4e5f"/>
-            </g>
-            <!-- Formula tag -->
-            <rect x="278" y="228" width="168" height="22" rx="3" fill="#17181a"/>
-            <text x="362" y="243" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9.5" fill="#faf9f5">InfoNCE · L2 = 1 · 512-d</text>
-          </svg>
-        `,
-        dall1: `
-          <svg viewBox="0 0 480 270" fill="none" role="img" aria-label="DALL·E 1 两阶段 dVAE 与自回归 Transformer 示意图">
-            <rect width="480" height="270" fill="#fbf7ec"/>
-            <pattern id="g-d1" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M 20 0 L 0 0 0 20" fill="none" stroke="#ece2c8" stroke-width="0.7"/></pattern>
-            <rect width="480" height="270" fill="url(#g-d1)"/>
-            <!-- Stage 1 -->
-            <rect x="28" y="64" width="110" height="62" rx="6" fill="#ffffff" stroke="#785008" stroke-width="1.6"/>
-            <text x="40" y="86" font-family="Geist Mono, monospace" font-size="9" font-weight="600" fill="#785008">STAGE 1 · dVAE</text>
-            <text x="40" y="108" font-family="Noto Sans SC, sans-serif" font-size="13" font-weight="700" fill="#17181a">256² → 32×32</text>
-            <!-- Token stream -->
-            <g transform="translate(28, 154)">
-              <text x="0" y="-8" font-family="Geist Mono, monospace" font-size="9" font-weight="600" fill="#43464b">SINGLE STREAM · 1,280 TOKENS</text>
-              <rect x="0" y="0" width="26" height="28" rx="3" fill="#e7f0f3" stroke="#1f4e5f"/>
-              <rect x="30" y="0" width="26" height="28" rx="3" fill="#e7f0f3" stroke="#1f4e5f"/>
-              <rect x="60" y="0" width="26" height="28" rx="3" fill="#e7f0f3" stroke="#1f4e5f"/>
-              <text x="43" y="42" text-anchor="middle" font-family="Geist Mono, monospace" font-size="8.5" fill="#1f4e5f">256 Text</text>
-              <rect x="98" y="0" width="26" height="28" rx="3" fill="#f7ebd0" stroke="#785008"/>
-              <rect x="128" y="0" width="26" height="28" rx="3" fill="#f7ebd0" stroke="#785008"/>
-              <rect x="158" y="0" width="26" height="28" rx="3" fill="#f2b705" stroke="#785008"/>
-              <rect x="188" y="0" width="26" height="28" rx="3" fill="#f7ebd0" stroke="#785008"/>
-              <rect x="218" y="0" width="26" height="28" rx="3" fill="#f7ebd0" stroke="#785008"/>
-              <text x="171" y="42" text-anchor="middle" font-family="Geist Mono, monospace" font-size="8.5" fill="#785008">1,024 Image (vocab 8192)</text>
-            </g>
-            <!-- Transformer Box -->
-            <rect x="176" y="54" width="166" height="78" rx="6" fill="#17181a"/>
-            <text x="192" y="79" font-family="Geist Mono, monospace" font-size="9.5" font-weight="600" fill="#f2b705">STAGE 2 · AUTOREGRESSIVE</text>
-            <text x="192" y="102" font-family="Noto Serif SC, serif" font-size="16" font-weight="700" fill="#faf9f5">12B Transformer</text>
-            <text x="192" y="120" font-family="Geist Mono, monospace" font-size="9" fill="#c8c4b8">64L · 62H · Sparse Attn</text>
-            <!-- Arrow S1 to S2 -->
-            <path d="M138 95 L172 95" stroke="#785008" stroke-width="1.6"/>
-            <polygon points="172,91 178,95 172,99" fill="#785008"/>
-            <!-- CLIP Rerank -->
-            <rect x="366" y="64" width="84" height="62" rx="6" fill="#e7f0f3" stroke="#1f4e5f" stroke-width="1.6"/>
-            <text x="408" y="88" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9.5" font-weight="600" fill="#1f4e5f">CLIP</text>
-            <text x="408" y="106" text-anchor="middle" font-family="Noto Sans SC, sans-serif" font-size="12" font-weight="700" fill="#17181a">N=512</text>
-            <text x="408" y="119" text-anchor="middle" font-family="Geist Mono, monospace" font-size="8.5" fill="#43464b">重排序</text>
-            <path d="M342 95 L362 95" stroke="#1f4e5f" stroke-width="1.6"/>
-            <polygon points="362,91 368,95 362,99" fill="#1f4e5f"/>
-            <!-- Badge -->
-            <rect x="292" y="228" width="158" height="22" rx="3" fill="#785008"/>
-            <text x="371" y="243" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9.5" fill="#faf9f5">Logit-Laplace · PowerSGD</text>
-          </svg>
-        `,
-        dall2: `
-          <svg viewBox="0 0 480 270" fill="none" role="img" aria-label="DALL·E 2 unCLIP Diffusion Prior 与级联扩散解码器示意图">
-            <rect width="480" height="270" fill="#f1f7f4"/>
-            <pattern id="g-d2" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M 20 0 L 0 0 0 20" fill="none" stroke="#d4e4dc" stroke-width="0.7"/></pattern>
-            <rect width="480" height="270" fill="url(#g-d2)"/>
-            <!-- Prompt -->
-            <rect x="24" y="96" width="76" height="60" rx="6" fill="#ffffff" stroke="#1f4e5f" stroke-width="1.5"/>
-            <text x="62" y="121" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9" font-weight="600" fill="#1f4e5f">TEXT y</text>
-            <text x="62" y="140" text-anchor="middle" font-family="Noto Sans SC, sans-serif" font-size="12" font-weight="700" fill="#17181a">CLIP zₜ</text>
-            <!-- Prior -->
-            <rect x="128" y="84" width="114" height="84" rx="6" fill="#e6f2ec" stroke="#2b6e52" stroke-width="1.6"/>
-            <text x="185" y="108" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9" font-weight="600" fill="#2b6e52">PRIOR · 1B</text>
-            <text x="185" y="128" text-anchor="middle" font-family="Noto Serif SC, serif" font-size="14" font-weight="700" fill="#17181a">Diffusion</text>
-            <text x="185" y="146" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9" fill="#43464b">P(zᵢ | y) · 17.2×</text>
-            <path d="M100 126 L124 126" stroke="#2b6e52" stroke-width="1.6"/>
-            <polygon points="124,122 130,126 124,130" fill="#2b6e52"/>
-            <!-- Latent Dot -->
-            <circle cx="272" cy="126" r="18" fill="#17181a"/>
-            <text x="272" y="130" text-anchor="middle" font-family="Geist Mono, monospace" font-size="11" font-weight="600" fill="#faf9f5">zᵢ</text>
-            <path d="M242 126 L250 126" stroke="#2b6e52" stroke-width="1.6"/>
-            <!-- Cascaded Decoder -->
-            <g transform="translate(310, 56)">
-              <rect x="0" y="0" width="144" height="40" rx="5" fill="#ffffff" stroke="#2b6e52" stroke-width="1.5"/>
-              <text x="12" y="18" font-family="Geist Mono, monospace" font-size="8.5" font-weight="600" fill="#2b6e52">DECODER · 3.5B GLIDE</text>
-              <text x="12" y="33" font-family="Geist Mono, monospace" font-size="10.5" font-weight="700" fill="#17181a">64 × 64 px</text>
+      PV.init({ activeNav: 'home' }).then((DATA) => {
+        const { papers, collections, stats, glossary } = DATA;
+        const esc = PV.escapeHtml;
 
-              <rect x="0" y="50" width="144" height="40" rx="5" fill="#ffffff" stroke="#2b6e52" stroke-width="1.5"/>
-              <text x="12" y="68" font-family="Geist Mono, monospace" font-size="8.5" font-weight="600" fill="#2b6e52">SUPER-RES 1 · 700M</text>
-              <text x="12" y="83" font-family="Geist Mono, monospace" font-size="10.5" font-weight="700" fill="#17181a">256 × 256 px</text>
+        // 1. Dynamic Stats Strip
+        document.getElementById('statsStrip').innerHTML = `
+          <div class="stat-cell"><span class="stat-num">${String(stats.totalPapers).padStart(2, '0')}</span><span class="stat-lbl">收录论文总数</span></div>
+          <div class="stat-cell"><span class="stat-num">${String(stats.totalCollections).padStart(2, '0')}</span><span class="stat-lbl">专题合集数量</span></div>
+          <div class="stat-cell"><span class="stat-num">${String(stats.totalDomains).padStart(2, '0')}</span><span class="stat-lbl">覆盖研究领域</span></div>
+          <div class="stat-cell"><span class="stat-num">${String(stats.totalResources).padStart(2, '0')}</span><span class="stat-lbl">配套资料总数</span></div>
+        `;
 
-              <rect x="0" y="100" width="144" height="40" rx="5" fill="#2b6e52"/>
-              <text x="12" y="118" font-family="Geist Mono, monospace" font-size="8.5" font-weight="600" fill="#d9efe4">SUPER-RES 2 · 300M</text>
-              <text x="12" y="133" font-family="Geist Mono, monospace" font-size="10.5" font-weight="700" fill="#ffffff">1024 × 1024 px</text>
-            </g>
-            <path d="M290 126 L306 76" stroke="#2b6e52" stroke-width="1.4"/>
-            <path d="M382 96 L382 106" stroke="#2b6e52" stroke-width="1.4"/>
-            <path d="M382 146 L382 156" stroke="#2b6e52" stroke-width="1.4"/>
-            <!-- Badge -->
-            <rect x="24" y="228" width="198" height="22" rx="3" fill="#2b6e52"/>
-            <text x="123" y="243" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9.5" fill="#faf9f5">SLERP · DDIM Inversion · FID 10.39</text>
-          </svg>
-        `
-      };
+        // 2. Featured / Recent Panel
+        const featured = papers.filter((p) => p.featured);
+        const heroPapers = (featured.length ? featured : papers).slice(0, 4);
+        const featuredEl = document.getElementById('featuredList');
+        if (!heroPapers.length) {
+          featuredEl.innerHTML = '<div style="padding:18px;text-align:center;color:var(--pv-ink-3);font-size:13px;">暂未收录论文，运行 <code>node scripts/new-paper.mjs</code> 开始添加。</div>';
+        } else {
+          featuredEl.innerHTML = heroPapers.map((p) => {
+            const ac = PV.getAccent(p.accent, p.slug);
+            const inter = PV.getResource(p, 'interactive');
+            return `
+              <a class="featured-item" href="./paper.html?id=${encodeURIComponent(p.slug)}">
+                <span style="min-width:0;">
+                  <span class="featured-item-title">${esc(p.shortTitle)}：${esc(p.title.slice(0, 18))}${p.title.length > 18 ? '…' : ''}</span>
+                  <span class="featured-item-sub">${esc(p.date)} · ${esc(p.domain)}${inter ? ' · 含交互精讲' : ''}</span>
+                </span>
+                <span class="pv-badge ${ac.key}">查看 →</span>
+              </a>
+            `;
+          }).join('');
+        }
 
-      /* Hero Interactive Map */
-      const mapDetail = document.getElementById('heroMapDetail');
-      document.querySelectorAll('.map-node').forEach((node) => {
-        const pid = node.dataset.paper;
-        const p = DATA.papers.find((x) => x.id === pid);
-        if (!p) return;
-        const show = () => {
-          mapDetail.style.borderLeftColor = p.accentHex;
-          mapDetail.innerHTML = `<strong>${p.number} · ${p.shortTitle}：${p.zhTitle}</strong><span>${p.highlights[0]} · <a href="./${p.paths.reader}" style="color:${p.accentHex};font-weight:700;text-decoration:underline;">立即阅读 →</a></span>`;
-        };
-        node.addEventListener('mouseenter', show);
-        node.addEventListener('click', () => { window.location.href = `./${p.paths.reader}`; });
-      });
+        // 3. Filter State (supports ?tag= & ?domain= from paper.html)
+        const params = new URLSearchParams(location.search);
+        let activeDomain = params.get('domain') || 'all';
+        let activeTag = params.get('tag') || '';
+        let activeRes = 'all';
+        let activeYear = 'all';
+        let activeSort = 'added';
+        let currentPage = 1;
 
-      /* Paper Grid Rendering */
-      const grid = document.getElementById('paperGrid');
-      const searchInput = document.getElementById('paperSearch');
-      const sortSelect = document.getElementById('paperSort');
-      const filterBtns = Array.from(document.querySelectorAll('#filterPills .pill-btn'));
-      const viewGridBtn = document.getElementById('viewGridBtn');
-      const viewListBtn = document.getElementById('viewListBtn');
+        const domainPills = document.getElementById('domainPills');
+        const yearFilter = document.getElementById('yearFilter');
+        const resFilter = document.getElementById('resourceFilter');
+        const sortSelect = document.getElementById('paperSort');
+        const searchInput = document.getElementById('paperSearch');
+        const activeFiltersBar = document.getElementById('activeFiltersBar');
+        const grid = document.getElementById('paperGrid');
+        const paginationBar = document.getElementById('paginationBar');
+        const countNote = document.getElementById('libraryCountNote');
 
-      let activeFilter = 'all';
-      let activeSort = 'number';
+        // Populate Domain pills dynamically
+        function renderDomainPills() {
+          const savedCount = PV.state.getBookmarks().length;
+          const entries = Object.entries(stats.domains || {});
+          const btns = [
+            { key: 'all', label: `全部 (${papers.length})` },
+            ...entries.map(([d, n]) => ({ key: d, label: `${d} (${n})` })),
+            { key: '__saved__', label: `已收藏 (${savedCount})` }
+          ];
+          domainPills.innerHTML = btns.map((b) => `
+            <button type="button" class="pill-btn ${activeDomain === b.key ? 'active' : ''}" data-domain="${esc(b.key)}">${esc(b.label)}</button>
+          `).join('');
+          domainPills.querySelectorAll('.pill-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              activeDomain = btn.dataset.domain;
+              currentPage = 1;
+              renderDomainPills();
+              renderPapers();
+            });
+          });
+        }
 
-      function renderPapers() {
-        const q = (searchInput.value || '').trim().toLowerCase();
-        const savedIds = PV.state.getBookmarks();
-
-        let list = DATA.papers.filter((p) => {
-          if (activeFilter === 'saved' && !savedIds.includes(p.id)) return false;
-          if (activeFilter !== 'all' && activeFilter !== 'saved' && p.category !== activeFilter) return false;
-          if (!q) return true;
-          const blob = [p.shortTitle, p.zhTitle, p.enTitle, p.summary, p.categoryLabel, p.chips.join(' '), p.keywords.join(' ')].join(' ').toLowerCase();
-          return blob.includes(q);
+        // Populate Years dynamically
+        Object.keys(stats.years || {}).sort((a, b) => Number(b) - Number(a)).forEach((y) => {
+          const opt = document.createElement('option');
+          opt.value = y;
+          opt.textContent = `${y} 年 (${stats.years[y]})`;
+          yearFilter.appendChild(opt);
         });
 
-        if (activeSort === 'newest') {
-          list.sort((a, b) => b.date.localeCompare(a.date));
-        } else if (activeSort === 'progress') {
-          list.sort((a, b) => PV.state.getProgress(b.id) - PV.state.getProgress(a.id));
-        } else {
-          list.sort((a, b) => a.number.localeCompare(b.number));
+        function matchesResourceFilter(paper, filter) {
+          if (filter === 'all') return true;
+          if (filter === 'interactive') return Boolean(PV.getResource(paper, 'interactive'));
+          if (filter === 'mindmap') return Boolean(PV.getResource(paper, 'mindmap'));
+          if (filter === 'comic_pdf') return Boolean(PV.getResource(paper, ['comic', 'pdf']));
+          if (filter === 'notes_code') return Boolean(PV.getResource(paper, ['notes', 'code']));
+          return true;
         }
 
-        if (!list.length) {
-          grid.innerHTML = `<div class="empty-box">${activeFilter === 'saved' ? '暂无收藏论文。点击卡片右上角的 ☆ 即可加入个人书单。' : '未找到匹配的论文，请尝试更换筛选条件或搜索词。'}</div>`;
-          return;
-        }
+        function renderActiveFilters() {
+          const chips = [];
+          if (activeTag) chips.push({ label: `标签：${activeTag}`, clear: () => { activeTag = ''; } });
+          if (activeDomain !== 'all') chips.push({ label: `领域：${activeDomain === '__saved__' ? '已收藏' : activeDomain}`, clear: () => { activeDomain = 'all'; renderDomainPills(); } });
+          if (activeYear !== 'all') chips.push({ label: `年份：${activeYear}`, clear: () => { activeYear = 'all'; yearFilter.value = 'all'; } });
+          if (activeRes !== 'all') chips.push({ label: `资料：${resFilter.options[resFilter.selectedIndex].text}`, clear: () => { activeRes = 'all'; resFilter.value = 'all'; } });
 
-        grid.innerHTML = list.map((p) => {
-          const pct = PV.state.getProgress(p.id);
-          const isSaved = savedIds.includes(p.id);
-          return `
-            <article class="paper-card">
-              <div class="paper-cover">
-                <a href="./${p.paths.reader}" aria-label="阅读 ${p.shortTitle} 交互图解">${COVERS[p.id]}</a>
-                <span class="cover-bar ${p.accent}"></span>
-                <span class="cover-num">NO. ${p.number} · ${p.shortTitle}</span>
-                <button type="button" class="cover-save-btn ${isSaved ? 'is-saved' : ''}" data-save-id="${p.id}" title="${isSaved ? '取消收藏' : '收藏到书单'}" aria-label="收藏">${isSaved ? '★' : '☆'}</button>
-              </div>
-              <div class="card-body">
-                <div class="card-meta">
-                  <span>${p.date} · ${p.org} · ${p.readTime}</span>
-                  <span class="card-cat ${p.accent}">${p.categoryLabel}</span>
-                </div>
-                <h3 class="card-title"><a href="./${p.paths.reader}">${p.shortTitle}：${p.zhTitle}</a></h3>
-                <p class="card-en">${p.enTitle}</p>
-                <p class="card-desc">${p.summary}</p>
-                <div class="card-chips">
-                  ${p.chips.map((c) => `<span class="chip">${c}</span>`).join('')}
-                </div>
-                <div class="card-progress">
-                  <div class="card-progress-meta">
-                    <span>${pct > 0 ? `上次阅读进度 ${pct}%` : p.difficulty}</span>
-                    <span>arXiv:${p.arxiv}</span>
-                  </div>
-                  <div class="card-progress-track">
-                    <div class="card-progress-fill" style="width:${pct}%;background:${p.accentHex};"></div>
-                  </div>
-                </div>
-                <div class="card-actions">
-                  <a href="./${p.paths.reader}" class="pv-btn pv-btn-primary" style="width:100%;justify-content:space-between;">
-                    <span>${pct > 5 && pct < 95 ? '继续交互精读' : '阅读交互图解'}</span>
-                    <span>→</span>
-                  </a>
-                  <div class="card-sub-actions">
-                    <button type="button" class="pv-btn pv-btn-sm" data-mm-id="${p.id}">思维导图</button>
-                    <button type="button" class="pv-btn pv-btn-sm" data-pdf-id="${p.id}">漫画 PDF</button>
-                    <button type="button" class="pv-btn pv-btn-sm" data-cite-id="${p.id}">引用</button>
-                  </div>
-                </div>
-              </div>
-            </article>
-          `;
-        }).join('');
+          if (!chips.length) {
+            activeFiltersBar.style.display = 'none';
+            activeFiltersBar.innerHTML = '';
+            return;
+          }
+          activeFiltersBar.style.display = 'flex';
+          activeFiltersBar.innerHTML = `<span>当前筛选：</span>` + chips.map((c, idx) => `
+            <span class="pv-filter-chip">${esc(c.label)} <button type="button" data-clear-idx="${idx}" aria-label="清除筛选">×</button></span>
+          `).join('') + `<button type="button" class="pv-btn pv-btn-sm" id="pvClearAllFilters">清空筛选</button>`;
 
-        grid.querySelectorAll('[data-save-id]').forEach((b) => {
-          b.addEventListener('click', (e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            const added = PV.state.toggleBookmark(b.dataset.saveId);
-            PV.showToast(added ? '已加入我的书单' : '已从书单移除');
+          activeFiltersBar.querySelectorAll('[data-clear-idx]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              chips[Number(btn.dataset.clearIdx)].clear();
+              currentPage = 1;
+              renderPapers();
+            });
+          });
+          document.getElementById('pvClearAllFilters').addEventListener('click', () => {
+            activeDomain = 'all'; activeTag = ''; activeRes = 'all'; activeYear = 'all';
+            searchInput.value = ''; yearFilter.value = 'all'; resFilter.value = 'all';
+            currentPage = 1;
+            renderDomainPills();
             renderPapers();
           });
-        });
-        grid.querySelectorAll('[data-mm-id]').forEach((b) => {
-          b.addEventListener('click', () => PV.openMindmapModal(b.dataset.mmId));
-        });
-        grid.querySelectorAll('[data-pdf-id]').forEach((b) => {
-          b.addEventListener('click', () => PV.openPdfModal(b.dataset.pdfId));
-        });
-        grid.querySelectorAll('[data-cite-id]').forEach((b) => {
-          b.addEventListener('click', () => PV.openCiteModal(b.dataset.citeId));
-        });
-      }
+        }
 
-      filterBtns.forEach((btn) => {
-        btn.addEventListener('click', () => {
-          filterBtns.forEach((x) => x.classList.remove('active'));
-          btn.classList.add('active');
-          activeFilter = btn.dataset.filter;
-          renderPapers();
-        });
-      });
+        function renderPapers() {
+          const q = (searchInput.value || '').trim().toLowerCase();
+          const savedIds = PV.state.getBookmarks();
 
-      searchInput.addEventListener('input', renderPapers);
-      sortSelect.addEventListener('change', () => {
-        activeSort = sortSelect.value;
+          let list = papers.filter((p) => {
+            if (activeDomain === '__saved__' && !savedIds.includes(p.id)) return false;
+            if (activeDomain !== 'all' && activeDomain !== '__saved__' && p.domain !== activeDomain) return false;
+            if (activeTag && !(p.tags || []).includes(activeTag)) return false;
+            if (activeYear !== 'all' && String(p.year) !== activeYear) return false;
+            if (!matchesResourceFilter(p, activeRes)) return false;
+            if (!q) return true;
+            const blob = [p.id, p.slug, p.shortTitle, p.title, p.enTitle, p.summary, p.domain, p.org, p.venue, (p.authors || []).join(' '), (p.tags || []).join(' '), (p.keywords || []).join(' ')].join(' ').toLowerCase();
+            return blob.includes(q);
+          });
+
+          if (activeSort === 'newest') list.sort((a, b) => String(b.date).localeCompare(String(a.date)));
+          else if (activeSort === 'oldest') list.sort((a, b) => String(a.date).localeCompare(String(b.date)));
+          else if (activeSort === 'title') list.sort((a, b) => String(a.shortTitle).localeCompare(String(b.shortTitle), 'zh-CN'));
+          else if (activeSort === 'progress') list.sort((a, b) => PV.state.getProgress(b.id) - PV.state.getProgress(a.id));
+          else list.sort((a, b) => String(b.addedAt).localeCompare(String(a.addedAt)) || String(b.date).localeCompare(String(a.date)));
+
+          renderActiveFilters();
+          countNote.textContent = `当前显示 ${list.length} / ${papers.length} 篇论文；点击封面或标题进入详情页，点击标签可快速筛选。`;
+
+          const totalPages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
+          if (currentPage > totalPages) currentPage = totalPages;
+          const start = (currentPage - 1) * PAGE_SIZE;
+          const pageItems = list.slice(start, start + PAGE_SIZE);
+
+          if (!pageItems.length) {
+            grid.innerHTML = `<div class="pv-empty-state" style="grid-column:1/-1;">${activeDomain === '__saved__' ? '暂无收藏论文。点击卡片右上角的 ☆ 即可加入个人书单。' : '未找到匹配的论文，请尝试调整筛选条件或搜索词。'}</div>`;
+            paginationBar.innerHTML = '';
+            return;
+          }
+
+          grid.innerHTML = pageItems.map((p) => {
+            const ac = PV.getAccent(p.accent, p.slug);
+            const pct = PV.state.getProgress(p.id);
+            const isSaved = savedIds.includes(p.id);
+            const inter = PV.getResource(p, 'interactive');
+            const mm = PV.getResource(p, 'mindmap');
+            const pdf = PV.getResource(p, ['comic', 'pdf']);
+            const detailUrl = `./paper.html?id=${encodeURIComponent(p.slug)}`;
+            const primaryHref = inter ? PV.resolveResourceHref(inter) : detailUrl;
+            const primaryLabel = inter ? (pct > 5 && pct < 95 ? '继续交互精讲' : '进入交互精讲') : '查看论文详情';
+
+            const subBtns = [];
+            if (inter) subBtns.push(`<a class="pv-btn pv-btn-sm" href="${detailUrl}">详情</a>`);
+            if (mm) subBtns.push(`<button type="button" class="pv-btn pv-btn-sm" data-mm-id="${esc(p.id)}">导图</button>`);
+            if (pdf) subBtns.push(`<button type="button" class="pv-btn pv-btn-sm" data-pdf-id="${esc(p.id)}">${pdf.type === 'comic' ? '漫画' : 'PDF'}</button>`);
+            subBtns.push(`<button type="button" class="pv-btn pv-btn-sm" data-cite-id="${esc(p.id)}">引用</button>`);
+
+            return `
+              <article class="paper-card">
+                <div class="paper-cover">
+                  <a href="${detailUrl}" aria-label="查看 ${esc(p.shortTitle)} 详情">${PV.renderCover(p)}</a>
+                  <span class="cover-bar" style="background:${ac.bar};"></span>
+                  <span class="cover-num">${esc(p.year)} · ${esc(p.shortTitle)}</span>
+                  <button type="button" class="cover-save-btn ${isSaved ? 'is-saved' : ''}" data-save-id="${esc(p.id)}" title="${isSaved ? '取消收藏' : '收藏到书单'}" aria-label="收藏">${isSaved ? '★' : '☆'}</button>
+                </div>
+                <div class="card-body">
+                  <div class="card-meta">
+                    <span>${esc(p.date)}${p.org ? ' · ' + esc(p.org) : ''}${p.readTime ? ' · ' + esc(p.readTime) : ''}</span>
+                    <span class="pv-badge ${ac.key}">${esc(p.domain)}</span>
+                  </div>
+                  <h3 class="card-title"><a href="${detailUrl}">${esc(p.shortTitle)}：${esc(p.title)}</a></h3>
+                  ${p.enTitle ? `<p class="card-en">${esc(p.enTitle)}</p>` : ''}
+                  <p class="card-desc">${esc(p.summary)}</p>
+                  ${(p.tags || []).length ? `<div class="card-chips">${p.tags.slice(0, 4).map((t) => `<button type="button" class="chip-btn" data-tag="${esc(t)}">${esc(t)}</button>`).join('')}</div>` : ''}
+                  <div class="card-progress">
+                    <div class="card-progress-meta">
+                      <span>${pct > 0 ? `阅读进度 ${pct}%` : esc(p.difficulty || `${p.resources.length} 项资料`)}</span>
+                      <span>${p.arxiv ? `arXiv:${esc(p.arxiv)}` : esc(p.venue || '')}</span>
+                    </div>
+                    <div class="card-progress-track">
+                      <div class="card-progress-fill" style="width:${pct}%;background:${ac.hex};"></div>
+                    </div>
+                  </div>
+                  <div class="card-actions">
+                    <a href="${primaryHref}" class="pv-btn pv-btn-primary" style="width:100%;justify-content:space-between;">
+                      <span>${primaryLabel}</span><span>→</span>
+                    </a>
+                    <div class="card-sub-actions">${subBtns.join('')}</div>
+                  </div>
+                </div>
+              </article>
+            `;
+          }).join('');
+
+          grid.querySelectorAll('[data-save-id]').forEach((b) => {
+            b.addEventListener('click', (e) => {
+              e.preventDefault(); e.stopPropagation();
+              const added = PV.state.toggleBookmark(b.dataset.saveId);
+              PV.showToast(added ? '已加入我的书单' : '已从书单移除');
+              renderDomainPills();
+              renderPapers();
+            });
+          });
+          grid.querySelectorAll('[data-tag]').forEach((b) => {
+            b.addEventListener('click', () => {
+              activeTag = b.dataset.tag;
+              currentPage = 1;
+              renderPapers();
+            });
+          });
+          grid.querySelectorAll('[data-mm-id]').forEach((b) => b.addEventListener('click', () => PV.openMindmapModal(b.dataset.mmId)));
+          grid.querySelectorAll('[data-pdf-id]').forEach((b) => b.addEventListener('click', () => PV.openPdfModal(b.dataset.pdfId)));
+          grid.querySelectorAll('[data-cite-id]').forEach((b) => b.addEventListener('click', () => PV.openCiteModal(b.dataset.citeId)));
+
+          // Pagination (auto-shown when > 1 page)
+          if (totalPages <= 1) {
+            paginationBar.innerHTML = '';
+          } else {
+            let pHtml = `<button type="button" class="pv-page-btn" data-page="${currentPage - 1}" ${currentPage === 1 ? 'disabled' : ''}>← 上一页</button>`;
+            for (let i = 1; i <= totalPages; i++) {
+              pHtml += `<button type="button" class="pv-page-btn ${i === currentPage ? 'is-active' : ''}" data-page="${i}">${i}</button>`;
+            }
+            pHtml += `<button type="button" class="pv-page-btn" data-page="${currentPage + 1}" ${currentPage === totalPages ? 'disabled' : ''}>下一页 →</button>`;
+            paginationBar.innerHTML = pHtml;
+            paginationBar.querySelectorAll('[data-page]').forEach((b) => {
+              b.addEventListener('click', () => {
+                currentPage = Number(b.dataset.page);
+                renderPapers();
+                document.getElementById('papers').scrollIntoView({ behavior: 'smooth', block: 'start' });
+              });
+            });
+          }
+        }
+
+        searchInput.addEventListener('input', () => { currentPage = 1; renderPapers(); });
+        yearFilter.addEventListener('change', () => { activeYear = yearFilter.value; currentPage = 1; renderPapers(); });
+        resFilter.addEventListener('change', () => { activeRes = resFilter.value; currentPage = 1; renderPapers(); });
+        sortSelect.addEventListener('change', () => { activeSort = sortSelect.value; currentPage = 1; renderPapers(); });
+
+        const viewGridBtn = document.getElementById('viewGridBtn');
+        const viewListBtn = document.getElementById('viewListBtn');
+        viewGridBtn.addEventListener('click', () => { grid.classList.remove('is-list'); viewGridBtn.classList.add('active'); viewListBtn.classList.remove('active'); });
+        viewListBtn.addEventListener('click', () => { grid.classList.add('is-list'); viewListBtn.classList.add('active'); viewGridBtn.classList.remove('active'); });
+
+        window.addEventListener('pv:bookmarks-changed', () => { renderDomainPills(); renderPapers(); });
+        renderDomainPills();
         renderPapers();
-      });
 
-      viewGridBtn.addEventListener('click', () => {
-        grid.classList.remove('is-list');
-        viewGridBtn.classList.add('active');
-        viewListBtn.classList.remove('active');
-      });
-      viewListBtn.addEventListener('click', () => {
-        grid.classList.add('is-list');
-        viewListBtn.classList.add('active');
-        viewGridBtn.classList.remove('active');
-      });
+        // 4. Collections Showcase
+        if (collections.length) {
+          document.getElementById('collectionsSec').style.display = 'block';
+          document.getElementById('collectionsGrid').innerHTML = collections.map((c) => {
+            const ac = PV.getAccent(c.accent, c.slug);
+            const pills = (c.paperIds || []).map((pid) => PV.getPaper(pid)).filter(Boolean);
+            return `
+              <a class="col-card" href="./collection.html?id=${encodeURIComponent(c.slug)}" style="border-top:4px solid ${ac.bar};">
+                <span class="pv-badge ${ac.key}" style="align-self:flex-start;">COLLECTION · ${pills.length} 篇</span>
+                <h3>${esc(c.title)}</h3>
+                <p>${esc(c.description || c.subtitle)}</p>
+                <div class="col-paper-pills">
+                  ${pills.slice(0, 6).map((p) => `<span class="chip-btn" style="pointer-events:none;">${esc(p.shortTitle)}</span>`).join('')}
+                </div>
+                <div class="col-foot">
+                  <span>${c.timeline && c.timeline.length ? '含演进时间线' : ''}${c.compareRows && c.compareRows.length ? ' · 深度对比矩阵' : ''}</span>
+                  <span>进入合集 →</span>
+                </div>
+              </a>
+            `;
+          }).join('');
+        }
 
-      window.addEventListener('pv:bookmarks-changed', renderPapers);
-      renderPapers();
+        // 5. Resource Hubs (dynamic counts)
+        const rc = stats.resourceCounts || {};
+        const mmCount = rc.mindmap || 0;
+        const pdfCount = papers.filter((p) => PV.getResource(p, ['comic', 'pdf'])).length;
+        document.getElementById('hubsGrid').innerHTML = `
+          <a class="hub-card" href="./compare.html">
+            <span class="hub-kicker">Compare · 对比工作台</span>
+            <h3>专题与自由横向对比</h3>
+            <p>支持查看专题合集的深度对比矩阵与基准图，也可自由勾选任意 2–4 篇论文生成并排对照表。</p>
+            <div class="hub-meta"><span>${collections.filter((c) => c.compareRows && c.compareRows.length).length} 个深度对比专题</span><span>进入 →</span></div>
+          </a>
+          <a class="hub-card" href="./mindmaps.html">
+            <span class="hub-kicker">Mind Maps · 全局图谱</span>
+            <h3>高清思维导图馆</h3>
+            <p>自动聚合所有挂接思维导图资源的论文，配备适宽平移缩放工作台与结构大纲。</p>
+            <div class="hub-meta"><span>${mmCount} 篇含导图</span><span>进入 →</span></div>
+          </a>
+          <a class="hub-card" href="./comics.html">
+            <span class="hub-kicker">Comics &amp; PDFs · 离线阅读</span>
+            <h3>漫画与 PDF 资源库</h3>
+            <p>自动聚合所有漫画精读与论文 PDF，支持按需加载在线预览、体积提示与直接下载。</p>
+            <div class="hub-meta"><span>${pdfCount} 篇含 PDF</span><span>进入 →</span></div>
+          </a>
+        `;
 
-      /* Glossary */
-      const glossGrid = document.getElementById('glossaryGrid');
-      const glossBtns = Array.from(document.querySelectorAll('#glossFilters .pill-btn'));
-      function renderGlossary(filter) {
-        const list = filter === 'all' ? DATA.glossary : DATA.glossary.filter((g) => g.paper === filter);
-        glossGrid.innerHTML = list.map((g) => `
-          <div class="gloss-card">
-            <div class="gloss-head">
-              <span class="gloss-term">${g.term}</span>
-              <span class="gloss-tag">${g.paperLabel}</span>
-            </div>
-            <p class="gloss-desc">${g.desc}</p>
-          </div>
-        `).join('');
-      }
-      glossBtns.forEach((b) => {
-        b.addEventListener('click', () => {
-          glossBtns.forEach((x) => x.classList.remove('active'));
-          b.classList.add('active');
-          renderGlossary(b.dataset.g);
-        });
-      });
-      renderGlossary('all');
+        // 6. Aggregated Glossary (auto-collected from every paper's meta.json)
+        if (glossary.length) {
+          document.getElementById('glossarySec').style.display = 'block';
+          const glossFilters = document.getElementById('glossFilters');
+          const glossGrid = document.getElementById('glossaryGrid');
+          const glossPapers = Array.from(new Set(glossary.map((g) => g.paper)));
+          let gFilter = 'all';
+
+          function renderGlossFilters() {
+            glossFilters.innerHTML = [
+              `<button type="button" class="pill-btn ${gFilter === 'all' ? 'active' : ''}" data-g="all">全部 (${glossary.length})</button>`,
+              ...glossPapers.slice(0, 8).map((pid) => {
+                const p = PV.getPaper(pid);
+                const lbl = p ? p.shortTitle : pid;
+                return `<button type="button" class="pill-btn ${gFilter === pid ? 'active' : ''}" data-g="${esc(pid)}">${esc(lbl)}</button>`;
+              })
+            ].join('');
+            glossFilters.querySelectorAll('.pill-btn').forEach((b) => {
+              b.addEventListener('click', () => { gFilter = b.dataset.g; renderGlossFilters(); renderGloss(); });
+            });
+          }
+          function renderGloss() {
+            const list = gFilter === 'all' ? glossary : glossary.filter((g) => g.paper === gFilter);
+            glossGrid.innerHTML = list.map((g) => `
+              <a class="gloss-card" href="./paper.html?id=${encodeURIComponent(g.paper)}#glossary">
+                <div class="gloss-head">
+                  <span class="gloss-term">${esc(g.term)}</span>
+                  <span class="pv-badge slate">${esc(g.paperLabel)}</span>
+                </div>
+                <p class="gloss-desc">${esc(g.desc)}</p>
+              </a>
+            `).join('');
+          }
+          renderGlossFilters();
+          renderGloss();
+        }
+      }).catch(() => {});
     })();
   </script>
 </body>

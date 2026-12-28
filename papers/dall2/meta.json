@@ -1,0 +1,139 @@
+{
+  "id": "dall2",
+  "slug": "dall2",
+  "title": "从 CLIP 语义潜空间“逆向画图” (unCLIP)",
+  "shortTitle": "DALL·E 2",
+  "enTitle": "Hierarchical Text-Conditional Image Generation with CLIP Latents",
+  "authors": [
+    "Aditya Ramesh",
+    "Prafulla Dhariwal",
+    "Alex Nichol",
+    "Casey Chu",
+    "Mark Chen"
+  ],
+  "authorsShort": "Ramesh et al.",
+  "org": "OpenAI",
+  "date": "2022-04",
+  "dateFull": "2022-04-13 (arXiv)",
+  "year": 2022,
+  "addedAt": "2026-12-27",
+  "venue": "OpenAI Technical Report · arXiv:2204.06125",
+  "arxiv": "2204.06125",
+  "arxivUrl": "https://arxiv.org/abs/2204.06125",
+  "domain": "扩散模型",
+  "tags": ["Diffusion Prior", "unCLIP Decoder", "SLERP 插值", "DDIM 反演"],
+  "collections": ["openai-multimodal-trilogy"],
+  "accent": "pine",
+  "featured": true,
+  "readTime": "约 22 分钟",
+  "difficulty": "进阶 · 含 Canvas 交互实验",
+  "cover": "./cover.svg",
+  "summary": "冻结 CLIP 编码器作为语义蓝图：先由 Diffusion Prior 将文本嵌入映射为图像嵌入，再通过级联扩散解码器（64→256→1024）逆向还原像素，同时破解了强 CFG 引导下的构图坍缩难题，并解锁变体、球面插值与文本差分编辑。",
+  "kpis": [
+    { "value": "1,024 D", "label": "CLIP 潜空间维度" },
+    { "value": "5.5B", "label": "级联总参数量" },
+    { "value": "10.39", "label": "MS-COCO 零样本 FID" },
+    { "value": "70.5%", "label": "多样性盲测胜率" }
+  ],
+  "highlights": [
+    "联合分布链式拆解 P(x|y) = P(x|z_i,y) · P(z_i|y)，先定语义再绘像素",
+    "1B Diffusion Prior 将嵌入放大 17.2× 以优化信噪比，配合 64 步 Analytic-DPM 采样",
+    "3.5B GLIDE 主干解码器 + 700M/300M 两级超分辨率，将画面升至 1024×1024",
+    "零样本 MS-COCO FID 10.39 优于 GLIDE (12.24)，16 宫格多样性胜率 70.5% ± 2.8%"
+  ],
+  "resources": [
+    {
+      "type": "interactive",
+      "label": "交互式全链路解析",
+      "path": "./interactive.html",
+      "size": "106 KB",
+      "description": "含五级推理管线动画、模态鸿沟演示、CFG 多样性模拟与 SLERP 编辑实验"
+    },
+    {
+      "type": "mindmap",
+      "label": "高清思维导图",
+      "path": "/dall2/DALL-2 Mind Map.png",
+      "size": "2.01 MB",
+      "dimensions": "4152 × 8738 px",
+      "description": "完整拆解 unCLIP 先验、级联超分、编辑能力与局限性"
+    },
+    {
+      "type": "comic",
+      "label": "漫画精读 PDF",
+      "path": "/dall2/DALL_E_2漫画.pdf",
+      "size": "26.0 MB",
+      "remoteOnly": true,
+      "description": "通俗故事化图解导读，适合入门建立扩散潜空间直觉"
+    }
+  ],
+  "sections": [
+    { "id": "sec-clip", "num": "01", "title": "CLIP 语义瓶：保留什么，丢弃什么" },
+    { "id": "sec-pipeline", "num": "02", "title": "五级串联全链路动效管线" },
+    { "id": "sec-prior", "num": "03", "title": "扩散先验：模态鸿沟与 17.2× 缩放" },
+    { "id": "sec-guidance", "num": "04", "title": "为何强引导下 unCLIP 仍保持多样性" },
+    { "id": "sec-manipulations", "num": "05", "title": "双分潜变量：变体、SLERP 与文本差分" },
+    { "id": "sec-eval", "num": "06", "title": "探针实验、基准评测与三大局限" }
+  ],
+  "mindmapOutline": [
+    {
+      "branch": "unCLIP 整体架构",
+      "items": [
+        "两阶段生成：Prior P(z_i|y) + Decoder P(x|z_i,y)",
+        "相比初代：摒弃离散 dVAE，复用 CLIP 语义并显著提升多样性"
+      ]
+    },
+    {
+      "branch": "CLIP 联合嵌入空间",
+      "items": [
+        "ViT-H/16 图像编码器 + 因果 Transformer 文本编码器",
+        "约 6.5 亿图文对训练，搭配 SAM 锐度感知最小化优化器"
+      ]
+    },
+    {
+      "branch": "扩散先验模型 (Prior)",
+      "items": [
+        "24 层 Transformer（1B 参数），直接预测无噪图像嵌入 z_i",
+        "关键技巧：嵌入放大 17.2×、64 步 Analytic-DPM、Two-sample selection"
+      ]
+    },
+    {
+      "branch": "扩散解码器与超分",
+      "items": [
+        "主干基于 GLIDE 3.5B U-Net，融合时间步、文本与 CLIP 图像嵌入",
+        "级联超分：64→256 (700M)、256→1024 (300M)；CFG 引导保持多样性"
+      ]
+    },
+    {
+      "branch": "图像编辑与局限",
+      "items": [
+        "变体生成：DDIM 反演提取残差 x_T，参数 η 控制随机性",
+        "SLERP 球面插值与文本差分编辑；局限为属性绑定失效、文字拼写错误、细节丢失"
+      ]
+    }
+  ],
+  "glossary": [
+    {
+      "term": "Diffusion Prior 扩散先验",
+      "desc": "一个 24 层 1B 参数的 Transformer 扩散模型，在 CLIP 语义潜空间中学习 P(z_i | y)，把文本嵌入转化为可能对应的图像嵌入，弥合跨模态鸿沟。"
+    },
+    {
+      "term": "模态鸿沟 (Modality Gap)",
+      "desc": "即便经过对比预训练，CLIP 的图像嵌入与文本嵌入仍聚集在单位超球面的不同锥形区域内，因此不能直接跳过 Prior 把文本向量硬喂给解码器。"
+    },
+    {
+      "term": "SLERP 球面线性插值",
+      "desc": "沿着单位超球面的大圆弧对两个 CLIP 图像嵌入进行平滑插值，避免普通线性插值导致的向量模长塌缩，实现自然的语义渐变融合。"
+    },
+    {
+      "term": "DDIM 反演 (Inversion)",
+      "desc": "反向运行确定性扩散采样以从原图提取近似噪声残差 x_T；配合控制随机性的参数 η，可在保持原图语义的同时生成丰富变体。"
+    },
+    {
+      "term": "Classifier-Free Guidance (CFG)",
+      "desc": "无分类器引导通过线性外推有条件与无条件预测来增强图文贴合度；在 unCLIP 中语义已由 Prior 锁定，强引导时依然保持构图多样性。"
+    }
+  ],
+  "bibtex": "@article{ramesh2022hierarchical,\n  title={Hierarchical Text-Conditional Image Generation with CLIP Latents},\n  author={Ramesh, Aditya and Dhariwal, Prafulla and Nichol, Alex and Chu, Casey and Chen, Mark},\n  journal={arXiv preprint arXiv:2204.06125},\n  year={2022}\n}",
+  "apa": "Ramesh, A., Dhariwal, P., Nichol, A., Chu, C., & Chen, M. (2022). Hierarchical text-conditional image generation with CLIP latents. arXiv preprint arXiv:2204.06125.",
+  "keywords": ["dall-e 2", "dalle2", "unclip", "扩散模型", "diffusion prior", "glide", "潜空间", "逆向画图", "slerp", "ddim", "cfg", "analytic-dpm", "17.2", "模态鸿沟", "2022", "文生图", "属性绑定"]
+}

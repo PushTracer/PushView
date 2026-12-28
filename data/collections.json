@@ -1,0 +1,314 @@
+{
+  "collections": [
+    {
+      "id": "openai-multimodal-trilogy",
+      "slug": "openai-multimodal-trilogy",
+      "title": "OpenAI 图文多模态三部曲",
+      "subtitle": "从语义对齐到潜空间逆向生成（2021–2022）",
+      "description": "完整串联 CLIP、DALL·E 1 与 DALL·E 2 (unCLIP) 三篇奠基性工作：先用对比学习建立共享语义空间，再尝试离散视觉 Token 自回归生成，最终通过先验映射与级联扩散实现高分辨率可控文生图。",
+      "accent": "slate",
+      "featured": true,
+      "paperIds": [
+        "clip",
+        "dall1",
+        "dall2"
+      ],
+      "timeline": [
+        {
+          "paperId": "clip",
+          "step": "01",
+          "dateLabel": "2021 · JANUARY",
+          "title": "CLIP：建立跨模态语义坐标系",
+          "summary": "用自然语言替代封闭分类表，让图像和文本在同一个 512/1024 维归一化空间里直接比对余弦相似度，成为后续文生图模型的语义基石。",
+          "tag": "表征对齐 · 重排序打分器"
+        },
+        {
+          "paperId": "dall1",
+          "step": "02",
+          "dateLabel": "2021 · FEBRUARY",
+          "title": "DALL·E 1：视觉 Token 化与自回归",
+          "summary": "证明 GPT 式的单一自回归架构可以跨模态工作：先用 dVAE 压出离散码本，再逐 Token 预测图像块，并用 CLIP 对 512 张候选图做重排序。",
+          "tag": "dVAE + 12B Autoregressive"
+        },
+        {
+          "paperId": "dall2",
+          "step": "03",
+          "dateLabel": "2022 · APRIL",
+          "title": "DALL·E 2：先验映射与级联扩散",
+          "summary": "把 CLIP 当作“语义蓝图”，将文本先转为图像潜向量再逆向扩散还原像素，在多样性、保真度与 1024×1024 分辨率上全面跃升。",
+          "tag": "unCLIP · Hierarchical Diffusion"
+        }
+      ],
+      "compareRows": [
+        {
+          "group": "基础信息",
+          "dim": "发布时间",
+          "values": {
+            "clip": "2021.01（arXiv:2103.00020）",
+            "dall1": "2021.02（ICML 2021 · 2102.12092v2）",
+            "dall2": "2022.04（arXiv:2204.06125）"
+          }
+        },
+        {
+          "group": "基础信息",
+          "dim": "核心定位",
+          "values": {
+            "clip": "跨模态表征对齐 / 通用视觉语义底座",
+            "dall1": "首个大规模零样本文生图自回归模型",
+            "dall2": "高分辨率层次化潜空间扩散文生图"
+          }
+        },
+        {
+          "group": "模型架构",
+          "dim": "核心组件",
+          "values": {
+            "clip": "图像编码器 (ResNet / ViT) + 12 层文本 Transformer",
+            "dall1": "dVAE 离散码本 + 64 层 Decoder-only Transformer",
+            "dall2": "冻结 CLIP + Diffusion Prior + 级联扩散解码器"
+          }
+        },
+        {
+          "group": "模型架构",
+          "dim": "潜空间形态",
+          "values": {
+            "clip": "连续 512/1024-d 单位超球面嵌入 (L2 = 1)",
+            "dall1": "32×32 = 1024 个离散视觉 Token（词表 8192）",
+            "dall2": "连续 CLIP 语义向量 z_t → z_i + 像素残差"
+          }
+        },
+        {
+          "group": "模型架构",
+          "dim": "参数规模",
+          "values": {
+            "clip": "基础文本端 63M（视觉端可选 ResNet / ViT）",
+            "dall1": "12B Transformer（d_model=3968，62 头）",
+            "dall2": "5.5B（1B Prior + 3.5B 主解码 + 700M/300M 超分）"
+          }
+        },
+        {
+          "group": "训练数据",
+          "dim": "数据集规模",
+          "values": {
+            "clip": "4 亿 (400M) 互联网图文对",
+            "dall1": "2.5 亿 (250M) 图文对（另留 60.6 万验证）",
+            "dall2": "约 6.5 亿图文对（CLIP 空间）/ 级联扩散数据"
+          }
+        },
+        {
+          "group": "训练与优化",
+          "dim": "核心目标",
+          "values": {
+            "clip": "对称 InfoNCE 对比交叉熵 + 可学习温度",
+            "dall1": "ELB：dVAE (Logit-Laplace+KL) + 自回归交叉熵",
+            "dall2": "Prior 直接预测无噪 z_i + 扩散去噪 + CFG"
+          }
+        },
+        {
+          "group": "训练与优化",
+          "dim": "关键技巧",
+          "values": {
+            "clip": "32,768 超大 Batch + Prompt 模板集成",
+            "dall1": "Gumbel-Softmax 退火、逐残差块缩放、PowerSGD、ZeRO",
+            "dall2": "17.2× 嵌入缩放、64 步 Analytic-DPM、SAM 优化器"
+          }
+        },
+        {
+          "group": "生成与推理",
+          "dim": "输出规格",
+          "values": {
+            "clip": "相似度分数 / 表征向量（无直接生成图像）",
+            "dall1": "256×256 图像（采样 N=512 后 CLIP 重排）",
+            "dall2": "64→256→1024 三级高分辨率图像"
+          }
+        },
+        {
+          "group": "生成与推理",
+          "dim": "特色编辑",
+          "values": {
+            "clip": "零样本分类、图文检索、数据集过滤",
+            "dall1": "跨概念组合、文字渲染、零样本图生图",
+            "dall2": "语义变体生成、SLERP 插值、文本差分编辑"
+          }
+        },
+        {
+          "group": "评价与局限",
+          "dim": "关键指标",
+          "values": {
+            "clip": "ImageNet 零样本 Top-1 76.2%",
+            "dall1": "MS-COCO 盲测 90.0% 逼真 / ~28 FID",
+            "dall2": "MS-COCO FID 10.39 / 多样性胜率 70.5%"
+          }
+        },
+        {
+          "group": "评价与局限",
+          "dim": "主要局限",
+          "values": {
+            "clip": "细粒度计数较弱、易受网络偏见与排版攻击",
+            "dall1": "分辨率较低、逐 Token 推理慢、CUB 细粒度弱",
+            "dall2": "属性绑定偶发失效、文字拼写错误、拥挤细节模糊"
+          }
+        }
+      ],
+      "benchmarks": {
+        "cocoFid": {
+          "title": "零样本 MS-COCO 256×256 FID",
+          "subtitle": "数值越低越好 ↓",
+          "max": 30,
+          "note": "注：DALL·E 1 原始 FID 约为 ~28（在轻微高斯模糊半径=1 测试中反而反超基线 6 分）；DALL·E 2 (unCLIP) 使用扩散先验在 s=1.25 下达到 10.39，显著领先同主干 GLIDE (12.24)。",
+          "items": [
+            {
+              "model": "DALL·E 1 (VQ-VAE)",
+              "value": 28,
+              "note": "初代自回归 · ~28",
+              "color": "#b87600"
+            },
+            {
+              "model": "LAFITE (零样本)",
+              "value": 26.94,
+              "note": "26.94",
+              "color": "#8f939a"
+            },
+            {
+              "model": "GLIDE (3.5B 主干)",
+              "value": 12.24,
+              "note": "12.24（去重 12.89）",
+              "color": "#6c6e73"
+            },
+            {
+              "model": "Make-A-Scene",
+              "value": 11.84,
+              "note": "11.84（去重过滤版）",
+              "color": "#1f4e5f"
+            },
+            {
+              "model": "unCLIP (AR 先验)",
+              "value": 10.63,
+              "note": "10.63（去重 11.08）",
+              "color": "#3b8b6a"
+            },
+            {
+              "model": "unCLIP (扩散先验)",
+              "value": 10.39,
+              "note": "10.39（去重 10.87）",
+              "color": "#2b6e52",
+              "winner": true
+            }
+          ]
+        },
+        "humanEval": {
+          "title": "MS-COCO 1,000 条人类盲测胜率",
+          "subtitle": "虚线 50% = 平手",
+          "max": 100,
+          "midline": 50,
+          "note": "注：DALL·E 1 对比早期 GAN 模型（DF-GAN）取得压倒性胜利；DALL·E 2 对比同代强扩散模型 GLIDE 时，逼真度与贴合度接近平手，但在 4×4 网格多样性上以 70.5% 胜出。",
+          "items": [
+            {
+              "model": "DALL·E 1 vs DF-GAN · 画面逼真度胜率",
+              "value": 90,
+              "note": "90.0%",
+              "color": "#b87600"
+            },
+            {
+              "model": "DALL·E 1 vs DF-GAN · 图文贴合度胜率",
+              "value": 93.3,
+              "note": "93.3%",
+              "color": "#d99000"
+            },
+            {
+              "model": "unCLIP (扩散) vs GLIDE · 画面逼真度胜率",
+              "value": 48.9,
+              "note": "48.9%",
+              "color": "#2b6e52"
+            },
+            {
+              "model": "unCLIP (扩散) vs GLIDE · 图文贴合度胜率",
+              "value": 45.3,
+              "note": "45.3%",
+              "color": "#3b8b6a"
+            },
+            {
+              "model": "unCLIP (扩散) vs GLIDE · 4×4 网格多样性胜率",
+              "value": 70.5,
+              "note": "70.5%",
+              "color": "#1f4e5f"
+            }
+          ]
+        }
+      },
+      "pipelines": [
+        {
+          "paperId": "clip",
+          "title": "01 · CLIP（判别与对齐）",
+          "accent": "slate",
+          "steps": [
+            {
+              "label": "Image + Prompt Text",
+              "tag": "原始输入"
+            },
+            {
+              "label": "ResNet/ViT ‖ 12L Transformer",
+              "tag": "独立编码"
+            },
+            {
+              "label": "L2 Norm → 512-d 超球面",
+              "tag": "投影归一化"
+            },
+            {
+              "label": "余弦相似度矩阵 · InfoNCE",
+              "tag": "零样本/检索",
+              "highlight": true
+            }
+          ]
+        },
+        {
+          "paperId": "dall1",
+          "title": "02 · DALL·E 1（离散自回归）",
+          "accent": "amber",
+          "steps": [
+            {
+              "label": "Text (≤256 BPE)",
+              "tag": "条件前缀"
+            },
+            {
+              "label": "dVAE 视觉码本 (8192)",
+              "tag": "32×32=1024 Token"
+            },
+            {
+              "label": "12B Sparse Transformer",
+              "tag": "逐 Token 预测"
+            },
+            {
+              "label": "N=512 候选 → CLIP 重排",
+              "tag": "256×256",
+              "highlight": true
+            }
+          ]
+        },
+        {
+          "paperId": "dall2",
+          "title": "03 · DALL·E 2（潜空间逆扩散）",
+          "accent": "pine",
+          "steps": [
+            {
+              "label": "Text y → 冻结 CLIP zₜ",
+              "tag": "语义编码"
+            },
+            {
+              "label": "1B Diffusion Prior (17.2×)",
+              "tag": "P(zᵢ | y)"
+            },
+            {
+              "label": "3.5B GLIDE U-Net 解码",
+              "tag": "64×64 去噪"
+            },
+            {
+              "label": "两级超分 700M + 300M",
+              "tag": "1024×1024",
+              "highlight": true
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

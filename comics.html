@@ -3,222 +3,45 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>漫画精读 PDF 集 · PushView 论文精读志</title>
-  <meta name="description" content="按需在线阅读或下载 CLIP、DALL·E 1 与 DALL·E 2 (unCLIP) 通俗化漫画精读 PDF。">
+  <title>漫画与 PDF 资源库 · PushView 论文精读志</title>
+  <meta name="description" content="自动聚合所有含漫画或 PDF 资源的论文，支持按需加载在线预览与下载。">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./assets/site.css">
   <style>
-    .cm-head {
-      padding: 44px 0 28px;
-      border-bottom: 1.5px solid var(--pv-rule-strong);
-    }
-    .cm-kicker {
-      font-family: var(--pv-mono);
-      font-size: 11px;
-      font-weight: 600;
-      letter-spacing: 0.11em;
-      text-transform: uppercase;
-      color: var(--pv-terra);
-      margin-bottom: 8px;
-    }
-    .cm-title {
-      font-family: var(--pv-serif);
-      font-size: clamp(28px, 3.4vw, 40px);
-      font-weight: 700;
-      margin: 0 0 10px;
-      letter-spacing: -0.02em;
-    }
-    .cm-lead {
-      font-size: 14.5px;
-      color: var(--pv-ink-2);
-      max-width: 68ch;
-      margin: 0;
-      line-height: 1.7;
-    }
-    .cm-notice {
-      margin-top: 16px;
-      display: inline-flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-      padding: 8px 13px;
-      background: var(--pv-terra-soft);
-      border: 1px solid rgba(184, 74, 57, 0.25);
-      border-radius: var(--pv-r-xs);
-      font-size: 12.5px;
-      color: var(--pv-terra);
-    }
+    .cm-head { padding: 44px 0 28px; border-bottom: 1.5px solid var(--pv-rule-strong); }
+    .cm-kicker { font-family: var(--pv-mono); font-size: 11px; font-weight: 600; letter-spacing: 0.11em; text-transform: uppercase; color: var(--pv-terra); margin-bottom: 8px; }
+    .cm-title { font-family: var(--pv-serif); font-size: clamp(28px, 3.4vw, 40px); font-weight: 700; margin: 0 0 10px; letter-spacing: -0.02em; }
+    .cm-lead { font-size: 14.5px; color: var(--pv-ink-2); max-width: 68ch; margin: 0; line-height: 1.7; }
+    .cm-notice { margin-top: 16px; display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 13px; background: var(--pv-terra-soft); border: 1px solid rgba(184, 74, 57, 0.25); border-radius: var(--pv-r-xs); font-size: 12.5px; color: var(--pv-terra); }
 
-    .cm-sec {
-      padding: 42px 0 60px;
-    }
-    .book-grid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 22px;
-      margin-bottom: 36px;
-    }
-    .book-card {
-      background: var(--pv-surface);
-      border: 1px solid var(--pv-rule);
-      border-radius: var(--pv-r-md);
-      overflow: hidden;
-      display: flex;
-      flex-direction: column;
-      box-shadow: var(--pv-shadow-sm);
-      transition: transform var(--pv-ease), box-shadow var(--pv-ease), border-color var(--pv-ease);
-    }
-    .book-card:hover {
-      transform: translateY(-3px);
-      box-shadow: var(--pv-shadow-md);
-      border-color: var(--pv-rule-hover);
-    }
-    .book-cover {
-      padding: 28px 24px 24px;
-      min-height: 220px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      border-bottom: 1px solid var(--pv-rule);
-      position: relative;
-      overflow: hidden;
-    }
-    .book-cover::before {
-      content: "";
-      position: absolute;
-      left: 0;
-      top: 0;
-      bottom: 0;
-      width: 10px;
-    }
-    .book-cover.slate { background: linear-gradient(145deg, #e7f0f3 0%, #f5f9fa 100%); }
-    .book-cover.slate::before { background: var(--pv-slate); }
-    .book-cover.amber { background: linear-gradient(145deg, #f7ebd0 0%, #fdfaf0 100%); }
-    .book-cover.amber::before { background: var(--pv-amber); }
-    .book-cover.pine { background: linear-gradient(145deg, #e6f2ec 0%, #f4faf6 100%); }
-    .book-cover.pine::before { background: var(--pv-pine); }
+    .cm-sec { padding: 42px 0 60px; }
+    .book-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 22px; margin-bottom: 36px; }
+    .book-card { background: var(--pv-surface); border: 1px solid var(--pv-rule); border-radius: var(--pv-r-md); overflow: hidden; display: flex; flex-direction: column; box-shadow: var(--pv-shadow-sm); transition: transform var(--pv-ease), box-shadow var(--pv-ease), border-color var(--pv-ease); }
+    .book-card:hover { transform: translateY(-3px); box-shadow: var(--pv-shadow-md); border-color: var(--pv-rule-hover); }
+    .book-cover { padding: 26px 22px 22px; min-height: 200px; display: flex; flex-direction: column; justify-content: space-between; border-bottom: 1px solid var(--pv-rule); position: relative; overflow: hidden; }
+    .book-cover::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 9px; background: var(--book-bar, #1f4e5f); }
+    .book-vol { font-family: var(--pv-mono); font-size: 11px; font-weight: 600; letter-spacing: 0.06em; color: var(--pv-ink-2); padding-left: 6px; display: flex; justify-content: space-between; gap: 8px; }
+    .book-cover-title { font-family: var(--pv-serif); font-size: 24px; font-weight: 700; line-height: 1.2; margin: 14px 0 6px 6px; color: var(--pv-ink); }
+    .book-cover-sub { font-size: 13px; color: var(--pv-ink-2); margin: 0 0 0 6px; line-height: 1.5; }
+    .book-body { padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; flex: 1; }
+    .book-desc { font-size: 13px; line-height: 1.65; color: var(--pv-ink-2); margin: 0; flex: 1; }
+    .book-actions { display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid var(--pv-rule); }
+    .book-sub-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 
-    .book-vol {
-      font-family: var(--pv-mono);
-      font-size: 11px;
-      font-weight: 600;
-      letter-spacing: 0.08em;
-      color: var(--pv-ink-2);
-      padding-left: 6px;
-      display: flex;
-      justify-content: space-between;
-    }
-    .book-cover-title {
-      font-family: var(--pv-serif);
-      font-size: 26px;
-      font-weight: 700;
-      line-height: 1.2;
-      margin: 16px 0 8px 6px;
-      color: var(--pv-ink);
-    }
-    .book-cover-sub {
-      font-size: 13px;
-      color: var(--pv-ink-2);
-      margin: 0 0 0 6px;
-      line-height: 1.5;
-    }
-    .book-body {
-      padding: 18px 20px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      flex: 1;
-    }
-    .book-desc {
-      font-size: 13px;
-      line-height: 1.65;
-      color: var(--pv-ink-2);
-      margin: 0;
-      flex: 1;
-    }
-    .book-actions {
-      display: grid;
-      gap: 8px;
-      padding-top: 12px;
-      border-top: 1px solid var(--pv-rule);
-    }
-    .book-sub-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-    }
+    .reader-box { background: var(--pv-surface); border: 1px solid var(--pv-rule); border-radius: var(--pv-r-md); overflow: hidden; box-shadow: var(--pv-shadow-sm); }
+    .reader-head { padding: 12px 18px; background: var(--pv-muted); border-bottom: 1px solid var(--pv-rule); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
+    .reader-head h2 { font-family: var(--pv-serif); font-size: 17px; margin: 0; }
+    .reader-stage { height: 680px; background: #2b2d31; display: flex; align-items: center; justify-content: center; position: relative; }
+    .reader-placeholder { text-align: center; color: #e2e4e9; padding: 32px; max-width: 440px; display: grid; gap: 12px; justify-items: center; }
+    .reader-placeholder h3 { font-family: var(--pv-serif); margin: 0; font-size: 20px; color: #faf9f5; }
+    .reader-placeholder p { margin: 0; font-size: 13.5px; line-height: 1.6; color: #c5c8d0; }
+    .reader-stage iframe { width: 100%; height: 100%; border: none; display: none; }
+    .reader-stage.is-loaded iframe { display: block; }
+    .reader-stage.is-loaded .reader-placeholder { display: none; }
 
-    /* On-demand Inline Reader */
-    .reader-box {
-      background: var(--pv-surface);
-      border: 1px solid var(--pv-rule);
-      border-radius: var(--pv-r-md);
-      overflow: hidden;
-      box-shadow: var(--pv-shadow-sm);
-    }
-    .reader-head {
-      padding: 12px 18px;
-      background: var(--pv-muted);
-      border-bottom: 1px solid var(--pv-rule);
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-    }
-    .reader-head h2 {
-      font-family: var(--pv-serif);
-      font-size: 17px;
-      margin: 0;
-    }
-    .reader-stage {
-      height: 680px;
-      background: #2b2d31;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      position: relative;
-    }
-    .reader-placeholder {
-      text-align: center;
-      color: #e2e4e9;
-      padding: 32px;
-      max-width: 440px;
-      display: grid;
-      gap: 12px;
-      justify-items: center;
-    }
-    .reader-placeholder h3 {
-      font-family: var(--pv-serif);
-      margin: 0;
-      font-size: 20px;
-      color: #faf9f5;
-    }
-    .reader-placeholder p {
-      margin: 0;
-      font-size: 13.5px;
-      line-height: 1.6;
-      color: #c5c8d0;
-    }
-    .reader-stage iframe {
-      width: 100%;
-      height: 100%;
-      border: none;
-      display: none;
-    }
-    .reader-stage.is-loaded iframe {
-      display: block;
-    }
-    .reader-stage.is-loaded .reader-placeholder {
-      display: none;
-    }
-
-    @media (max-width: 1024px) {
-      .book-grid { grid-template-columns: 1fr; }
-      .reader-stage { height: 500px; }
-    }
+    @media (max-width: 768px) { .reader-stage { height: 500px; } }
   </style>
 </head>
 <body class="pv-portal" data-root="./">
@@ -228,13 +51,13 @@
   <main>
     <section class="cm-head">
       <div class="pv-container">
-        <div class="cm-kicker">Comics · Illustrated PDF Library</div>
-        <h1 class="cm-title">漫画精读 PDF 图书馆</h1>
+        <div class="cm-kicker">Comics &amp; PDFs · Resource Library</div>
+        <h1 class="cm-title">漫画与 PDF 资源库</h1>
         <p class="cm-lead">
-          适合作为阅读论文前的“第一眼故事导读”。三册漫画 PDF 均完整保留于仓库内，采用<strong>按需加载</strong>机制，点击「在线阅读」后再拉取对应 PDF，避免打开页面时一次性消耗 73.6 MB 流量。
+          自动汇总所有在 <code>meta.json</code> 中声明了 <code>comic</code> 或 <code>pdf</code> 资源的论文。内嵌阅读器采用<strong>按需加载</strong>机制，点击「在线阅读」后再拉取对应 PDF，避免进站消耗大量流量。
         </p>
         <div class="cm-notice">
-          <strong>提示：</strong>单册 PDF 体积为 22–26 MB；若移动端浏览器不支持内嵌 PDF 预览，建议点击「新窗口打开」或直接「下载 PDF」离线翻阅。
+          <strong>提示：</strong>若移动端浏览器不支持内嵌 PDF 预览，建议点击「新窗口打开」或直接「下载 PDF」离线翻阅。标记为“仅远端托管”的大文件需在部署到 GitHub Pages 后访问。
         </div>
       </div>
     </section>
@@ -255,9 +78,9 @@
           <div class="reader-stage" id="readerStage">
             <div class="reader-placeholder">
               <h3>点击上方任意册目的「在线阅读」</h3>
-              <p>选择后将在本窗口按需载入完整漫画 PDF，您也可以在阅读完成后无缝切换至对应论文的交互原理图解与思维导图。</p>
+              <p>选择后将在本窗口按需载入完整 PDF，也可以随时切换至对应论文的详情页或交互图解。</p>
             </div>
-            <iframe id="readerIframe" title="漫画 PDF 在线阅读器"></iframe>
+            <iframe id="readerIframe" title="PDF 在线阅读器"></iframe>
           </div>
         </div>
       </div>
@@ -266,74 +89,94 @@
 
   <div id="pvFooterMount"></div>
 
-  <script src="./assets/papers.js"></script>
   <script src="./assets/site.js"></script>
   <script>
     (function () {
       const PV = window.PushView;
-      const DATA = PV.data;
-      PV.init({ activeNav: 'comics' });
+      const esc = PV.escapeHtml;
 
-      const grid = document.getElementById('bookGrid');
-      const readerTitle = document.getElementById('readerTitle');
-      const readerStage = document.getElementById('readerStage');
-      const readerIframe = document.getElementById('readerIframe');
-      const readerRaw = document.getElementById('readerRaw');
-      const readerDown = document.getElementById('readerDown');
-      const readerUnload = document.getElementById('readerUnload');
+      PV.init({ activeNav: 'comics' }).then((DATA) => {
+        const items = [];
+        for (const p of DATA.papers) {
+          for (const res of PV.getResources(p, ['comic', 'pdf'])) {
+            items.push({ paper: p, res });
+          }
+        }
 
-      function loadPdf(id) {
-        const p = DATA.papers.find((x) => x.id === id);
-        if (!p) return;
-        const url = `./${p.paths.comicUrl}`;
-        readerTitle.textContent = `VOL. ${p.number} · ${p.shortTitle} 漫画精读（${p.fileSizes.comic}）`;
-        readerRaw.href = url;
-        readerDown.href = url;
-        readerRaw.style.display = 'inline-flex';
-        readerDown.style.display = 'inline-flex';
-        readerUnload.style.display = 'inline-flex';
-        readerIframe.src = url;
-        readerStage.classList.add('is-loaded');
-        document.getElementById('inlineReader').scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
+        const grid = document.getElementById('bookGrid');
+        if (!items.length) {
+          grid.innerHTML = '<div class="pv-empty-state" style="grid-column:1/-1;">当前暂未收录漫画或 PDF 资源。可在论文 <code>meta.json</code> 中添加 <code>type: "comic"</code> 或 <code>"pdf"</code>。</div>';
+          return;
+        }
 
-      readerUnload.addEventListener('click', () => {
-        readerIframe.src = 'about:blank';
-        readerStage.classList.remove('is-loaded');
-        readerTitle.textContent = '内嵌阅读器 · 待选择册目';
-        readerRaw.style.display = 'none';
-        readerDown.style.display = 'none';
-        readerUnload.style.display = 'none';
-      });
+        const readerTitle = document.getElementById('readerTitle');
+        const readerStage = document.getElementById('readerStage');
+        const readerIframe = document.getElementById('readerIframe');
+        const readerRaw = document.getElementById('readerRaw');
+        const readerDown = document.getElementById('readerDown');
+        const readerUnload = document.getElementById('readerUnload');
 
-      grid.innerHTML = DATA.papers.map((p) => `
-        <article class="book-card">
-          <div class="book-cover ${p.accent}">
-            <div class="book-vol">
-              <span>COMIC VOL. ${p.number}</span>
-              <span>PDF · ${p.fileSizes.comic}</span>
-            </div>
-            <div>
-              <h2 class="book-cover-title">${p.shortTitle} 漫画精读</h2>
-              <p class="book-cover-sub">${p.zhTitle}</p>
-            </div>
-          </div>
-          <div class="book-body">
-            <p class="book-desc">${p.highlights[0]}。配合故事化图解阅读，适合 10 分钟快速掌握核心动机与整体框架。</p>
-            <div class="book-actions">
-              <button type="button" class="pv-btn pv-btn-primary" data-load-pdf="${p.id}" style="width:100%;">在线阅读（按需加载）</button>
-              <div class="book-sub-row">
-                <a class="pv-btn pv-btn-sm" href="./${p.paths.comicUrl}" download>下载 PDF ↓</a>
-                <a class="pv-btn pv-btn-sm" href="./${p.paths.reader}">交互图解 →</a>
+        function loadPdf(idx) {
+          const entry = items[idx];
+          if (!entry) return;
+          const { paper: p, res } = entry;
+          const url = PV.resolveResourceHref(res);
+          readerTitle.textContent = `${p.shortTitle} · ${res.label}${res.size ? `（${res.size}）` : ''}`;
+          readerRaw.href = url;
+          readerDown.href = url;
+          readerRaw.style.display = 'inline-flex';
+          readerDown.style.display = 'inline-flex';
+          readerUnload.style.display = 'inline-flex';
+          readerIframe.src = url;
+          readerStage.classList.add('is-loaded');
+          document.getElementById('inlineReader').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        readerUnload.addEventListener('click', () => {
+          readerIframe.src = 'about:blank';
+          readerStage.classList.remove('is-loaded');
+          readerTitle.textContent = '内嵌阅读器 · 待选择册目';
+          readerRaw.style.display = 'none';
+          readerDown.style.display = 'none';
+          readerUnload.style.display = 'none';
+        });
+
+        grid.innerHTML = items.map(({ paper: p, res }, i) => {
+          const ac = PV.getAccent(p.accent, p.slug);
+          const href = PV.resolveResourceHref(res);
+          const inter = PV.getResource(p, 'interactive');
+          const typeTag = res.type === 'comic' ? 'COMIC PDF' : 'PAPER PDF';
+          return `
+            <article class="book-card">
+              <div class="book-cover" style="--book-bar:${ac.bar};background:linear-gradient(145deg, ${ac.soft} 0%, ${ac.bg} 100%);">
+                <div class="book-vol">
+                  <span>${typeTag} · ${esc(p.year)}</span>
+                  <span>${esc(res.size || (res.remoteOnly ? '远端托管' : 'PDF'))}</span>
+                </div>
+                <div>
+                  <h2 class="book-cover-title">${esc(p.shortTitle)} · ${esc(res.label)}</h2>
+                  <p class="book-cover-sub">${esc(p.title)}</p>
+                </div>
               </div>
-            </div>
-          </div>
-        </article>
-      `).join('');
+              <div class="book-body">
+                <p class="book-desc">${esc(res.description || p.summary)}</p>
+                ${res.remoteOnly ? '<span class="pv-badge terra" style="align-self:flex-start;">仅远端托管（上线后可预览）</span>' : ''}
+                <div class="book-actions">
+                  <button type="button" class="pv-btn pv-btn-primary" data-load-pdf="${i}" style="width:100%;">在线阅读（按需加载）</button>
+                  <div class="book-sub-row">
+                    <a class="pv-btn pv-btn-sm" href="${href}" download>下载 PDF ↓</a>
+                    <a class="pv-btn pv-btn-sm" href="${inter ? PV.resolveResourceHref(inter) : `./paper.html?id=${encodeURIComponent(p.slug)}`}">${inter ? '交互精讲 →' : '论文详情 →'}</a>
+                  </div>
+                </div>
+              </div>
+            </article>
+          `;
+        }).join('');
 
-      grid.querySelectorAll('[data-load-pdf]').forEach((b) => {
-        b.addEventListener('click', () => loadPdf(b.dataset.loadPdf));
-      });
+        grid.querySelectorAll('[data-load-pdf]').forEach((b) => {
+          b.addEventListener('click', () => loadPdf(Number(b.dataset.loadPdf)));
+        });
+      }).catch(() => {});
     })();
   </script>
 </body>
