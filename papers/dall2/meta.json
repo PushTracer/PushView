@@ -52,7 +52,7 @@
     {
       "type": "mindmap",
       "label": "高清思维导图",
-      "path": "/dall2/DALL-2 Mind Map.png",
+      "path": "./DALL-2 Mind Map.png",
       "size": "2.01 MB",
       "dimensions": "4152 × 8738 px",
       "description": "完整拆解 unCLIP 先验、级联超分、编辑能力与局限性"
@@ -60,7 +60,7 @@
     {
       "type": "comic",
       "label": "漫画精读 PDF",
-      "path": "/dall2/DALL_E_2漫画.pdf",
+      "path": "./DALL_E_2漫画.pdf",
       "size": "26.0 MB",
       "remoteOnly": true,
       "description": "通俗故事化图解导读，适合入门建立扩散潜空间直觉"

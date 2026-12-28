@@ -1124,9 +1124,7 @@
     pdfModal.querySelector('#pvPdfTitle').textContent = `${paper.shortTitle} · ${res.label}${res.size ? ` (${res.size})` : ''}`;
     pdfModal.querySelector('#pvPdfOpen').href = src;
     pdfModal.querySelector('#pvPdfDown').href = src;
-    pdfModal.querySelector('#pvPdfNote').textContent = res.remoteOnly
-      ? '该大文件仅托管于远端 GitHub Pages（本地预览可能返回 404）；上线后即可直接在线阅读或下载。'
-      : '首次加载可能需要数秒；若手机浏览器无法内嵌预览，请点击右上角「新窗口打开」或「下载 PDF」。';
+    pdfModal.querySelector('#pvPdfNote').textContent = '首次加载可能需要数秒；若手机浏览器无法内嵌预览，请点击右上角「新窗口打开」或「下载 PDF」。';
     pdfModal.querySelector('#pvPdfFrame').src = src;
     pdfModal.classList.add('open');
     lockBody(true);

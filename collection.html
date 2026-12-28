@@ -144,8 +144,8 @@
                         <h3><a href="./paper.html?id=${encodeURIComponent(p.slug)}">${esc(p.shortTitle)}：${esc(p.title)}</a></h3>
                         <p>${esc(p.summary)}</p>
                         <div class="m-actions">
-                          ${inter ? `<a class="pv-btn pv-btn-primary pv-btn-sm" href="${PV.resolveResourceHref(inter)}">交互精讲 →</a>` : ''}
-                          <a class="pv-btn pv-btn-sm" href="./paper.html?id=${encodeURIComponent(p.slug)}">论文详情</a>
+                          <a class="pv-btn pv-btn-primary pv-btn-sm" href="./paper.html?id=${encodeURIComponent(p.slug)}">查看详情 →</a>
+                          ${inter ? `<a class="pv-btn pv-btn-sm" href="${PV.resolveResourceHref(inter)}">交互精讲</a>` : ''}
                         </div>
                       </div>
                     </article>

@@ -57,7 +57,7 @@
           自动汇总所有在 <code>meta.json</code> 中声明了 <code>comic</code> 或 <code>pdf</code> 资源的论文。内嵌阅读器采用<strong>按需加载</strong>机制，点击「在线阅读」后再拉取对应 PDF，避免进站消耗大量流量。
         </p>
         <div class="cm-notice">
-          <strong>提示：</strong>若移动端浏览器不支持内嵌 PDF 预览，建议点击「新窗口打开」或直接「下载 PDF」离线翻阅。标记为“仅远端托管”的大文件需在部署到 GitHub Pages 后访问。
+          <strong>提示：</strong>若移动端浏览器不支持内嵌 PDF 预览，建议点击「新窗口打开」或直接「下载 PDF」离线翻阅；大体积 PDF 首次加载可能需要数秒。
         </div>
       </div>
     </section>
@@ -151,7 +151,7 @@
               <div class="book-cover" style="--book-bar:${ac.bar};background:linear-gradient(145deg, ${ac.soft} 0%, ${ac.bg} 100%);">
                 <div class="book-vol">
                   <span>${typeTag} · ${esc(p.year)}</span>
-                  <span>${esc(res.size || (res.remoteOnly ? '远端托管' : 'PDF'))}</span>
+                  <span>${esc(res.size || 'PDF')}</span>
                 </div>
                 <div>
                   <h2 class="book-cover-title">${esc(p.shortTitle)} · ${esc(res.label)}</h2>
@@ -160,7 +160,6 @@
               </div>
               <div class="book-body">
                 <p class="book-desc">${esc(res.description || p.summary)}</p>
-                ${res.remoteOnly ? '<span class="pv-badge terra" style="align-self:flex-start;">仅远端托管（上线后可预览）</span>' : ''}
                 <div class="book-actions">
                   <button type="button" class="pv-btn pv-btn-primary" data-load-pdf="${i}" style="width:100%;">在线阅读（按需加载）</button>
                   <div class="book-sub-row">

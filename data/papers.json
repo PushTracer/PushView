@@ -119,7 +119,7 @@
           "description": "完整拆解 unCLIP 先验、级联超分、编辑能力与局限性",
           "size": "2.01 MB",
           "dimensions": "4152 × 8738 px",
-          "path": "dall2/DALL-2 Mind Map.png"
+          "path": "papers/dall2/DALL-2 Mind Map.png"
         },
         {
           "type": "comic",
@@ -127,7 +127,7 @@
           "description": "通俗故事化图解导读，适合入门建立扩散潜空间直觉",
           "size": "26.0 MB",
           "remoteOnly": true,
-          "path": "dall2/DALL_E_2漫画.pdf"
+          "path": "papers/dall2/DALL_E_2漫画.pdf"
         }
       ],
       "sections": [
@@ -323,7 +323,7 @@
           "description": "串联两阶段解耦架构、dVAE 细节、分布式工程与重排序流程",
           "size": "1.73 MB",
           "dimensions": "4141 × 7938 px",
-          "path": "dall1/DALL-1 Mind Map.png"
+          "path": "papers/dall1/DALL-1 Mind Map.png"
         },
         {
           "type": "comic",
@@ -331,7 +331,7 @@
           "description": "通俗故事化图解导读，适合快速掌握整体框架",
           "size": "25.6 MB",
           "remoteOnly": true,
-          "path": "dall1/DALL_E_1漫画.pdf"
+          "path": "papers/dall1/DALL_E_1漫画.pdf"
         }
       ],
       "sections": [
@@ -522,7 +522,7 @@
           "description": "覆盖模型概述、架构组件、对比机制、应用与局限的完整知识图谱",
           "size": "1.74 MB",
           "dimensions": "3587 × 8338 px",
-          "path": "clip/CLIP Mind Map.png"
+          "path": "papers/clip/CLIP Mind Map.png"
         },
         {
           "type": "comic",
@@ -530,7 +530,7 @@
           "description": "通俗故事化图解导读，适合快速建立核心直觉",
           "size": "22.0 MB",
           "remoteOnly": true,
-          "path": "clip/CLIP漫画.pdf"
+          "path": "papers/clip/CLIP漫画.pdf"
         }
       ],
       "sections": [

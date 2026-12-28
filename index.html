@@ -937,11 +937,8 @@
             const mm = PV.getResource(p, 'mindmap');
             const pdf = PV.getResource(p, ['comic', 'pdf']);
             const detailUrl = `./paper.html?id=${encodeURIComponent(p.slug)}`;
-            const primaryHref = inter ? PV.resolveResourceHref(inter) : detailUrl;
-            const primaryLabel = inter ? (pct > 5 && pct < 95 ? '继续交互精讲' : '进入交互精讲') : '查看论文详情';
-
             const subBtns = [];
-            if (inter) subBtns.push(`<a class="pv-btn pv-btn-sm" href="${detailUrl}">详情</a>`);
+            if (inter) subBtns.push(`<a class="pv-btn pv-btn-sm" href="${PV.resolveResourceHref(inter)}">交互</a>`);
             if (mm) subBtns.push(`<button type="button" class="pv-btn pv-btn-sm" data-mm-id="${esc(p.id)}">导图</button>`);
             if (pdf) subBtns.push(`<button type="button" class="pv-btn pv-btn-sm" data-pdf-id="${esc(p.id)}">${pdf.type === 'comic' ? '漫画' : 'PDF'}</button>`);
             subBtns.push(`<button type="button" class="pv-btn pv-btn-sm" data-cite-id="${esc(p.id)}">引用</button>`);
@@ -973,8 +970,8 @@
                     </div>
                   </div>
                   <div class="card-actions">
-                    <a href="${primaryHref}" class="pv-btn pv-btn-primary" style="width:100%;justify-content:space-between;">
-                      <span>${primaryLabel}</span><span>→</span>
+                    <a href="${detailUrl}" class="pv-btn pv-btn-primary" style="width:100%;justify-content:space-between;">
+                      <span>查看论文详情</span><span>→</span>
                     </a>
                     <div class="card-sub-actions">${subBtns.join('')}</div>
                   </div>

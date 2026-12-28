@@ -57,19 +57,18 @@
 ├── collections/                       # 专题合集定义 JSON（如 openai-multimodal-trilogy.json）
 ├── papers/
 │   ├── _template/                     # 新论文模板与字段说明
-│   ├── clip/                          # 01 CLIP（meta.json + cover.svg + interactive.html）
+│   ├── clip/                          # 01 CLIP（meta.json + cover.svg + interactive.html + 导图 PNG + 漫画 PDF）
 │   ├── dall1/                         # 02 DALL·E 1
 │   └── dall2/                         # 03 DALL·E 2 (unCLIP)
-├── scripts/
-│   ├── build-index.mjs                # 校验元数据与本地文件，生成 data/*.json
-│   ├── new-paper.mjs                  # 从模板快速生成新论文目录
-│   └── serve.mjs                      # 零依赖本地静态预览服务器
-└── clip/ dall1/ dall2/                # 保留原有导图 PNG、远端漫画 PDF 及旧 URL 重定向页
+└── scripts/
+    ├── build-index.mjs                # 校验元数据与本地文件，生成 data/*.json
+    ├── new-paper.mjs                  # 从模板快速生成新论文目录
+    └── serve.mjs                      # 零依赖本地静态预览服务器
 ```
 
-## 旧链接兼容
+## 目录与访问说明
 
-原有的 `/clip/`、`/clip/index.html`、`/dall1/`、`/dall2/` 及三份带中文/符号的长文件名 HTML 均保留为自动跳转页（保留 URL `#hash`），跳转到对应 `papers/<slug>/interactive.html`；原有三个漫画 PDF（`clip/CLIP漫画.pdf`、`dall1/DALL_E_1漫画.pdf`、`dall2/DALL_E_2漫画.pdf`）与三张思维导图 PNG 路径保持不变。
+每篇论文的全部资料（`meta.json`、封面、交互精讲、思维导图与漫画 PDF）均集中存放在对应的 `papers/<slug>/` 目录下，旧的根目录 `clip/`、`dall1/`、`dall2/` 已移除。首页和合集卡片默认打开通用详情页 `paper.html?id=<slug>`，详情页内可一键进入交互精讲、导图缩放预览、PDF 阅读与引用复制。
 
 ## 本地预览
 

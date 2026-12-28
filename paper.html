@@ -466,7 +466,7 @@
             const meta = PV.RESOURCE_META[r.type] || { label: r.type, short: r.type };
             const href = PV.resolveResourceHref(r);
             const ext = PV.isExternalResource(r);
-            const metaBits = [r.size, r.dimensions, r.remoteOnly ? '仅远端托管' : ''].filter(Boolean).join(' · ');
+            const metaBits = [r.size, r.dimensions].filter(Boolean).join(' · ');
             let actions = '';
             if (r.type === 'interactive') {
               actions = `<a class="pv-btn pv-btn-primary pv-btn-sm" href="${href}">进入交互精讲 →</a>`;

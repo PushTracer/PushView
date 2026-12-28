@@ -59,7 +59,7 @@
     {
       "type": "mindmap",
       "label": "高清思维导图",
-      "path": "/clip/CLIP Mind Map.png",
+      "path": "./CLIP Mind Map.png",
       "size": "1.74 MB",
       "dimensions": "3587 × 8338 px",
       "description": "覆盖模型概述、架构组件、对比机制、应用与局限的完整知识图谱"
@@ -67,7 +67,7 @@
     {
       "type": "comic",
       "label": "漫画精读 PDF",
-      "path": "/clip/CLIP漫画.pdf",
+      "path": "./CLIP漫画.pdf",
       "size": "22.0 MB",
       "remoteOnly": true,
       "description": "通俗故事化图解导读，适合快速建立核心直觉"

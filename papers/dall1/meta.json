@@ -55,7 +55,7 @@
     {
       "type": "mindmap",
       "label": "高清思维导图",
-      "path": "/dall1/DALL-1 Mind Map.png",
+      "path": "./DALL-1 Mind Map.png",
       "size": "1.73 MB",
       "dimensions": "4141 × 7938 px",
       "description": "串联两阶段解耦架构、dVAE 细节、分布式工程与重排序流程"
@@ -63,7 +63,7 @@
     {
       "type": "comic",
       "label": "漫画精读 PDF",
-      "path": "/dall1/DALL_E_1漫画.pdf",
+      "path": "./DALL_E_1漫画.pdf",
       "size": "25.6 MB",
       "remoteOnly": true,
       "description": "通俗故事化图解导读，适合快速掌握整体框架"
