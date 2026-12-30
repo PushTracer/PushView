@@ -18,6 +18,9 @@ const MIME = {
   '.js': 'application/javascript; charset=utf-8',
   '.mjs': 'application/javascript; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
+  '.woff2': 'font/woff2',
+  '.woff': 'font/woff',
+  '.ttf': 'font/ttf',
   '.svg': 'image/svg+xml; charset=utf-8',
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
@@ -40,7 +43,9 @@ const server = http.createServer((req, res) => {
   }
 
   let safePath = path.normalize(path.join(ROOT, decoded === '/' ? 'index.html' : decoded));
-  if (!safePath.startsWith(ROOT)) {
+  const relative = path.relative(ROOT, safePath);
+  if (relative === '..' || relative.startsWith('..' + path.sep) || path.isAbsolute(relative)
+      || relative.split(path.sep).some(part => part.startsWith('.'))) {
     res.writeHead(403);
     res.end('Forbidden');
     return;

@@ -5,9 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>PushView · 论文精读志 — 可扩展的多领域论文分享站</title>
   <meta name="description" content="PushView 论文精读志：支持持续收录多领域论文，提供统一元数据、交互精讲、思维导图、漫画/PDF、笔记与专题横向对比。">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./assets/site.css">
   <style>
     .home-hero {
@@ -481,7 +478,7 @@
     /* Collections Showcase */
     .col-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
       gap: 18px;
     }
     .col-card {
@@ -625,16 +622,17 @@
           <div>
             <div class="hero-eyebrow">
               <span class="dot"></span>
-              <span>PushView · Paper Sharing Archive</span>
+              <span>多模态论文精读　/　OpenAI 系列</span>
             </div>
             <h1 class="hero-title">
-              面向长期积累的<mark>论文精读</mark>与<mark>多形态资料</mark>分享站
+              读懂<mark>图文匹配</mark>与<wbr><mark style="white-space:nowrap">图像生成</mark>
             </h1>
             <p class="hero-lead">
-              每篇论文以独立文件夹与统一 <code>meta.json</code> 收录，按需挂接交互图解、思维导图、漫画/PDF、Markdown 笔记与代码链接；新增论文无需修改页面代码，自动融入检索、筛选、详情页与专题合集。
+              CLIP 怎样判断一句话是否匹配一张图？两代 DALL·E 又怎样把文字画出来？沿着架构图切换训练和推理，亲手改变参数，再回到原文核对结果。
             </p>
             <div class="hero-actions">
-              <a href="#papers" class="pv-btn pv-btn-primary">浏览论文库 ↓</a>
+              <a href="./papers/clip/interactive.html" class="pv-btn pv-btn-primary">从 CLIP 开始学习 →</a>
+              <a href="#papers" class="pv-btn">论文库 ↓</a>
               <a href="./collections.html" class="pv-btn">查看专题合集</a>
               <a href="./compare.html" class="pv-btn">横向对比</a>
             </div>
@@ -938,7 +936,7 @@
             const pdf = PV.getResource(p, ['comic', 'pdf']);
             const detailUrl = `./paper.html?id=${encodeURIComponent(p.slug)}`;
             const subBtns = [];
-            if (inter) subBtns.push(`<a class="pv-btn pv-btn-sm" href="${PV.resolveResourceHref(inter)}">交互</a>`);
+            if (inter) subBtns.push(`<a class="pv-btn pv-btn-sm" href="${PV.resolveResourceHref(inter)}">分步学习</a>`);
             if (mm) subBtns.push(`<button type="button" class="pv-btn pv-btn-sm" data-mm-id="${esc(p.id)}">导图</button>`);
             if (pdf) subBtns.push(`<button type="button" class="pv-btn pv-btn-sm" data-pdf-id="${esc(p.id)}">${pdf.type === 'comic' ? '漫画' : 'PDF'}</button>`);
             subBtns.push(`<button type="button" class="pv-btn pv-btn-sm" data-cite-id="${esc(p.id)}">引用</button>`);

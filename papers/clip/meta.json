@@ -40,7 +40,7 @@
     { "value": "400M", "label": "图文预训练对" },
     { "value": "32,768", "label": "对比批次大小" },
     { "value": "76.2%", "label": "ImageNet 零样本" },
-    { "value": "512-d", "label": "共享潜空间维度" }
+    { "value": "512-d", "label": "ViT-B/32 共享维度" }
   ],
   "highlights": [
     "对比目标相比逐字生成标题（Caption）带来 4× 至 12× 的训练效率跃升",
@@ -53,7 +53,7 @@
       "type": "interactive",
       "label": "交互式原理图解",
       "path": "./interactive.html",
-      "size": "111 KB",
+      "size": "113 KB",
       "description": "含双编码器动效管线、N×N 对比矩阵剧场与零样本 Prompt 实验台"
     },
     {
@@ -69,11 +69,11 @@
       "label": "漫画精读 PDF",
       "path": "./CLIP漫画.pdf",
       "size": "22.0 MB",
-      "remoteOnly": true,
       "description": "通俗故事化图解导读，适合快速建立核心直觉"
     }
   ],
   "sections": [
+    { "id": "study", "num": "00", "title": "架构分步学习与实验" },
     { "id": "sec-motivation", "num": "01", "title": "动机与 12× 训练效率" },
     { "id": "sec-architecture", "num": "02", "title": "双编码器动效管线" },
     { "id": "sec-contrastive", "num": "03", "title": "对称对比矩阵剧场" },

@@ -128,15 +128,25 @@
 
       if (secEls.length) {
         let activeId = secEls[0].id;
-        const offset = window.scrollY + 180;
+        const offset = window.scrollY + 150;
+        const outline = pctLabel?.closest('.pv-outline-toc');
+        const deep = document.getElementById('deep');
+        outline?.classList.toggle('sg-visible', !deep || deep.getBoundingClientRect().top < 170);
         for (const el of secEls) {
-          if (el.offsetTop <= offset) activeId = el.id;
+          if (el.getBoundingClientRect().top + window.scrollY <= offset) activeId = el.id;
         }
         tocLinks.forEach((a) => a.classList.toggle('is-active', a.dataset.sec === activeId));
       }
     }
 
-    window.addEventListener('scroll', updateReadingState, { passive: true });
+    let scheduled = false;
+    function syncReader() {
+      if (scheduled) return;
+      scheduled = true;
+      requestAnimationFrame(() => { scheduled = false; updateReadingState(); });
+    }
+    window.addEventListener('scroll', syncReader, { passive: true });
+    window.addEventListener('resize', syncReader);
     updateReadingState();
 
     // Prev / Next pager footer

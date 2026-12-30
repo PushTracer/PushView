@@ -407,7 +407,7 @@
             <button type="button" class="pv-icon-btn" id="pvOpenSearchBtn" aria-label="全站搜索">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
               <span>搜索</span>
-              <span class="pv-kbd">⌘K</span>
+              <span class="pv-kbd">${/Mac/.test(navigator.platform) ? '⌘K' : 'Ctrl K'}</span>
             </button>
             <button type="button" class="pv-icon-btn" id="pvOpenSavedBtn" aria-label="我的书单与进度">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>

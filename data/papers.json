@@ -80,7 +80,7 @@
       "readTime": "约 22 分钟",
       "difficulty": "进阶 · 含 Canvas 交互实验",
       "cover": "papers/dall2/cover.svg",
-      "summary": "冻结 CLIP 编码器作为语义蓝图：先由 Diffusion Prior 将文本嵌入映射为图像嵌入，再通过级联扩散解码器（64→256→1024）逆向还原像素，同时破解了强 CFG 引导下的构图坍缩难题，并解锁变体、球面插值与文本差分编辑。",
+      "summary": "冻结 CLIP 编码器作为语义蓝图：先由 Diffusion Prior 将文本嵌入映射为图像嵌入，再通过级联扩散解码器（64→256→1024）逆向还原像素，在强引导下保留更多样的构图，并解锁变体、球面插值与文本差分编辑。",
       "kpis": [
         {
           "value": "1,024 D",
@@ -110,7 +110,7 @@
           "type": "interactive",
           "label": "交互式全链路解析",
           "description": "含五级推理管线动画、模态鸿沟演示、CFG 多样性模拟与 SLERP 编辑实验",
-          "size": "106 KB",
+          "size": "108 KB",
           "path": "papers/dall2/interactive.html"
         },
         {
@@ -126,11 +126,15 @@
           "label": "漫画精读 PDF",
           "description": "通俗故事化图解导读，适合入门建立扩散潜空间直觉",
           "size": "26.0 MB",
-          "remoteOnly": true,
           "path": "papers/dall2/DALL_E_2漫画.pdf"
         }
       ],
       "sections": [
+        {
+          "id": "study",
+          "num": "00",
+          "title": "架构分步学习与实验"
+        },
         {
           "id": "sec-clip",
           "num": "01",
@@ -314,7 +318,7 @@
           "type": "interactive",
           "label": "交互式架构解析",
           "description": "含 dVAE 模拟器、64 层稀疏注意力掩码浏览器、PowerSGD 计算器与 6 题自测",
-          "size": "112 KB",
+          "size": "114 KB",
           "path": "papers/dall1/interactive.html"
         },
         {
@@ -330,11 +334,15 @@
           "label": "漫画精读 PDF",
           "description": "通俗故事化图解导读，适合快速掌握整体框架",
           "size": "25.6 MB",
-          "remoteOnly": true,
           "path": "papers/dall1/DALL_E_1漫画.pdf"
         }
       ],
       "sections": [
+        {
+          "id": "study",
+          "num": "00",
+          "title": "架构分步学习与实验"
+        },
         {
           "id": "sec-1",
           "num": "01",
@@ -370,7 +378,7 @@
         {
           "branch": "两阶段解耦架构",
           "items": [
-            "阶段 1 视觉码本：dVAE 将图像降维至 32×32 网格（1024 Token），词表 8192，空间压缩 8×",
+            "阶段 1 视觉码本：dVAE 将图像降维至 32×32 网格（1024 Token），词表 8192，宽和高分别缩至 1/8",
             "阶段 2 先验分布：120 亿参数自回归 Transformer，拼接最多 256 文本 Token 与视觉 Token"
           ]
         },
@@ -499,7 +507,7 @@
         },
         {
           "value": "512-d",
-          "label": "共享潜空间维度"
+          "label": "ViT-B/32 共享维度"
         }
       ],
       "highlights": [
@@ -513,7 +521,7 @@
           "type": "interactive",
           "label": "交互式原理图解",
           "description": "含双编码器动效管线、N×N 对比矩阵剧场与零样本 Prompt 实验台",
-          "size": "111 KB",
+          "size": "113 KB",
           "path": "papers/clip/interactive.html"
         },
         {
@@ -529,11 +537,15 @@
           "label": "漫画精读 PDF",
           "description": "通俗故事化图解导读，适合快速建立核心直觉",
           "size": "22.0 MB",
-          "remoteOnly": true,
           "path": "papers/clip/CLIP漫画.pdf"
         }
       ],
       "sections": [
+        {
+          "id": "study",
+          "num": "00",
+          "title": "架构分步学习与实验"
+        },
         {
           "id": "sec-motivation",
           "num": "01",

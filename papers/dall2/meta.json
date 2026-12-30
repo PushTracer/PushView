@@ -28,7 +28,7 @@
   "readTime": "约 22 分钟",
   "difficulty": "进阶 · 含 Canvas 交互实验",
   "cover": "./cover.svg",
-  "summary": "冻结 CLIP 编码器作为语义蓝图：先由 Diffusion Prior 将文本嵌入映射为图像嵌入，再通过级联扩散解码器（64→256→1024）逆向还原像素，同时破解了强 CFG 引导下的构图坍缩难题，并解锁变体、球面插值与文本差分编辑。",
+  "summary": "冻结 CLIP 编码器作为语义蓝图：先由 Diffusion Prior 将文本嵌入映射为图像嵌入，再通过级联扩散解码器（64→256→1024）逆向还原像素，在强引导下保留更多样的构图，并解锁变体、球面插值与文本差分编辑。",
   "kpis": [
     { "value": "1,024 D", "label": "CLIP 潜空间维度" },
     { "value": "5.5B", "label": "级联总参数量" },
@@ -46,7 +46,7 @@
       "type": "interactive",
       "label": "交互式全链路解析",
       "path": "./interactive.html",
-      "size": "106 KB",
+      "size": "108 KB",
       "description": "含五级推理管线动画、模态鸿沟演示、CFG 多样性模拟与 SLERP 编辑实验"
     },
     {
@@ -62,11 +62,11 @@
       "label": "漫画精读 PDF",
       "path": "./DALL_E_2漫画.pdf",
       "size": "26.0 MB",
-      "remoteOnly": true,
       "description": "通俗故事化图解导读，适合入门建立扩散潜空间直觉"
     }
   ],
   "sections": [
+    { "id": "study", "num": "00", "title": "架构分步学习与实验" },
     { "id": "sec-clip", "num": "01", "title": "CLIP 语义瓶：保留什么，丢弃什么" },
     { "id": "sec-pipeline", "num": "02", "title": "五级串联全链路动效管线" },
     { "id": "sec-prior", "num": "03", "title": "扩散先验：模态鸿沟与 17.2× 缩放" },

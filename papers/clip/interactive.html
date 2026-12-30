@@ -7,13 +7,10 @@
   <meta name="design-style" content="briefing">
   <title>CLIP 原理与论文分享精讲 · PushView</title>
 
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.18.2/dist/katex.min.css">
-  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.18.2/dist/katex.min.js"></script>
-  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.18.2/dist/contrib/auto-render.min.js"></script>
-  <script defer src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+  <link rel="stylesheet" href="../../assets/vendor/katex/katex.min.css">
+  <script defer src="../../assets/vendor/katex/katex.min.js"></script>
+  <script defer src="../../assets/vendor/katex/auto-render.min.js"></script>
+  <script defer src="../../assets/vendor/lucide/lucide.min.js"></script>
 
   <style>
     :root {
@@ -948,10 +945,14 @@
   </style>
   <link rel="stylesheet" href="../../assets/site.css">
   <style>html{scroll-padding-top:84px;} .page-grid,.page-shell{max-width:1160px !important;margin-left:auto !important;margin-right:auto !important;}</style>
+  <link rel="stylesheet" href="../../assets/guide/guide.css">
+  <script type="module" src="../../assets/guide/guide.js"></script>
 </head>
 <body data-root="../../" data-paper-id="clip">
   <div id="pvTopbarMount"></div>
   <div id="pvReaderBarMount"></div>
+  <div id="study" role="region" aria-label="架构分步学习"></div>
+  <div class="sg-deep" id="deep"><strong>原理精读与进阶实验</strong><a class="sg-resource" href="#study">回到架构图 ↑</a></div>
   <main class="page-grid">
     <!-- HEADER / BRIEFING HERO -->
     <header>
@@ -960,10 +961,10 @@
           <span class="dossier-pill">PAPER BRIEFING</span>
           <span class="dossier-meta">RADFORD ET AL. · ARXIV:2103.00020 · 论文原理精讲</span>
         </div>
-        <span class="dossier-meta">2021-02-26 发布 · 多模态对比学习基石</span>
+        <span class="dossier-meta">2021-02-26 提交至 arXiv · 多模态对比学习基石</span>
       </div>
 
-      <h1 class="hero-title">CLIP：用自然语言监督学习可迁移视觉表征</h1>
+      <h2 class="hero-title">CLIP：用自然语言监督学习可迁移视觉表征</h2>
       <p class="hero-standfirst">
         放弃“固定类别标签”和“逐字生成图像描述”，CLIP 用 4 亿对互联网图文与对称对比损失（InfoNCE），在共享超球面中对齐视觉与语言——实现无需目标数据集训练样本的零样本（Zero-Shot）迁移。
       </p>
@@ -1011,6 +1012,8 @@
         </div>
       </div>
       <h2 class="section-title">为什么放弃“直接生成标题”？对比目标带来 4× 至 12× 效率跃升</h2>
+      <a class="sg-resource" href="https://arxiv.org/pdf/2103.00020#page=3" target="_blank" rel="noopener">论文依据　图 2 ↗</a>
+      <p class="sg-chapter-help">原图 2 比较达到相近准确率所需的样本量。倍率不能直接换算成最终准确率或训练时间。</p>
       <p class="section-standfirst">
         设计动机的第一个关键问题：如果只是想从文本学视觉，为什么不直接训练模型看图说话（Image Captioning）？
       </p>
@@ -1088,7 +1091,9 @@
           <span class="dossier-meta">DUAL-ENCODER · PREPROCESSING · L2 PROJECTION</span>
         </div>
       </div>
-      <h2 class="section-title">双编码器解耦与共享空间映射：一条图文对的完整前向旅程</h2>
+      <h2 class="section-title">双编码器如何映射到共享空间？以 ViT-B/32 为例</h2>
+      <a class="sg-resource" href="https://arxiv.org/pdf/2103.00020#page=5" target="_blank" rel="noopener">论文依据　图 3 和第 2.4 节 ↗</a>
+      <p class="sg-chapter-help">下图以 ViT-B/32 为例。先看两条支路中的序列长度，再观察在哪一步合并打分。</p>
       <p class="section-standfirst">
         图像与文本在编码阶段完全独立（可分别替换 ResNet / ViT 与 Transformer），仅在末端通过线性投影与 L2 归一化汇入同一 512 维空间。点击下方步骤或开启自动演示，逐帧观察张量形状与细节参数。
       </p>
@@ -1308,6 +1313,8 @@
         </div>
       </div>
       <h2 class="section-title">对称对比学习：拉近 N 个正样本，推远 N²−N 个负样本</h2>
+      <a class="sg-resource" href="https://arxiv.org/pdf/2103.00020#page=5" target="_blank" rel="noopener">论文依据　图 3 和第 2.5 节 ↗</a>
+      <p class="sg-chapter-help">下方是教学模拟。固定矩阵再调温度，比较行和列的归一化方向。</p>
       <p class="section-standfirst">
         给定一个包含 N 对图文的小批次（原论文 N = 32,768，此处以 N = 4 直观演示），CLIP 计算全部 N×N 组合的余弦相似度，并在“行”与“列”两个方向上同时计算交叉熵损失（InfoNCE）。点击“训练步进”或拖动温度滑块，观察向量如何在单位圆上旋转对齐。
       </p>
@@ -1488,6 +1495,8 @@
         </div>
       </div>
       <h2 class="section-title">零样本分类的本质：用文本编码器“即时合成”线性分类头</h2>
+      <a class="sg-resource" href="https://arxiv.org/pdf/2103.00020#page=7" target="_blank" rel="noopener">论文依据　图 4 ↗</a>
+      <p class="sg-chapter-help">示例使用预先设置的候选概率，不会在本地运行 CLIP。论文准确率请对照表 11。</p>
       <p class="section-standfirst">
         测试时无需微调任何权重：把任意目标类别写入自然语言提示模板（Prompt），文本编码器即可动态生成一组“分类器权重向量”。下方的实验台还原了 Hugging Face 与 OpenAI 文档中的 4 个实测案例与 Prompt 工程效应。
       </p>
@@ -1547,6 +1556,8 @@
         </div>
       </div>
       <h2 class="section-title">不止于分类：CLIP 如何重塑现代多模态与生成式 AI 底座</h2>
+      <a class="sg-resource" href="https://arxiv.org/pdf/2103.00020#page=46" target="_blank" rel="noopener">论文依据　表 13 ↗</a>
+      <p class="sg-chapter-help">把编码与检索分开考虑。论文表 13 给出了不同候选集合下的检索结果。</p>
       <p class="section-standfirst">
         CLIP 产出的联合表征空间成为了后续文生图、开放词汇检测与生成式视觉语言模型（VLM）的通用基础设施。
       </p>
@@ -1680,6 +1691,8 @@ probs = outputs.logits_per_image.softmax(dim=1)
         </div>
       </div>
       <h2 class="section-title">CLIP 的四大已知边界与核心脉络回顾</h2>
+      <a class="sg-resource" href="https://arxiv.org/pdf/2103.00020#page=18" target="_blank" rel="noopener">论文依据　第 6 节 ↗</a>
+      <p class="sg-chapter-help">对候选类别做微小修改也会改变模型判断。原论文第 7.1 节进一步讨论了偏差。</p>
       <p class="section-standfirst">
         深入理解一项经典工作，既要看到其突破性贡献，也要明确论文第 7 节专门剖析的能力边界与社会影响。
       </p>

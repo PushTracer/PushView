@@ -7,11 +7,9 @@
   <meta name="design-style" content="briefing">
   <title>DALL·E 1 架构与原理解析 · PushView</title>
 
-  <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.18.2/dist/katex.min.css">
-  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.18.2/dist/katex.min.js"></script>
-  <script defer src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+  <link rel="stylesheet" href="../../assets/vendor/katex/katex.min.css">
+  <script defer src="../../assets/vendor/katex/katex.min.js"></script>
+  <script defer src="../../assets/vendor/lucide/lucide.min.js"></script>
 
   <style>
     :root {
@@ -1130,10 +1128,14 @@
   </style>
   <link rel="stylesheet" href="../../assets/site.css">
   <style>html{scroll-padding-top:84px;} .page-grid,.page-shell{max-width:1160px !important;margin-left:auto !important;margin-right:auto !important;}</style>
+  <link rel="stylesheet" href="../../assets/guide/guide.css">
+  <script type="module" src="../../assets/guide/guide.js"></script>
 </head>
 <body data-root="../../" data-paper-id="dall1">
   <div id="pvTopbarMount"></div>
   <div id="pvReaderBarMount"></div>
+  <div id="study" role="region" aria-label="架构分步学习"></div>
+  <div class="sg-deep" id="deep"><strong>原理精读与进阶实验</strong><a class="sg-resource" href="#study">回到架构图 ↑</a></div>
   <div class="page-grid">
 
     <!-- ==================== HERO MASTHEAD ==================== -->
@@ -1146,7 +1148,7 @@
         <span class="dossier-meta">DALL·E 1 ARCHIVE · 250M PAIRS</span>
       </div>
 
-      <h1 class="title">DALL·E 1 架构与原理解析：把文本与图像压进同一条自回归序列</h1>
+      <h2 class="title">DALL·E 的两阶段训练与自回归生成</h2>
       <p class="standfirst">
         全面拆解《Zero-Shot Text-to-Image Generation》的两阶段设计、离散变分自编码器（dVAE）、120 亿参数稀疏 Transformer、混合精度防下溢工程与零样本评估证据。
       </p>
@@ -1195,6 +1197,8 @@
       </div>
 
       <h2 class="section-heading">为什么要拆成两阶段？直接用像素训练 Transformer 会撞上双重瓶颈</h2>
+      <a class="sg-resource" href="https://arxiv.org/pdf/2102.12092v2#page=2" target="_blank" rel="noopener">论文依据　式 1 ↗</a>
+      <p class="sg-chapter-help">先区分像素位置和颜色通道值。192 倍比较的是标量数量与离散码数量。</p>
 
       <div class="prose-col">
         <p>
@@ -1321,6 +1325,8 @@
       </div>
 
       <h2 class="section-heading">Stage 1 深度拆解：dVAE 如何在没有硬坍缩的前提下学出 8192 视觉词典</h2>
+      <a class="sg-resource" href="https://arxiv.org/pdf/2102.12092v2#page=12" target="_blank" rel="noopener">论文依据　附录 A ↗</a>
+      <p class="sg-chapter-help">训练中调低温度时，观察软选择如何趋近单个码。下方分布使用教学参数。</p>
 
       <div class="split-layout">
         <div class="prose-col">
@@ -1512,6 +1518,8 @@
       </div>
 
       <h2 class="section-heading">Stage 2 单流序列与 64 层混合稀疏注意力：每一层都在看什么？</h2>
+      <a class="sg-resource" href="https://arxiv.org/pdf/2102.12092v2#page=13" target="_blank" rel="noopener">论文依据　附录 B.1 ↗</a>
+      <p class="sg-chapter-help">分别选择第 1、2、64 层，观察同一位置能读取哪些历史码。</p>
 
       <div class="prose-col">
         <p>
@@ -1611,6 +1619,8 @@
       </div>
 
       <h2 class="section-heading">十亿级训练最难的不是结构，而是 FP16 梯度下溢与跨机带宽瓶颈</h2>
+      <a class="sg-resource" href="https://arxiv.org/pdf/2102.12092v2#page=4" target="_blank" rel="noopener">论文依据　第 2.4 节 ↗</a>
+      <p class="sg-chapter-help">改变压缩秩，观察通信量。压缩比例不能直接当作训练加速比例。</p>
 
       <div class="prose-col">
         <p>
@@ -1779,7 +1789,9 @@
         <span class="dossier-meta">METHOD §2.6 · EXPERIMENTS §3</span>
       </div>
 
-      <h2 class="section-heading">CLIP 重排序与实验真相：为何轻微模糊后 DALL·E 的 FID 反而反超 6 分？</h2>
+      <h2 class="section-heading">CLIP 重排与评测：为什么轻微模糊会改变 FID 排名？</h2>
+      <a class="sg-resource" href="https://arxiv.org/pdf/2102.12092v2#page=7" target="_blank" rel="noopener">论文依据　第 3.1 节 ↗</a>
+      <p class="sg-chapter-help">先检查取样数量与模糊半径。只有预处理一致，才适合直接比较不同模型的 FID。</p>
 
       <div class="split-layout">
         <div class="prose-col">
@@ -1902,6 +1914,8 @@
       </div>
 
       <h2 class="section-heading">核心要点回顾与论文细节自测</h2>
+      <a class="sg-resource" href="https://arxiv.org/pdf/2102.12092v2#page=8" target="_blank" rel="noopener">论文依据　图 9 ↗</a>
+      <p class="sg-chapter-help">答题前，先口述两阶段各自更新的参数，再用论文图表核对。</p>
       <p class="section-deck">
         梳理 5 个关键架构设计问题，并完成 6 道论文细节自测题——你的勾选与作答进度会自动保存，方便随时复盘。
       </p>

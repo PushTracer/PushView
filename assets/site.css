@@ -1290,3 +1290,17 @@ body.pv-portal a.pv-btn-sm,
     display: none;
   }
 }
+/* Narrow screens retain search and the paper list without forcing a second row. */
+@media(max-width:460px){
+ .pv-topbar-inner {gap:6px;padding:0 12px}
+ .pv-top-actions {gap:5px}
+ #pvOpenSearchBtn span {display:none}
+ .pv-brand-title {font-size:14px}
+ .pv-top-actions :is(.pv-icon-btn,.pv-menu-btn) {width:34px;justify-content:center;padding:0}
+ .pv-brand {gap:5px}
+ .pv-brand-mark {width:27px;height:27px}
+}
+@media(max-width:350px){
+ .pv-brand-title {font-size:12px}
+ .pv-topbar-inner {padding:0 8px}
+}

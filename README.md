@@ -81,3 +81,22 @@ python -m http.server 8000
 ```
 
 然后访问 `http://127.0.0.1:8000`。
+
+## 本地学习版
+
+Windows 下可以双击 `start-local.cmd`，也可运行 `node scripts/serve.mjs 18474`，打开 [本地首页](http://127.0.0.1:18474/)。该站只监听本机回环地址。需在本机安装 Node.js 20 或更新版本，运行站点和静态检查都无需 npm 安装。用 Ctrl+C 结束服务器。
+
+- 在三篇论文原有的 `interactive.html` 顶部切换训练与推理，点击模块或用左右方向键、Home、End 切换步骤。
+- 当前路径和步骤保存在浏览器本地。分享地址中的 `?mode=infer&step=3` 可直接指定推理的第三步，原有章节锚点仍有效。
+- 通过“查看对应章节”进入原有长文与更完整的交互实验。标题旁的原论文链接指向 arXiv，对外访问需要联网。
+- 新内容在 `assets/guide/` 中，`lessons.js` 管理论文讲解，`paths.js` 定义数据流，`labs.js` 提供交互示例，`guide.js` 管理渲染与步骤状态。没有引入前端打包流程。
+- 本地的 KaTeX 0.18.2 与 Lucide 1.43.0 位于 `assets/vendor/`，各自附许可证。插图取自 CLIP 图 21、DALL·E 图 2b、unCLIP 图 8，均在实验旁列出出处。
+
+### 验证
+
+```sh
+node scripts/build-index.mjs
+node scripts/check-learning.mjs
+```
+
+浏览器自动验收是可选的开发步骤。单独安装 Playwright 1.62.1，并确保已安装 Microsoft Edge。启动网站后，运行 `node scripts/browser-check.mjs http://127.0.0.1:18474/`。可用环境变量 PV_BROWSER 指定其他 Playwright Chromium 通道，PV_SHOTS 可指定已存在的截图目录。说明和验证范围见 [验收记录](./ACCEPTANCE.md)。

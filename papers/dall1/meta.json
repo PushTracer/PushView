@@ -49,7 +49,7 @@
       "type": "interactive",
       "label": "交互式架构解析",
       "path": "./interactive.html",
-      "size": "112 KB",
+      "size": "114 KB",
       "description": "含 dVAE 模拟器、64 层稀疏注意力掩码浏览器、PowerSGD 计算器与 6 题自测"
     },
     {
@@ -65,11 +65,11 @@
       "label": "漫画精读 PDF",
       "path": "./DALL_E_1漫画.pdf",
       "size": "25.6 MB",
-      "remoteOnly": true,
       "description": "通俗故事化图解导读，适合快速掌握整体框架"
     }
   ],
   "sections": [
+    { "id": "study", "num": "00", "title": "架构分步学习与实验" },
     { "id": "sec-1", "num": "01", "title": "两阶段分解与 ELB 目标函数" },
     { "id": "sec-2", "num": "02", "title": "Stage 1：dVAE、Gumbel-Softmax 与 Logit-Laplace" },
     { "id": "sec-3", "num": "03", "title": "Stage 2：1280-Token 单流序列与稀疏注意力" },
@@ -81,7 +81,7 @@
     {
       "branch": "两阶段解耦架构",
       "items": [
-        "阶段 1 视觉码本：dVAE 将图像降维至 32×32 网格（1024 Token），词表 8192，空间压缩 8×",
+        "阶段 1 视觉码本：dVAE 将图像降维至 32×32 网格（1024 Token），词表 8192，宽和高分别缩至 1/8",
         "阶段 2 先验分布：120 亿参数自回归 Transformer，拼接最多 256 文本 Token 与视觉 Token"
       ]
     },
